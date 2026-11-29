@@ -8,7 +8,6 @@ import { FlowingWater } from './FlowingWater';
 import { InstancedFoliage } from './InstancedFoliage';
 import { AtmosphericMist } from './AtmosphericMist';
 import { ExplorationController } from './ExplorationController';
-import { CinematicEffects } from './CinematicEffects';
 
 export const WorldCanvas: React.FC = () => {
   return (
@@ -45,9 +44,6 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Smooth Locomotion & Camera Tracking */}
           <ExplorationController />
-
-          {/* Cinematic SSAO (N8AO), Soft Bloom & Natural Color Grading */}
-          <CinematicEffects />
         </Suspense>
       </Canvas>
     </div>
