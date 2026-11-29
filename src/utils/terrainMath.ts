@@ -1,68 +1,88 @@
 import { fbm, ridgeNoise, perlin2D } from './noise';
 
-export const WATER_LEVEL = 1.2;
-export const VALLEY_SIZE = 550;
+export const WATER_LEVEL = 1.15;
+export const VALLEY_SIZE = 600;
+
+// Waterfall location at the mountain gorge
+export const WATERFALL_POS = { x: -28.0, z: -72.0 };
+export const WATERFALL_TOP_Y = 16.5;
+export const WATERFALL_BOTTOM_Y = 1.2;
 
 /**
- * Photorealistic Alpine Valley Topography:
- * - Natural glacial valley cradle
- * - Meandering river channel with natural gravel banks
- * - Calm lake with subtle shoreline shelves
- * - Jagged alpine mountain ridges (erosion ridges, peaks, saddles)
- * - Mountain foothills with natural terraces
+ * Photorealistic Natural Geological Elevation Model:
+ * - Glacial U-shaped valley cradle with natural alluvial floodplains
+ * - High alpine granite cirques and jagged mountain ridgelines
+ * - North rocky canyon gorge with an active waterfall dropping from y=16.5m to y=1.2m
+ * - Sinuous meandering river with varying depth, pebble shoals and gravel banks
+ * - Calm lake basin with gentle shoreline shelves
  */
 export function getTerrainHeight(x: number, z: number): number {
-  const dist = Math.hypot(x, z);
+  const distFromCenter = Math.hypot(x, z);
 
-  // 1. Natural S-curve River & Lake Basin
-  const riverX = Math.sin(z * 0.015) * 32.0 + Math.cos(z * 0.007) * 16.0;
+  // 1. Natural Sinuous River Path:
+  // Starts from the waterfall canyon at (x: -28, z: -72), flows gently across the valley
+  // River center path function x(z):
+  const tZ = z * 0.016;
+  const riverX = Math.sin(tZ) * 26.0 + Math.cos(tZ * 0.5) * 14.0 - 6.0;
   const distToRiver = Math.abs(x - riverX);
 
-  // Lake depression centered around (x: 16, z: -35)
-  const lakeDist = Math.hypot(x - 16, z + 35);
-  const lakeFactor = Math.max(0, 1.0 - lakeDist / 42.0);
-  const lakeDepth = Math.pow(lakeFactor, 2.2) * 3.6;
+  // Lake basin centered near (x: 18, z: -18)
+  const distToLake = Math.hypot(x - 18, z + 18);
+  const lakeInfluence = Math.max(0, 1.0 - distToLake / 46.0);
+  const lakeCarve = Math.pow(lakeInfluence, 2.2) * 3.8;
 
-  // River trench with gentle sloped banks
-  let riverDepth = 0;
-  const riverWidth = 14.0;
-  if (distToRiver < riverWidth) {
-    const t = distToRiver / riverWidth;
-    riverDepth = Math.cos(t * Math.PI * 0.5);
-    riverDepth = Math.pow(riverDepth, 1.6) * 3.2;
+  // River trench carving: wider at lake, narrower in rapids
+  const riverWidth = 12.0 + Math.sin(z * 0.04) * 3.0;
+  let riverCarve = 0;
+  if (distToRiver < riverWidth && z > -68) {
+    const normDist = distToRiver / riverWidth;
+    // Natural cross-section: shallow pebble beach on edges, deeper channel in center
+    const channelProfile = Math.cos(normDist * Math.PI * 0.5);
+    riverCarve = Math.pow(channelProfile, 1.7) * 3.4;
   }
 
-  // 2. Valley Floor Rolling Meadows (subtle gentle variations)
-  const meadow = fbm(x * 0.009, z * 0.009, 4, 2.0, 0.45) * 6.5;
-  const meadowMicro = perlin2D(x * 0.04, z * 0.04) * 0.8;
+  // 2. Waterfall Canyon Gorge (North):
+  // Elevation steps up abruptly into a dramatic rocky cliff gorge
+  let gorgeLedge = 0;
+  if (z < -65) {
+    const gorgeT = Math.min(1.0, Math.max(0, (-z - 65) / 25.0));
+    gorgeLedge = Math.pow(gorgeT, 1.5) * 18.0;
+  }
 
-  // 3. Glacial Valley Rim & Foothills
-  // Flat valley floor out to ~85m, then foothills, then massive alpine peaks
-  const valleyFloorRadius = 75.0;
-  const slopeStart = Math.max(0, dist - valleyFloorRadius);
-  const mountainWeight = Math.pow(slopeStart / 110.0, 1.9);
+  // 3. Valley Floor Topography:
+  // Natural rolling meadows, gentle alluvial terraces, organic knolls
+  const meadowBroad = fbm(x * 0.007, z * 0.007, 4, 2.0, 0.45) * 6.0;
+  const meadowRolls = perlin2D(x * 0.02, z * 0.02) * 1.8;
+  const soilMicro = perlin2D(x * 0.08, z * 0.08) * 0.4;
 
-  // 4. Alpine Mountain Ridges (Eroded Crags & Peaks)
-  const ridge1 = ridgeNoise(x * 0.005 + 12.3, z * 0.005 + 45.1, 5) * 75.0;
-  const ridge2 = ridgeNoise(x * 0.012 - 5.0, z * 0.012 - 18.0, 4) * 28.0;
-  const alpineCrags = (ridge1 + ridge2);
+  // 4. Mountain Escarpment (Glacial valley walls):
+  // Flat/gentle valley floor inside 80m radius, then steep forested foothills, then massive alpine ridges
+  const valleyRadius = 75.0;
+  const escarpmentDist = Math.max(0, distFromCenter - valleyRadius);
+  const mountainRamp = Math.pow(escarpmentDist / 120.0, 1.95);
 
-  // Combined elevation
-  let h = 2.8 + meadow + meadowMicro;
+  // Alpine geological ridges (stratified granite, erosion gullies, sharp horns)
+  const ridgePrimary = ridgeNoise(x * 0.0045 + 24.1, z * 0.0045 + 68.2, 5) * 85.0;
+  const ridgeSecondary = ridgeNoise(x * 0.011 - 14.5, z * 0.011 - 32.7, 4) * 36.0;
+  const gullies = fbm(x * 0.015, z * 0.015, 3) * 12.0;
 
-  // Add mountains gradually rising into majestic skyline
-  h += alpineCrags * mountainWeight;
+  const alpineMountains = (ridgePrimary + ridgeSecondary + gullies);
 
-  // Carve river and lake depressions
-  h -= (riverDepth + lakeDepth);
+  // Combine terrain elevation layers
+  let h = 2.6 + meadowBroad + meadowRolls + soilMicro;
+  h += gorgeLedge;
+  h += alpineMountains * mountainRamp;
+
+  // Subtract river and lake depressions
+  h -= (riverCarve + lakeCarve);
 
   return h;
 }
 
 /**
- * Returns surface normal vector at (x, z) for slope calculation
+ * Returns surface normal vector at (x, z) for slope and lighting calculation
  */
-export function getTerrainNormal(x: number, z: number, delta = 0.5): [number, number, number] {
+export function getTerrainNormal(x: number, z: number, delta = 0.4): [number, number, number] {
   const hL = getTerrainHeight(x - delta, z);
   const hR = getTerrainHeight(x + delta, z);
   const hD = getTerrainHeight(x, z - delta);

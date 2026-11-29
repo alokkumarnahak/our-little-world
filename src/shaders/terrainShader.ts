@@ -2,24 +2,27 @@ import * as THREE from 'three';
 
 export const TerrainShader = {
   uniforms: {
+    uTime: { value: 0 },
     uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-    uSunColor: { value: new THREE.Color('#fff0d6') },
-    uAmbientColor: { value: new THREE.Color('#323b36') },
+    uSunColor: { value: new THREE.Color('#fff2df') },
+    uAmbientColor: { value: new THREE.Color('#333d36') },
     uSkyColor: { value: new THREE.Color('#7899b5') },
-    uWaterLevel: { value: 1.2 },
-    uFogNear: { value: 60.0 },
-    uFogFar: { value: 450.0 },
+    uWaterLevel: { value: 1.15 },
+    uFogNear: { value: 65.0 },
+    uFogFar: { value: 460.0 },
     uFogColor: { value: new THREE.Color('#cce2f0') },
+    uCloudOffset: { value: new THREE.Vector2(0, 0) },
 
-    // Photorealistic Biome Colors
-    uRiverGravelColor: { value: new THREE.Color('#7d7363') },
-    uRiverSiltColor: { value: new THREE.Color('#4c4335') },
-    uGrassMeadowColor: { value: new THREE.Color('#435c34') },
-    uGrassDryColor: { value: new THREE.Color('#696b48') },
-    uGrassMossColor: { value: new THREE.Color('#2e4023') },
-    uRockGraniteColor: { value: new THREE.Color('#464744') },
-    uRockDarkColor: { value: new THREE.Color('#2b2c2a') },
-    uSnowColor: { value: new THREE.Color('#e0eaf2') },
+    // Photorealistic Calibrated Earth Palette
+    uRiverPebbleColor: { value: new THREE.Color('#6b6354') },
+    uRiverSiltColor: { value: new THREE.Color('#423a2e') },
+    uForestHumusColor: { value: new THREE.Color('#33281d') },
+    uGrassMeadowColor: { value: new THREE.Color('#3b4f2c') },
+    uGrassDryColor: { value: new THREE.Color('#636544') },
+    uGrassMossColor: { value: new THREE.Color('#2b3d22') },
+    uRockGraniteColor: { value: new THREE.Color('#464845') },
+    uRockDarkColor: { value: new THREE.Color('#292b28') },
+    uSnowColor: { value: new THREE.Color('#dbe7f0') },
   },
 
   vertexShader: `
@@ -39,6 +42,7 @@ export const TerrainShader = {
   `,
 
   fragmentShader: `
+    uniform float uTime;
     uniform vec3 uSunDirection;
     uniform vec3 uSunColor;
     uniform vec3 uAmbientColor;
@@ -47,9 +51,11 @@ export const TerrainShader = {
     uniform float uFogNear;
     uniform float uFogFar;
     uniform vec3 uFogColor;
+    uniform vec2 uCloudOffset;
 
-    uniform vec3 uRiverGravelColor;
+    uniform vec3 uRiverPebbleColor;
     uniform vec3 uRiverSiltColor;
+    uniform vec3 uForestHumusColor;
     uniform vec3 uGrassMeadowColor;
     uniform vec3 uGrassDryColor;
     uniform vec3 uGrassMossColor;
@@ -62,7 +68,7 @@ export const TerrainShader = {
     varying vec2 vUv;
     varying float vDistance;
 
-    // Fast multi-scale procedural noise for high-detail rock and soil grain
+    // Fast multi-octave noise for natural micro-texture synthesis
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
@@ -78,54 +84,93 @@ export const TerrainShader = {
       return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
     }
 
+    float fbm(vec2 p) {
+      float total = 0.0;
+      float amp = 1.0;
+      float freq = 1.0;
+      for (int i = 0; i < 4; i++) {
+        total += noise(p * freq) * amp;
+        freq *= 2.1;
+        amp *= 0.48;
+      }
+      return total;
+    }
+
     void main() {
       vec3 normal = normalize(vNormal);
-      float slope = 1.0 - normal.y; // 0 = flat meadow, 1 = vertical cliff
+      float slope = 1.0 - normal.y; // 0 = flat ground, 1 = vertical cliff
       float height = vWorldPosition.y;
 
-      // Multi-frequency micro texturing
-      float micro = noise(vWorldPosition.xz * 1.5) * 0.35;
-      float macro = noise(vWorldPosition.xz * 0.12) * 0.65;
-      float detail = micro + macro;
+      // Multi-scale procedural texture synthesis
+      float micro = noise(vWorldPosition.xz * 1.8) * 0.35;
+      float macro = fbm(vWorldPosition.xz * 0.08) * 0.65;
+      float rockVein = noise(vec2(vWorldPosition.x * 0.04, vWorldPosition.y * 0.25));
 
-      // 1. Natural Grass Meadow with Moss & Dry Straw Undertones
-      vec3 grass = mix(uGrassMeadowColor, uGrassDryColor, smoothstep(0.4, 0.8, detail));
-      grass = mix(grass, uGrassMossColor, smoothstep(0.2, 0.5, 1.0 - detail));
+      // 1. Base Alpine Meadow Grass (Warm olive green with dry golden straw undertones)
+      vec3 grass = mix(uGrassMeadowColor, uGrassDryColor, smoothstep(0.4, 0.85, macro + micro));
+      grass = mix(grass, uGrassMossColor, smoothstep(0.15, 0.55, 1.0 - macro));
 
-      // 2. Riverbank gravel & damp silt along water level
+      // 2. Forest Floor & Soil patches (damp organic loam under trees and in hollows)
+      float humusFactor = smoothstep(0.65, 0.95, macro) * (1.0 - smoothstep(0.25, 0.6, slope));
+      vec3 soil = mix(grass, uForestHumusColor, humusFactor * 0.65);
+
+      // 3. Riverbed Pebbles, Tumbled Stones and Wet Silt along water boundary
       float waterDist = height - uWaterLevel;
-      float gravelFactor = smoothstep(1.8, -0.4, waterDist);
-      vec3 gravel = mix(uRiverGravelColor, uRiverSiltColor, micro);
-      vec3 ground = mix(grass, gravel, gravelFactor);
+      float riverbedFactor = smoothstep(1.6, -0.6, waterDist);
+      vec3 pebbles = mix(uRiverPebbleColor, uRiverSiltColor, micro * 1.4);
+      vec3 ground = mix(soil, pebbles, riverbedFactor);
 
-      // 3. Weathered Alpine Granite Rock on steep slopes
-      vec3 rock = mix(uRockGraniteColor, uRockDarkColor, micro * 1.4);
-      float rockFactor = smoothstep(0.24, 0.55, slope + micro * 0.15);
+      // 4. Weathered Alpine Granite Rock (Cliffs, rocky ledges, mountain ridges)
+      vec3 rock = mix(uRockGraniteColor, uRockDarkColor, rockVein * 0.8 + micro * 0.4);
+      float cliffThreshold = 0.26 + micro * 0.12;
+      float rockFactor = smoothstep(cliffThreshold, cliffThreshold + 0.28, slope);
+      // Higher elevations expose more bare rock even on gentler slopes
+      float alpineExpose = smoothstep(24.0, 55.0, height) * 0.75;
+      rockFactor = clamp(rockFactor + alpineExpose, 0.0, 1.0);
       ground = mix(ground, rock, rockFactor);
 
-      // 4. Alpine Snow Caps on high peaks (only on less steep inclines)
-      float snowThreshold = 38.0 + macro * 8.0;
-      float snowFactor = smoothstep(snowThreshold, snowThreshold + 14.0, height);
-      snowFactor *= (1.0 - smoothstep(0.4, 0.75, slope));
+      // 5. Alpine Snow Caps on high peaks (only clings to flatter surfaces)
+      float snowThreshold = 42.0 + macro * 8.0;
+      float snowFactor = smoothstep(snowThreshold, snowThreshold + 12.0, height);
+      snowFactor *= (1.0 - smoothstep(0.38, 0.7, slope));
       ground = mix(ground, uSnowColor, snowFactor);
 
-      // Photometric Lighting & Shadowing
+      // =========================================================
+      // Physically-Based Shading, Sun & Sky Hemispheric Light
+      // =========================================================
       float NdotL = max(dot(normal, uSunDirection), 0.0);
-      
-      // Soft half-Lambert wrap for natural diffuse light permeation
-      float halfLambert = pow(NdotL * 0.6 + 0.4, 1.5);
-      vec3 directLight = uSunColor * halfLambert;
+      // Soft half-Lambert wrap to simulate light permeating through natural foliage
+      float lightWrap = pow(NdotL * 0.65 + 0.35, 1.4);
+      vec3 directSun = uSunColor * lightWrap;
 
-      // Hemispheric ambient bounce: upper normals receive sky light, lower normals receive earth bounce
-      float hemiWeight = normal.y * 0.5 + 0.5;
-      vec3 ambientLight = mix(uAmbientColor, uSkyColor, hemiWeight * 0.6);
+      // Hemispheric ambient: top surfaces receive cool sky light, underside gets warm earth bounce
+      float hemiFactor = normal.y * 0.5 + 0.5;
+      vec3 ambientLight = mix(uAmbientColor, uSkyColor, hemiFactor * 0.65);
 
-      // Combined illumination
-      vec3 litColor = ground * (directLight * 0.95 + ambientLight * 1.05);
+      // =========================================================
+      // Moving Cloud Shadows across the landscape
+      // =========================================================
+      vec2 cloudCoord = vWorldPosition.xz * 0.008 + uCloudOffset;
+      float cloudVal = fbm(cloudCoord);
+      float cloudShadow = smoothstep(0.48, 0.78, cloudVal);
+      float shadowMultiplier = 1.0 - cloudShadow * 0.42;
 
-      // Aerial atmospheric perspective: distant mountains blend into sky haze
-      float fogFactor = smoothstep(uFogNear, uFogFar, vDistance);
-      vec3 finalColor = mix(litColor, uFogColor, fogFactor * 0.85);
+      // Final illuminated surface
+      vec3 litSurface = ground * (directSun * shadowMultiplier * 0.95 + ambientLight * 1.05);
+
+      // Subtle specular sheen on wet riverbed gravel near water level
+      if (waterDist < 1.2 && waterDist > -1.5) {
+        vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+        vec3 halfV = normalize(uSunDirection + viewDir);
+        float spec = pow(max(dot(normal, halfV), 0.0), 32.0) * (1.0 - smoothstep(0.0, 1.2, waterDist));
+        litSurface += uSunColor * spec * 0.35;
+      }
+
+      // =========================================================
+      // Natural Atmospheric Aerial Perspective (Distance Haze)
+      // =========================================================
+      float fogDistance = smoothstep(uFogNear, uFogFar, vDistance);
+      vec3 finalColor = mix(litSurface, uFogColor, fogDistance * 0.88);
 
       gl_FragColor = vec4(finalColor, 1.0);
     }

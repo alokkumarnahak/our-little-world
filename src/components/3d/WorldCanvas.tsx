@@ -5,7 +5,9 @@ import { SkyAtmosphere } from './SkyAtmosphere';
 import { Lighting } from './Lighting';
 import { ValleyTerrain } from './ValleyTerrain';
 import { FlowingWater } from './FlowingWater';
+import { NaturalWaterfall } from './NaturalWaterfall';
 import { InstancedFoliage } from './InstancedFoliage';
+import { AtmosphericClouds } from './AtmosphericClouds';
 import { LivingFauna } from './LivingFauna';
 import { AirborneAtmosphere } from './AirborneAtmosphere';
 import { SanctuaryPlaces } from './SanctuaryPlaces';
@@ -15,7 +17,7 @@ export const WorldCanvas: React.FC = () => {
   return (
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
       <Canvas
-        camera={{ position: [0, 9.5, 26], fov: 55, near: 0.1, far: 1200 }}
+        camera={{ position: [0, 8.5, 24], fov: 52, near: 0.1, far: 1400 }}
         shadows={{ type: THREE.PCFSoftShadowMap }}
         gl={{
           antialias: true,
@@ -26,31 +28,37 @@ export const WorldCanvas: React.FC = () => {
         dpr={[1, 2]}
       >
         <Suspense fallback={null}>
-          {/* Atmospheric Sky, Stars & Rayleigh Scattering */}
+          {/* Atmospheric Sky, Stars & Distance Fog */}
           <SkyAtmosphere />
 
-          {/* Photometric Cinematic Lighting & Ambient Fill */}
+          {/* Photometric Cinematic Lighting & Ambient Bounce */}
           <Lighting />
 
-          {/* Continuous Alpine Valley Landscape */}
+          {/* Continuous Alpine Valley & Mountain Panorama */}
           <ValleyTerrain />
 
-          {/* Flowing River & Lake Water with Gerstner Waves */}
+          {/* Crystal-Clear Flowing River & Lake Water */}
           <FlowingWater />
 
-          {/* Volumetric Grass Tufts, Wildflowers & Forest Pines */}
+          {/* Cascading Mountain Waterfall, Mist Spray & Gorge */}
+          <NaturalWaterfall />
+
+          {/* Multi-Species Forest, Ferns, Logs, Grass & Flowers */}
           <InstancedFoliage />
 
-          {/* Living Wildlife: Butterflies, Soaring Birds & Fireflies */}
+          {/* Drifting Volumetric Cloud Formations */}
+          <AtmosphericClouds />
+
+          {/* Wildlife: Butterflies, Soaring Birds & Fireflies */}
           <LivingFauna />
 
-          {/* Airborne Living Atmosphere: Sunlit Pollen & Rain */}
+          {/* Airborne Pollen Motes & Weather Rain */}
           <AirborneAtmosphere />
 
           {/* Sanctuary Spots: Footbridge, Lakeside Campfire & Benches */}
           <SanctuaryPlaces />
 
-          {/* Smooth Locomotion & Camera Tracking */}
+          {/* Grounded Human Perspective & Locomotion */}
           <ExplorationController />
         </Suspense>
       </Canvas>

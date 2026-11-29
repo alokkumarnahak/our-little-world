@@ -12,7 +12,7 @@ export const ValleyTerrain: React.FC = () => {
   // Generate high-resolution valley & mountain terrain geometry
   const geometry = useMemo(() => {
     const size = VALLEY_SIZE;
-    const segments = 220; // High resolution grid for crisp ridges & riverbanks
+    const segments = 240; // 240x240 grid gives crisp riverbanks & mountain crags
     const geo = new THREE.PlaneGeometry(size, size, segments, segments);
     geo.rotateX(-Math.PI / 2);
 
@@ -30,30 +30,38 @@ export const ValleyTerrain: React.FC = () => {
 
   const uniforms = useMemo(() => {
     return {
+      uTime: { value: 0 },
       uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
       uSunColor: { value: new THREE.Color('#fff0d6') },
-      uAmbientColor: { value: new THREE.Color('#323b36') },
+      uAmbientColor: { value: new THREE.Color('#333d36') },
       uSkyColor: { value: new THREE.Color('#7899b5') },
       uWaterLevel: { value: WATER_LEVEL },
-      uFogNear: { value: 70.0 },
-      uFogFar: { value: 420.0 },
+      uFogNear: { value: 65.0 },
+      uFogFar: { value: 460.0 },
       uFogColor: { value: new THREE.Color('#cce2f0') },
+      uCloudOffset: { value: new THREE.Vector2(0, 0) },
 
-      uRiverGravelColor: { value: new THREE.Color('#7d7363') },
-      uRiverSiltColor: { value: new THREE.Color('#4c4335') },
-      uGrassMeadowColor: { value: new THREE.Color('#435c34') },
-      uGrassDryColor: { value: new THREE.Color('#696b48') },
-      uGrassMossColor: { value: new THREE.Color('#2e4023') },
-      uRockGraniteColor: { value: new THREE.Color('#464744') },
-      uRockDarkColor: { value: new THREE.Color('#2b2c2a') },
-      uSnowColor: { value: new THREE.Color('#e0eaf2') },
+      uRiverPebbleColor: { value: new THREE.Color('#6b6354') },
+      uRiverSiltColor: { value: new THREE.Color('#423a2e') },
+      uForestHumusColor: { value: new THREE.Color('#33281d') },
+      uGrassMeadowColor: { value: new THREE.Color('#3b4f2c') },
+      uGrassDryColor: { value: new THREE.Color('#636544') },
+      uGrassMossColor: { value: new THREE.Color('#2b3d22') },
+      uRockGraniteColor: { value: new THREE.Color('#464845') },
+      uRockDarkColor: { value: new THREE.Color('#292b28') },
+      uSnowColor: { value: new THREE.Color('#dbe7f0') },
     };
   }, []);
 
-  useFrame(() => {
+  useFrame((_state, delta) => {
     if (!meshRef.current) return;
     const mat = meshRef.current.material as THREE.ShaderMaterial;
     if (!mat || !mat.uniforms) return;
+
+    mat.uniforms.uTime.value += delta;
+    // Drifting cloud shadow coordinates
+    mat.uniforms.uCloudOffset.value.x += delta * 0.008;
+    mat.uniforms.uCloudOffset.value.y += delta * 0.005;
 
     if (timeOfDay === 'dawn') {
       mat.uniforms.uSunColor.value.set('#ff9d76');
@@ -65,26 +73,26 @@ export const ValleyTerrain: React.FC = () => {
       mat.uniforms.uSunColor.value.set('#ffa640');
       mat.uniforms.uAmbientColor.value.set('#3a2c26');
       mat.uniforms.uSkyColor.value.set('#b37a85');
-      mat.uniforms.uFogColor.value.set('#e2a38b');
+      mat.uniforms.uFogColor.value.set('#dfa68e');
       mat.uniforms.uSunDirection.value.set(-0.75, 0.35, -0.45).normalize();
     } else if (timeOfDay === 'sunset') {
       mat.uniforms.uSunColor.value.set('#ff5733');
       mat.uniforms.uAmbientColor.value.set('#261f2c');
       mat.uniforms.uSkyColor.value.set('#6f4e66');
-      mat.uniforms.uFogColor.value.set('#87576a');
+      mat.uniforms.uFogColor.value.set('#8a596c');
       mat.uniforms.uSunDirection.value.set(-0.85, 0.15, -0.3).normalize();
     } else if (timeOfDay === 'night') {
       mat.uniforms.uSunColor.value.set('#7d9bc9');
       mat.uniforms.uAmbientColor.value.set('#0b101b');
       mat.uniforms.uSkyColor.value.set('#101828');
-      mat.uniforms.uFogColor.value.set('#0b121e');
+      mat.uniforms.uFogColor.value.set('#0a111e');
       mat.uniforms.uSunDirection.value.set(0.4, 0.8, 0.5).normalize();
     } else {
       // morning / noon
       mat.uniforms.uSunColor.value.set('#fff2de');
       mat.uniforms.uAmbientColor.value.set('#323d35');
       mat.uniforms.uSkyColor.value.set('#7899b5');
-      mat.uniforms.uFogColor.value.set('#cce2f0');
+      mat.uniforms.uFogColor.value.set('#cde4f4');
       mat.uniforms.uSunDirection.value.set(0.45, 0.82, 0.35).normalize();
     }
   });
