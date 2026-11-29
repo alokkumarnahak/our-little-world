@@ -3,12 +3,12 @@ import * as THREE from 'three';
 export const FoliageShader = {
   uniforms: {
     uTime: { value: 0 },
-    uWindStrength: { value: 0.35 },
-    uWindSpeed: { value: 1.4 },
-    uBaseGrassColor: { value: new THREE.Color('#2e632b') },
-    uTipGrassColor: { value: new THREE.Color('#78b347') },
+    uWindStrength: { value: 0.28 },
+    uWindSpeed: { value: 1.2 },
+    uBaseGrassColor: { value: new THREE.Color('#24331d') },
+    uTipGrassColor: { value: new THREE.Color('#58733a') },
     uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-    uSunColor: { value: new THREE.Color('#fff0d4') },
+    uSunColor: { value: new THREE.Color('#fff2df') },
   },
 
   vertexShader: `
@@ -22,19 +22,18 @@ export const FoliageShader = {
 
     void main() {
       vUv = uv;
-      vHeight = uv.y; // 0 at ground, 1 at blade tip
+      vHeight = uv.y;
 
       vec4 instanceWorldPos = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
       
-      // Wind wave calculation based on world position and time
-      float windWave = sin(instanceWorldPos.x * 0.15 + instanceWorldPos.z * 0.1 + uTime * uWindSpeed);
-      float gust = cos(instanceWorldPos.x * 0.05 - instanceWorldPos.z * 0.05 + uTime * uWindSpeed * 0.6) * 0.5;
-      
-      float displacement = (windWave + gust) * uWindStrength * vHeight * vHeight;
+      // Wind wave based on spatial noise & time
+      float wave1 = sin(instanceWorldPos.x * 0.12 + instanceWorldPos.z * 0.08 + uTime * uWindSpeed);
+      float wave2 = cos(instanceWorldPos.x * 0.04 - instanceWorldPos.z * 0.05 + uTime * uWindSpeed * 0.5) * 0.5;
+      float displacement = (wave1 + wave2) * uWindStrength * pow(vHeight, 1.8);
 
       vec3 displacedPos = position;
-      displacedPos.x += displacement * 0.8;
-      displacedPos.z += displacement * 0.5;
+      displacedPos.x += displacement * 0.75;
+      displacedPos.z += displacement * 0.45;
 
       vec4 worldPos = modelMatrix * instanceMatrix * vec4(displacedPos, 1.0);
       vWorldPosition = worldPos.xyz;
@@ -54,15 +53,16 @@ export const FoliageShader = {
     varying float vHeight;
 
     void main() {
-      // Color gradient from root to tip
-      vec3 grassColor = mix(uBaseGrassColor, uTipGrassColor, pow(vHeight, 0.85));
+      // Natural organic gradient from dark root to sunlit blade tip
+      vec3 grassColor = mix(uBaseGrassColor, uTipGrassColor, pow(vHeight, 0.75));
 
-      // Gentle lighting
-      float fakeLighting = 0.7 + 0.3 * vHeight;
-      vec3 finalColor = grassColor * fakeLighting;
+      // Shading based on height (ambient occlusion near ground)
+      float groundOcclusion = smoothstep(0.0, 0.7, vHeight);
+      vec3 finalColor = grassColor * (0.65 + 0.35 * groundOcclusion);
 
-      // Subsurface scattering effect when looking through grass toward sun
-      finalColor += uSunColor * 0.15 * pow(vHeight, 2.0);
+      // Backlight translucency when facing the sun
+      float backlight = max(0.0, dot(vec3(0.0, 1.0, 0.0), uSunDirection));
+      finalColor += uSunColor * (backlight * 0.12 * vHeight);
 
       gl_FragColor = vec4(finalColor, 1.0);
     }

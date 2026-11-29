@@ -12,15 +12,14 @@ export const FlowingWater: React.FC = () => {
   const uniforms = useMemo(() => {
     return {
       uTime: { value: 0 },
-      uSunDirection: { value: new THREE.Vector3(0.5, 0.6, 0.4).normalize() },
-      uSunColor: { value: new THREE.Color('#ffe8c2') },
-      uShallowColor: { value: new THREE.Color('#2fa89b') },
-      uDeepColor: { value: new THREE.Color('#0d3b45') },
-      uSkyColor: { value: new THREE.Color('#78b0d4') },
-      uWaveScale: { value: 0.14 },
-      uWaveSpeed: { value: 0.7 },
-      uWaveHeight: { value: 0.12 },
-      uOpacity: { value: 0.88 },
+      uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
+      uSunColor: { value: new THREE.Color('#fff2df') },
+      uShallowColor: { value: new THREE.Color('#2d6a64') },
+      uDeepColor: { value: new THREE.Color('#0c252d') },
+      uSkyColor: { value: new THREE.Color('#7899b5') },
+      uWaveScale: { value: 0.16 },
+      uWaveSpeed: { value: 0.75 },
+      uWaveHeight: { value: 0.08 },
     };
   }, []);
 
@@ -31,19 +30,31 @@ export const FlowingWater: React.FC = () => {
 
     mat.uniforms.uTime.value += delta;
 
-    if (timeOfDay === 'sunset' || timeOfDay === 'golden_hour') {
-      mat.uniforms.uSunColor.value.set('#ff9f43');
-      mat.uniforms.uSkyColor.value.set('#f3a683');
+    if (timeOfDay === 'dawn') {
+      mat.uniforms.uSunColor.value.set('#ff9d76');
+      mat.uniforms.uSkyColor.value.set('#5f7596');
+      mat.uniforms.uShallowColor.value.set('#275550');
+      mat.uniforms.uDeepColor.value.set('#0a1b22');
+    } else if (timeOfDay === 'golden_hour') {
+      mat.uniforms.uSunColor.value.set('#ffa640');
+      mat.uniforms.uSkyColor.value.set('#b37a85');
+      mat.uniforms.uShallowColor.value.set('#3a5e55');
+      mat.uniforms.uDeepColor.value.set('#0d2328');
+    } else if (timeOfDay === 'sunset') {
+      mat.uniforms.uSunColor.value.set('#ff5733');
+      mat.uniforms.uSkyColor.value.set('#6f4e66');
+      mat.uniforms.uShallowColor.value.set('#2d403e');
+      mat.uniforms.uDeepColor.value.set('#091418');
     } else if (timeOfDay === 'night') {
-      mat.uniforms.uSunColor.value.set('#a4b0be');
-      mat.uniforms.uSkyColor.value.set('#1e272e');
-      mat.uniforms.uShallowColor.value.set('#103b42');
-      mat.uniforms.uDeepColor.value.set('#06141a');
+      mat.uniforms.uSunColor.value.set('#7d9bc9');
+      mat.uniforms.uSkyColor.value.set('#101828');
+      mat.uniforms.uShallowColor.value.set('#0e1f24');
+      mat.uniforms.uDeepColor.value.set('#050b0e');
     } else {
-      mat.uniforms.uSunColor.value.set('#ffe8c2');
-      mat.uniforms.uSkyColor.value.set('#78b0d4');
-      mat.uniforms.uShallowColor.value.set('#2fa89b');
-      mat.uniforms.uDeepColor.value.set('#0d3b45');
+      mat.uniforms.uSunColor.value.set('#fff2de');
+      mat.uniforms.uSkyColor.value.set('#7899b5');
+      mat.uniforms.uShallowColor.value.set('#2d6a64');
+      mat.uniforms.uDeepColor.value.set('#0c252d');
     }
   });
 
@@ -54,8 +65,7 @@ export const FlowingWater: React.FC = () => {
       rotation={[-Math.PI / 2, 0, 0]}
       receiveShadow
     >
-      {/* 240 x 240 meter river & lake plane */}
-      <planeGeometry args={[260, 260, 96, 96]} />
+      <planeGeometry args={[320, 320, 110, 110]} />
       <shaderMaterial
         vertexShader={WaterShader.vertexShader}
         fragmentShader={WaterShader.fragmentShader}

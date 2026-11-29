@@ -1,60 +1,62 @@
-import { fbm, ridgeNoise } from './noise';
+import { fbm, ridgeNoise, perlin2D } from './noise';
 
-export const WATER_LEVEL = 1.0;
-export const VALLEY_RADIUS = 280;
+export const WATER_LEVEL = 1.2;
+export const VALLEY_SIZE = 550;
 
 /**
- * Returns the exact elevation of the Green Valley terrain at world coordinates (x, z).
- * Includes:
- * - Surrounding mountain cradle
- * - Rolling meadow hills
- * - Carved winding river bed
- * - Natural lake depression
+ * Photorealistic Alpine Valley Topography:
+ * - Natural glacial valley cradle
+ * - Meandering river channel with natural gravel banks
+ * - Calm lake with subtle shoreline shelves
+ * - Jagged alpine mountain ridges (erosion ridges, peaks, saddles)
+ * - Mountain foothills with natural terraces
  */
 export function getTerrainHeight(x: number, z: number): number {
-  const distFromCenter = Math.hypot(x, z);
-  
-  // 1. Mountain Cradle boundary factor: flat in valley, rises dramatically outside
-  const valleyEdge = 90;
-  const mountainFactor = Math.max(0, (distFromCenter - valleyEdge) / 120);
-  const mountainBlend = Math.pow(mountainFactor, 1.8);
+  const dist = Math.hypot(x, z);
 
-  // 2. Base rolling meadow topography
-  const meadowHills = fbm(x * 0.008, z * 0.008, 4) * 8.0;
-  const fineDetails = fbm(x * 0.03, z * 0.03, 3) * 1.5;
-
-  // 3. Mountain ridges
-  const mountains = ridgeNoise(x * 0.006 + 10, z * 0.006 + 10, 5) * 55.0;
-
-  // 4. River path calculation: winding S-curve through the valley
-  // Path follows x ~ sin(z * 0.02) * 25
-  const riverX = Math.sin(z * 0.018) * 26 + Math.cos(z * 0.009) * 12;
+  // 1. Natural S-curve River & Lake Basin
+  const riverX = Math.sin(z * 0.015) * 32.0 + Math.cos(z * 0.007) * 16.0;
   const distToRiver = Math.abs(x - riverX);
-  
-  // Lake basin near z = -45, x = 10
-  const distToLake = Math.hypot(x - 12, z + 45);
-  const lakeInfluence = Math.max(0, 1 - distToLake / 38);
-  const lakeCarve = Math.pow(lakeInfluence, 2.0) * 3.8;
 
-  // River trench carving
-  const riverWidth = 12.0;
-  let riverCarve = 0;
+  // Lake depression centered around (x: 16, z: -35)
+  const lakeDist = Math.hypot(x - 16, z + 35);
+  const lakeFactor = Math.max(0, 1.0 - lakeDist / 42.0);
+  const lakeDepth = Math.pow(lakeFactor, 2.2) * 3.6;
+
+  // River trench with gentle sloped banks
+  let riverDepth = 0;
+  const riverWidth = 14.0;
   if (distToRiver < riverWidth) {
-    const norm = distToRiver / riverWidth;
-    riverCarve = (1.0 - Math.cos(norm * Math.PI)) * 0.5; // Smooth bell curve
-    riverCarve = (1.0 - riverCarve) * 3.2;
+    const t = distToRiver / riverWidth;
+    riverDepth = Math.cos(t * Math.PI * 0.5);
+    riverDepth = Math.pow(riverDepth, 1.6) * 3.2;
   }
 
-  // Combine layers
-  let height = 2.5 + meadowHills + fineDetails;
-  
-  // Blend in mountains towards outer rim
-  height += mountains * mountainBlend;
+  // 2. Valley Floor Rolling Meadows (subtle gentle variations)
+  const meadow = fbm(x * 0.009, z * 0.009, 4, 2.0, 0.45) * 6.5;
+  const meadowMicro = perlin2D(x * 0.04, z * 0.04) * 0.8;
 
-  // Carve river and lake
-  height -= (riverCarve + lakeCarve);
+  // 3. Glacial Valley Rim & Foothills
+  // Flat valley floor out to ~85m, then foothills, then massive alpine peaks
+  const valleyFloorRadius = 75.0;
+  const slopeStart = Math.max(0, dist - valleyFloorRadius);
+  const mountainWeight = Math.pow(slopeStart / 110.0, 1.9);
 
-  return height;
+  // 4. Alpine Mountain Ridges (Eroded Crags & Peaks)
+  const ridge1 = ridgeNoise(x * 0.005 + 12.3, z * 0.005 + 45.1, 5) * 75.0;
+  const ridge2 = ridgeNoise(x * 0.012 - 5.0, z * 0.012 - 18.0, 4) * 28.0;
+  const alpineCrags = (ridge1 + ridge2);
+
+  // Combined elevation
+  let h = 2.8 + meadow + meadowMicro;
+
+  // Add mountains gradually rising into majestic skyline
+  h += alpineCrags * mountainWeight;
+
+  // Carve river and lake depressions
+  h -= (riverDepth + lakeDepth);
+
+  return h;
 }
 
 /**
@@ -66,11 +68,9 @@ export function getTerrainNormal(x: number, z: number, delta = 0.5): [number, nu
   const hD = getTerrainHeight(x, z - delta);
   const hU = getTerrainHeight(x, z + delta);
 
-  // Cross product of tangent vectors
   const dx = (hR - hL) / (2 * delta);
   const dz = (hU - hD) / (2 * delta);
 
-  // Normal (-dx, 1, -dz) normalized
   const len = Math.hypot(-dx, 1, -dz);
   return [-dx / len, 1 / len, -dz / len];
 }
