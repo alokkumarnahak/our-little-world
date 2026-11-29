@@ -68,7 +68,7 @@ export const TerrainShader = {
     varying vec2 vUv;
     varying float vDistance;
 
-    // Fast multi-octave noise for natural micro-texture synthesis
+    // Ultra-sharp multi-frequency procedural noise
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
@@ -90,7 +90,7 @@ export const TerrainShader = {
       float freq = 1.0;
       for (int i = 0; i < 4; i++) {
         total += noise(p * freq) * amp;
-        freq *= 2.1;
+        freq *= 2.15;
         amp *= 0.48;
       }
       return total;
@@ -98,52 +98,64 @@ export const TerrainShader = {
 
     void main() {
       vec3 normal = normalize(vNormal);
-      float slope = 1.0 - normal.y; // 0 = flat ground, 1 = vertical cliff
+      float slope = 1.0 - normal.y;
       float height = vWorldPosition.y;
 
-      // Multi-scale procedural texture synthesis
-      float micro = noise(vWorldPosition.xz * 1.8) * 0.35;
+      // Ultra-high pixel-density micro-textures:
+      // Macro variation (0.08 frequency)
       float macro = fbm(vWorldPosition.xz * 0.08) * 0.65;
-      float rockVein = noise(vec2(vWorldPosition.x * 0.04, vWorldPosition.y * 0.25));
+      // Mid-level clumps & soil patches (1.8 frequency)
+      float mid = noise(vWorldPosition.xz * 1.8) * 0.35;
+      // Ultra-fine micro pebble and soil granule pixels (16.0 frequency)
+      float microGranules = noise(vWorldPosition.xz * 16.0) * 0.22;
+      // Pixel-level crystalline spark (54.0 frequency)
+      float pixelFibers = hash(floor(vWorldPosition.xz * 48.0)) * 0.12;
 
-      // 1. Base Alpine Meadow Grass (Warm olive green with dry golden straw undertones)
-      vec3 grass = mix(uGrassMeadowColor, uGrassDryColor, smoothstep(0.4, 0.85, macro + micro));
+      float compositeDetail = macro + mid + microGranules + pixelFibers;
+
+      // 1. Natural Alpine Meadow Grass (Muted olive green with micro-pixel variations)
+      vec3 grass = mix(uGrassMeadowColor, uGrassDryColor, smoothstep(0.35, 0.85, compositeDetail));
       grass = mix(grass, uGrassMossColor, smoothstep(0.15, 0.55, 1.0 - macro));
+      // Subtle micro-blade pixel texture
+      grass += vec3(0.02, 0.03, 0.01) * (microGranules * 2.0 - 0.2);
 
-      // 2. Forest Floor & Soil patches (damp organic loam under trees and in hollows)
-      float humusFactor = smoothstep(0.65, 0.95, macro) * (1.0 - smoothstep(0.25, 0.6, slope));
-      vec3 soil = mix(grass, uForestHumusColor, humusFactor * 0.65);
+      // 2. Forest Floor & Organic Loam under trees and in hollows
+      float humusFactor = smoothstep(0.62, 0.95, macro) * (1.0 - smoothstep(0.25, 0.6, slope));
+      vec3 soil = mix(grass, uForestHumusColor + vec3(microGranules * 0.05), humusFactor * 0.7);
 
-      // 3. Riverbed Pebbles, Tumbled Stones and Wet Silt along water boundary
+      // 3. Riverbed Pebbles, Tumbled Stones and Wet Silt
       float waterDist = height - uWaterLevel;
       float riverbedFactor = smoothstep(1.6, -0.6, waterDist);
-      vec3 pebbles = mix(uRiverPebbleColor, uRiverSiltColor, micro * 1.4);
+      vec3 pebbles = mix(uRiverPebbleColor, uRiverSiltColor, mid * 1.3 + microGranules * 0.8);
+      // High-pixel pebble flecks
+      pebbles += vec3(pixelFibers * 0.15);
       vec3 ground = mix(soil, pebbles, riverbedFactor);
 
       // 4. Weathered Alpine Granite Rock (Cliffs, rocky ledges, mountain ridges)
-      vec3 rock = mix(uRockGraniteColor, uRockDarkColor, rockVein * 0.8 + micro * 0.4);
-      float cliffThreshold = 0.26 + micro * 0.12;
+      float rockVein = noise(vec2(vWorldPosition.x * 0.04, vWorldPosition.y * 0.28));
+      vec3 rock = mix(uRockGraniteColor, uRockDarkColor, rockVein * 0.75 + microGranules * 0.5);
+      // Mineral crystals in granite
+      rock += vec3(pixelFibers * 0.18);
+
+      float cliffThreshold = 0.26 + mid * 0.12;
       float rockFactor = smoothstep(cliffThreshold, cliffThreshold + 0.28, slope);
-      // Higher elevations expose more bare rock even on gentler slopes
       float alpineExpose = smoothstep(24.0, 55.0, height) * 0.75;
       rockFactor = clamp(rockFactor + alpineExpose, 0.0, 1.0);
       ground = mix(ground, rock, rockFactor);
 
-      // 5. Alpine Snow Caps on high peaks (only clings to flatter surfaces)
+      // 5. Alpine Snow Caps on high peaks
       float snowThreshold = 42.0 + macro * 8.0;
       float snowFactor = smoothstep(snowThreshold, snowThreshold + 12.0, height);
       snowFactor *= (1.0 - smoothstep(0.38, 0.7, slope));
-      ground = mix(ground, uSnowColor, snowFactor);
+      ground = mix(ground, uSnowColor + vec3(pixelFibers * 0.1), snowFactor);
 
       // =========================================================
-      // Physically-Based Shading, Sun & Sky Hemispheric Light
+      // Physically-Based Shading, Direct Sunlight & Sky Ambient
       // =========================================================
       float NdotL = max(dot(normal, uSunDirection), 0.0);
-      // Soft half-Lambert wrap to simulate light permeating through natural foliage
       float lightWrap = pow(NdotL * 0.65 + 0.35, 1.4);
       vec3 directSun = uSunColor * lightWrap;
 
-      // Hemispheric ambient: top surfaces receive cool sky light, underside gets warm earth bounce
       float hemiFactor = normal.y * 0.5 + 0.5;
       vec3 ambientLight = mix(uAmbientColor, uSkyColor, hemiFactor * 0.65);
 
@@ -158,12 +170,12 @@ export const TerrainShader = {
       // Final illuminated surface
       vec3 litSurface = ground * (directSun * shadowMultiplier * 0.95 + ambientLight * 1.05);
 
-      // Subtle specular sheen on wet riverbed gravel near water level
+      // Wet riverbed gravel specular reflection near water
       if (waterDist < 1.2 && waterDist > -1.5) {
         vec3 viewDir = normalize(cameraPosition - vWorldPosition);
         vec3 halfV = normalize(uSunDirection + viewDir);
-        float spec = pow(max(dot(normal, halfV), 0.0), 32.0) * (1.0 - smoothstep(0.0, 1.2, waterDist));
-        litSurface += uSunColor * spec * 0.35;
+        float spec = pow(max(dot(normal, halfV), 0.0), 40.0) * (1.0 - smoothstep(0.0, 1.2, waterDist));
+        litSurface += uSunColor * spec * 0.38;
       }
 
       // =========================================================

@@ -9,10 +9,10 @@ export const ValleyTerrain: React.FC = () => {
   const meshRef = useRef<THREE.Mesh>(null);
   const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
 
-  // Generate high-resolution valley & mountain terrain geometry
+  // Generate ultra-high resolution valley & mountain terrain geometry
   const geometry = useMemo(() => {
     const size = VALLEY_SIZE;
-    const segments = 240; // 240x240 grid gives crisp riverbanks & mountain crags
+    const segments = 360; // 360x360 = 129,600 vertices for ultra-fine micro geometric contours
     const geo = new THREE.PlaneGeometry(size, size, segments, segments);
     geo.rotateX(-Math.PI / 2);
 

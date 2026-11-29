@@ -137,12 +137,12 @@ export const InstancedFoliage: React.FC = () => {
   }, []);
 
   // 3. Ecological Scatter Distribution
-  const grassCount = 15000;
-  const spruceCount = 380;
-  const birchCount = 180;
-  const fernCount = 280;
-  const logCount = 45;
-  const rockCount = 320;
+  const grassCount = 26000;
+  const spruceCount = 420;
+  const birchCount = 210;
+  const fernCount = 360;
+  const logCount = 55;
+  const rockCount = 380;
 
   const {
     grassMats,
