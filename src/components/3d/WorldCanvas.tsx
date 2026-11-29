@@ -6,7 +6,9 @@ import { Lighting } from './Lighting';
 import { ValleyTerrain } from './ValleyTerrain';
 import { FlowingWater } from './FlowingWater';
 import { InstancedFoliage } from './InstancedFoliage';
-import { AtmosphericMist } from './AtmosphericMist';
+import { LivingFauna } from './LivingFauna';
+import { AirborneAtmosphere } from './AirborneAtmosphere';
+import { SanctuaryPlaces } from './SanctuaryPlaces';
 import { ExplorationController } from './ExplorationController';
 
 export const WorldCanvas: React.FC = () => {
@@ -24,23 +26,29 @@ export const WorldCanvas: React.FC = () => {
         dpr={[1, 2]}
       >
         <Suspense fallback={null}>
-          {/* Atmospheric Sky, Stars, & Rayleigh Scattering */}
+          {/* Atmospheric Sky, Stars & Rayleigh Scattering */}
           <SkyAtmosphere />
 
-          {/* Cinematic Photometric Sunlight & Ambient Bounce */}
+          {/* Photometric Cinematic Lighting & Ambient Fill */}
           <Lighting />
 
-          {/* Continuous Alpine Valley & Mountain Panorama */}
+          {/* Continuous Alpine Valley Landscape */}
           <ValleyTerrain />
 
-          {/* Photorealistic River & Glacial Lake Water */}
+          {/* Flowing River & Lake Water with Gerstner Waves */}
           <FlowingWater />
 
-          {/* Organic Tiered Pine Trees, Swaying Grass Tufts & Wildflowers */}
+          {/* Volumetric Grass Tufts, Wildflowers & Forest Pines */}
           <InstancedFoliage />
 
-          {/* Soft Low-Hanging Mountain Valley Mist */}
-          <AtmosphericMist />
+          {/* Living Wildlife: Butterflies, Soaring Birds & Fireflies */}
+          <LivingFauna />
+
+          {/* Airborne Living Atmosphere: Sunlit Pollen & Rain */}
+          <AirborneAtmosphere />
+
+          {/* Sanctuary Spots: Footbridge, Lakeside Campfire & Benches */}
+          <SanctuaryPlaces />
 
           {/* Smooth Locomotion & Camera Tracking */}
           <ExplorationController />

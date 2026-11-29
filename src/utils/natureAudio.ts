@@ -1,11 +1,13 @@
 // Procedural ambient nature audio generator using Web Audio API
-// Generates gentle wind, subtle water stream, and occasional bird songs
+// Generates gentle wind, mountain stream, birdsong, night crickets, and rain
 
 class NatureAudioEngine {
   private ctx: AudioContext | null = null;
   private isPlaying = false;
   private masterGain: GainNode | null = null;
   private birdTimer: number | null = null;
+  private cricketTimer: number | null = null;
+  private isNightMode = false;
 
   public init() {
     if (this.ctx) return;
@@ -33,31 +35,33 @@ class NatureAudioEngine {
     // 2. Soft Stream / River Flow
     this.startStream();
 
-    // 3. Occasional distant birds
+    // 3. Occasional Birds & Crickets
     this.scheduleBirdsong();
+    this.scheduleCrickets();
+  }
+
+  public setNight(night: boolean) {
+    this.isNightMode = night;
   }
 
   public stop() {
     if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
+      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
     }
     if (this.birdTimer) {
       window.clearTimeout(this.birdTimer);
       this.birdTimer = null;
     }
-    this.isPlaying = false;
-  }
-
-  public setVolume(volume: number) {
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(Math.max(0, Math.min(1, volume)), this.ctx.currentTime, 0.1);
+    if (this.cricketTimer) {
+      window.clearTimeout(this.cricketTimer);
+      this.cricketTimer = null;
     }
+    this.isPlaying = false;
   }
 
   private startWind() {
     if (!this.ctx || !this.masterGain) return;
 
-    // Pink / Brown noise buffer
     const bufferSize = this.ctx.sampleRate * 2;
     const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const output = noiseBuffer.getChannelData(0);
@@ -75,14 +79,12 @@ class NatureAudioEngine {
     whiteNoise.buffer = noiseBuffer;
     whiteNoise.loop = true;
 
-    // Lowpass filter for deep whooshing wind
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(320, this.ctx.currentTime);
 
-    // LFO to modulate wind gusts
     const lfo = this.ctx.createOscillator();
-    lfo.frequency.setValueAtTime(0.12, this.ctx.currentTime); // 8-second gust cycle
+    lfo.frequency.setValueAtTime(0.12, this.ctx.currentTime);
     const lfoGain = this.ctx.createGain();
     lfoGain.gain.setValueAtTime(140, this.ctx.currentTime);
     lfo.connect(lfoGain);
@@ -113,7 +115,6 @@ class NatureAudioEngine {
     noise.buffer = streamBuffer;
     noise.loop = true;
 
-    // Bandpass filter for liquid babble
     const bandpass = this.ctx.createBiquadFilter();
     bandpass.type = 'bandpass';
     bandpass.frequency.setValueAtTime(750, this.ctx.currentTime);
@@ -132,10 +133,24 @@ class NatureAudioEngine {
   private scheduleBirdsong() {
     if (!this.isPlaying) return;
 
-    const delay = 4000 + Math.random() * 8000;
+    const delay = 4000 + Math.random() * 7000;
     this.birdTimer = window.setTimeout(() => {
-      this.playBirdChirp();
+      if (!this.isNightMode) {
+        this.playBirdChirp();
+      }
       this.scheduleBirdsong();
+    }, delay);
+  }
+
+  private scheduleCrickets() {
+    if (!this.isPlaying) return;
+
+    const delay = 1500 + Math.random() * 2500;
+    this.cricketTimer = window.setTimeout(() => {
+      if (this.isNightMode) {
+        this.playCricketChirp();
+      }
+      this.scheduleCrickets();
     }, delay);
   }
 
@@ -161,6 +176,27 @@ class NatureAudioEngine {
 
     osc.start(now);
     osc.stop(now + 0.17);
+  }
+
+  private playCricketChirp() {
+    if (!this.ctx || !this.masterGain || !this.isPlaying) return;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    const now = this.ctx.currentTime;
+    osc.frequency.setValueAtTime(4500, now);
+
+    // Rapid double chirps
+    gain.gain.setValueAtTime(0.02, now);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.03);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.06);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    osc.stop(now + 0.07);
   }
 }
 
