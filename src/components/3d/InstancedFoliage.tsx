@@ -1,8 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
 import { getTerrainHeight, WATER_LEVEL } from '../../utils/terrainMath';
-import { FoliageShader } from '../../shaders/foliageShader';
+import {
+  createGrassTuftTexture,
+  createBirchLeavesTexture,
+  createPineNeedlesTexture,
+} from '../../utils/natureTextures';
 
 export const InstancedFoliage: React.FC = () => {
   const grassRef = useRef<THREE.InstancedMesh>(null);
@@ -15,45 +18,44 @@ export const InstancedFoliage: React.FC = () => {
   const fallenLogsRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
 
-  // 1. Volumetric Multi-Blade Grass Tuft Geometry
+  // Generate high-resolution natural textures once
+  const grassTexture = useMemo(() => createGrassTuftTexture(), []);
+  const birchTexture = useMemo(() => createBirchLeavesTexture(), []);
+  const pineTexture = useMemo(() => createPineNeedlesTexture(), []);
+
+  // 1. Photorealistic Volumetric Grass Geometry (Cross-quad tuft with alpha test)
   const grassGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
 
-    // 3 intersecting curved blades forming a natural organic tuft
-    const bladeAngles = [0, Math.PI / 3, (Math.PI * 2) / 3];
-    let vertOffset = 0;
+    // 3 intersecting textured quads (60 deg rotation)
+    const angles = [0, Math.PI / 3, (Math.PI * 2) / 3];
+    let offset = 0;
 
-    bladeAngles.forEach((angle) => {
-      const cosA = Math.cos(angle);
-      const sinA = Math.sin(angle);
-      const width = 0.22;
-      const height = 0.9;
-      const segments = 3;
+    angles.forEach((ang) => {
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+      const w = 0.45;
+      const h = 0.95;
 
-      for (let s = 0; s <= segments; s++) {
-        const t = s / segments;
-        const curW = width * (1.0 - t * 0.75);
-        const curve = Math.pow(t, 2.0) * 0.16;
+      // 4 corners of blade plane
+      positions.push(-w * cosA, 0, -w * sinA);
+      uvs.push(0, 0);
 
-        positions.push(-curW * cosA + curve * sinA, t * height, -curW * sinA + curve * cosA);
-        uvs.push(0, t);
+      positions.push(w * cosA, 0, w * sinA);
+      uvs.push(1, 0);
 
-        positions.push(curW * cosA + curve * sinA, t * height, curW * sinA + curve * cosA);
-        uvs.push(1, t);
-      }
+      positions.push(w * cosA, h, w * sinA);
+      uvs.push(1, 1);
 
-      for (let s = 0; s < segments; s++) {
-        const i0 = vertOffset + s * 2;
-        const i1 = i0 + 1;
-        const i2 = i0 + 2;
-        const i3 = i0 + 3;
-        indices.push(i0, i1, i2);
-        indices.push(i1, i3, i2);
-      }
-      vertOffset += (segments + 1) * 2;
+      positions.push(-w * cosA, h, -w * sinA);
+      uvs.push(0, 1);
+
+      indices.push(offset, offset + 1, offset + 2);
+      indices.push(offset, offset + 2, offset + 3);
+      offset += 4;
     });
 
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -63,64 +65,127 @@ export const InstancedFoliage: React.FC = () => {
     return geo;
   }, []);
 
-  const grassUniforms = useMemo(() => {
-    return {
-      uTime: { value: 0 },
-      uWindStrength: { value: 0.28 },
-      uWindSpeed: { value: 1.2 },
-      uBaseGrassColor: { value: new THREE.Color('#223019') }, // Rich forest moss root
-      uTipGrassColor: { value: new THREE.Color('#4e6833') },  // Natural alpine blade tip
-      uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-      uSunColor: { value: new THREE.Color('#fff2df') },
-    };
-  }, []);
-
-  // 2. Botanical Tree Models:
-  // Model A: Alpine Spruce (Layered drooping evergreen)
+  // 2. Realistic Alpine Spruce Geometry (Multi-Tiered Branch Whorls with Pine Needle Texture)
   const { spruceFoliageGeo, spruceTrunkGeo } = useMemo(() => {
-    const fGeo = new THREE.ConeGeometry(2.4, 6.5, 8, 4);
-    const pos = fGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i);
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      if (y < 2.0) pos.setY(i, y - Math.hypot(x, z) * 0.18);
+    // 5 tiers of crossing horizontal branch planes
+    const group = new THREE.BufferGeometry();
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    let vOffset = 0;
+
+    const tiers = 5;
+    for (let t = 0; t < tiers; t++) {
+      const y = 1.6 + t * 1.0;
+      const radius = 2.4 * (1.0 - t * 0.16); // Tapers upwards
+
+      // 4 crossing branch planes per tier
+      for (let b = 0; b < 4; b++) {
+        const ang = (b / 4) * Math.PI + (t * 0.35); // Staggered angles
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
+
+        // Branch plane droops downwards at tips
+        const droop = 0.25;
+
+        pos.push(-radius * cosA, y - droop, -radius * sinA);
+        uvs.push(0, 0);
+
+        pos.push(radius * cosA, y - droop, radius * sinA);
+        uvs.push(1, 0);
+
+        pos.push(radius * cosA * 0.8, y + 0.5, radius * sinA * 0.8);
+        uvs.push(1, 1);
+
+        pos.push(-radius * cosA * 0.8, y + 0.5, -radius * sinA * 0.8);
+        uvs.push(0, 1);
+
+        indices.push(vOffset, vOffset + 1, vOffset + 2);
+        indices.push(vOffset, vOffset + 2, vOffset + 3);
+        vOffset += 4;
+      }
     }
-    fGeo.computeVertexNormals();
-    fGeo.translate(0, 4.0, 0);
 
-    const tGeo = new THREE.CylinderGeometry(0.2, 0.38, 2.8, 6);
-    tGeo.translate(0, 1.4, 0);
-    return { spruceFoliageGeo: fGeo, spruceTrunkGeo: tGeo };
+    group.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    group.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    group.setIndex(indices);
+    group.computeVertexNormals();
+
+    const trunk = new THREE.CylinderGeometry(0.18, 0.38, 5.8, 7);
+    trunk.translate(0, 2.9, 0);
+
+    return { spruceFoliageGeo: group, spruceTrunkGeo: trunk };
   }, []);
 
-  // Model B: Mountain Birch / Aspen (Broadleaf deciduous tree with light canopy)
+  // 3. Mountain Birch / Aspen Geometry (Organic Multi-Card Leaf Clusters)
   const { birchFoliageGeo, birchTrunkGeo } = useMemo(() => {
-    // Irregular rounded canopy letting sunlight filter through
-    const fGeo = new THREE.DodecahedronGeometry(2.2, 1);
-    fGeo.translate(0, 4.2, 0);
+    const fGeo = new THREE.BufferGeometry();
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    let vOff = 0;
 
-    const tGeo = new THREE.CylinderGeometry(0.14, 0.24, 3.8, 6);
-    tGeo.translate(0, 1.9, 0);
-    return { birchFoliageGeo: fGeo, birchTrunkGeo: tGeo };
+    // 12 volumetric leaf cards clustered in the canopy
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const elevation = (i % 3) * 0.9 + 3.4;
+      const dist = 0.9 + ((i % 2) * 0.7);
+
+      const cX = Math.cos(angle) * dist;
+      const cZ = Math.sin(angle) * dist;
+      const cY = elevation;
+      const cardSize = 1.3;
+
+      const pitch = (i * 0.5);
+      const rotY = angle + Math.PI / 4;
+
+      const rightX = Math.cos(rotY) * cardSize;
+      const rightZ = Math.sin(rotY) * cardSize;
+      const upY = Math.cos(pitch) * cardSize;
+
+      pos.push(cX - rightX, cY - upY, cZ - rightZ);
+      uvs.push(0, 0);
+
+      pos.push(cX + rightX, cY - upY, cZ + rightZ);
+      uvs.push(1, 0);
+
+      pos.push(cX + rightX, cY + upY, cZ + rightZ);
+      uvs.push(1, 1);
+
+      pos.push(cX - rightX, cY + upY, cZ - rightZ);
+      uvs.push(0, 1);
+
+      indices.push(vOff, vOff + 1, vOff + 2);
+      indices.push(vOff, vOff + 2, vOff + 3);
+      vOff += 4;
+    }
+
+    fGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    fGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    fGeo.setIndex(indices);
+    fGeo.computeVertexNormals();
+
+    const trunk = new THREE.CylinderGeometry(0.12, 0.22, 4.4, 6);
+    trunk.translate(0, 2.2, 0);
+
+    return { birchFoliageGeo: fGeo, birchTrunkGeo: trunk };
   }, []);
 
-  // Model C: Forest Fern Clumps
+  // 4. Woodland Fern Geometry
   const fernGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions: number[] = [];
     const indices: number[] = [];
-    // 5 radiating curved fronds
-    for (let f = 0; f < 5; f++) {
-      const angle = (f / 5) * Math.PI * 2;
+    for (let f = 0; f < 6; f++) {
+      const angle = (f / 6) * Math.PI * 2;
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
       const offset = f * 4;
 
       positions.push(0, 0, 0);
-      positions.push(cosA * 0.45, 0.22, sinA * 0.45);
-      positions.push(cosA * 0.85, 0.12, sinA * 0.85);
-      positions.push(cosA * 0.35, 0.25, sinA * 0.35);
+      positions.push(cosA * 0.45, 0.24, sinA * 0.45);
+      positions.push(cosA * 0.95, 0.14, sinA * 0.95);
+      positions.push(cosA * 0.35, 0.26, sinA * 0.35);
 
       indices.push(offset, offset + 1, offset + 2);
     }
@@ -129,20 +194,20 @@ export const InstancedFoliage: React.FC = () => {
     return geo;
   }, []);
 
-  // Model D: Fallen Weathered Mossy Logs
+  // 5. Fallen Weathered Logs
   const logGeo = useMemo(() => {
-    const geo = new THREE.CylinderGeometry(0.25, 0.32, 3.2, 7);
+    const geo = new THREE.CylinderGeometry(0.24, 0.32, 3.4, 7);
     geo.rotateZ(Math.PI / 2);
     return geo;
   }, []);
 
-  // 3. Ecological Scatter Distribution
-  const grassCount = 26000;
+  // 6. Ecological Scatter Distribution
+  const grassCount = 28000;
   const spruceCount = 420;
-  const birchCount = 210;
-  const fernCount = 360;
+  const birchCount = 220;
+  const fernCount = 380;
   const logCount = 55;
-  const rockCount = 380;
+  const rockCount = 400;
 
   const {
     grassMats,
@@ -162,39 +227,37 @@ export const InstancedFoliage: React.FC = () => {
     const lList: THREE.Matrix4[] = [];
     const rList: THREE.Matrix4[] = [];
 
-    // Natural alpine wildflower palette
     const flowerPalette = [
-      new THREE.Color('#e07a5f'), // Alpine poppy
-      new THREE.Color('#8d99ae'), // Mountain lupine / bellflower
-      new THREE.Color('#edd382'), // Meadow buttercup
-      new THREE.Color('#f4f1de'), // Edelweiss white
+      new THREE.Color('#d97757'), // Mountain poppy
+      new THREE.Color('#7e8ca3'), // Alpine bluebell
+      new THREE.Color('#e6cc7a'), // Meadow buttercup
+      new THREE.Color('#f0ece1'), // Edelweiss white
     ];
 
-    let seed = 123;
+    let seed = 246;
     const rnd = () => {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
 
-    // 1. Grass Tufts & Wildflowers
+    // Grass & Wildflowers
     for (let i = 0; i < grassCount; i++) {
-      const radius = 6 + rnd() * 135;
+      const radius = 5 + rnd() * 140;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.3 && y < 28) {
-        dummy.position.set(x, y - 0.04, z);
+      if (y > WATER_LEVEL + 0.28 && y < 30) {
+        dummy.position.set(x, y - 0.02, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        const scale = 0.75 + rnd() * 0.65;
-        dummy.scale.set(scale, scale * (0.8 + rnd() * 0.45), scale);
+        const s = 0.8 + rnd() * 0.7;
+        dummy.scale.set(s, s * (0.85 + rnd() * 0.4), s);
         dummy.updateMatrix();
         gList.push(dummy.matrix.clone());
 
-        // Wildflower
-        if (rnd() < 0.07) {
-          dummy.position.set(x + (rnd() - 0.5) * 0.35, y + 0.28, z + (rnd() - 0.5) * 0.35);
+        if (rnd() < 0.065) {
+          dummy.position.set(x + (rnd() - 0.5) * 0.3, y + 0.32, z + (rnd() - 0.5) * 0.3);
           dummy.scale.set(0.12, 0.12, 0.12);
           dummy.updateMatrix();
           fData.push({
@@ -205,7 +268,7 @@ export const InstancedFoliage: React.FC = () => {
       }
     }
 
-    // 2. Evergreen Alpine Spruce Forests (clustered along mountain slopes & protected hollows)
+    // Alpine Spruce Forests
     for (let i = 0; i < spruceCount; i++) {
       const clusterAngle = (i % 16) * (Math.PI / 8) + (rnd() - 0.5) * 0.5;
       const clusterDist = 24 + Math.floor(i / 16) * 9.5 + (rnd() - 0.5) * 14;
@@ -213,8 +276,8 @@ export const InstancedFoliage: React.FC = () => {
       const z = Math.sin(clusterAngle) * clusterDist;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.8 && y < 38) {
-        dummy.position.set(x, y - 0.25, z);
+      if (y > WATER_LEVEL + 0.8 && y < 40) {
+        dummy.position.set(x, y - 0.2, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         dummy.rotation.x = (rnd() - 0.5) * 0.08;
         dummy.rotation.z = (rnd() - 0.5) * 0.08;
@@ -225,18 +288,17 @@ export const InstancedFoliage: React.FC = () => {
       }
     }
 
-    // 3. Mountain Birch Groves (sprawling near water and meadows)
+    // Mountain Birch Groves
     for (let i = 0; i < birchCount; i++) {
-      const radius = 18 + rnd() * 95;
+      const radius = 18 + rnd() * 105;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.7 && y < 22) {
-        dummy.position.set(x, y - 0.15, z);
+      if (y > WATER_LEVEL + 0.7 && y < 24) {
+        dummy.position.set(x, y - 0.12, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        dummy.rotation.z = (rnd() - 0.5) * 0.1;
         const s = 0.85 + rnd() * 0.75;
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
@@ -244,15 +306,15 @@ export const InstancedFoliage: React.FC = () => {
       }
     }
 
-    // 4. Woodland Ferns (scattered on forest floors under trees)
+    // Woodland Ferns
     for (let i = 0; i < fernCount; i++) {
-      const radius = 16 + rnd() * 110;
+      const radius = 16 + rnd() * 115;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.6 && y < 26) {
+      if (y > WATER_LEVEL + 0.55 && y < 28) {
         dummy.position.set(x, y, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         const s = 0.7 + rnd() * 0.8;
@@ -262,18 +324,17 @@ export const InstancedFoliage: React.FC = () => {
       }
     }
 
-    // 5. Fallen Weathered Logs
+    // Fallen Weathered Logs
     for (let i = 0; i < logCount; i++) {
-      const radius = 14 + rnd() * 105;
+      const radius = 12 + rnd() * 110;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.5 && y < 28) {
+      if (y > WATER_LEVEL + 0.45 && y < 28) {
         dummy.position.set(x, y + 0.12, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        dummy.rotation.x = (rnd() - 0.5) * 0.15;
         const s = 0.8 + rnd() * 0.6;
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
@@ -281,15 +342,15 @@ export const InstancedFoliage: React.FC = () => {
       }
     }
 
-    // 6. Riverbank Boulders & Field Stones
+    // Field Stones & River Boulders
     for (let i = 0; i < rockCount; i++) {
-      const radius = 5 + rnd() * 125;
+      const radius = 5 + rnd() * 130;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL - 0.4 && y < 32) {
+      if (y > WATER_LEVEL - 0.45 && y < 34) {
         dummy.position.set(x, y + 0.08, z);
         dummy.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI);
         const rScale = 0.35 + rnd() * 1.25;
@@ -353,25 +414,19 @@ export const InstancedFoliage: React.FC = () => {
     }
   }, [grassMats, flowerData, spruceMats, birchMats, fernMats, logMats, rockMats]);
 
-  useFrame((_state, delta) => {
-    if (grassRef.current) {
-      const mat = grassRef.current.material as THREE.ShaderMaterial;
-      if (mat && mat.uniforms) mat.uniforms.uTime.value += delta;
-    }
-  });
-
   return (
     <group>
-      {/* 1. Volumetric Swaying Grass Tufts */}
+      {/* 1. Volumetric Textured Grass Carpet with Alpha Cutout */}
       <instancedMesh
         ref={grassRef}
         args={[grassGeo, undefined, grassMats.length]}
         receiveShadow
       >
-        <shaderMaterial
-          vertexShader={FoliageShader.vertexShader}
-          fragmentShader={FoliageShader.fragmentShader}
-          uniforms={grassUniforms}
+        <meshStandardMaterial
+          map={grassTexture}
+          alphaTest={0.4}
+          roughness={0.8}
+          metalness={0.02}
           side={THREE.DoubleSide}
         />
       </instancedMesh>
@@ -387,7 +442,7 @@ export const InstancedFoliage: React.FC = () => {
         </instancedMesh>
       )}
 
-      {/* 3. Alpine Spruce Forests — Drooping Canopies */}
+      {/* 3. Alpine Spruce Forests — Layered Branch Whorls with Pine Needle Cutout */}
       {spruceMats.length > 0 && (
         <instancedMesh
           ref={spruceFoliageRef}
@@ -396,9 +451,11 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#223522" // Calibrated dark spruce needle green
-            roughness={0.9}
-            metalness={0.03}
+            map={pineTexture}
+            alphaTest={0.4}
+            roughness={0.85}
+            metalness={0.02}
+            side={THREE.DoubleSide}
           />
         </instancedMesh>
       )}
@@ -411,14 +468,14 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#2b231c" // Weathered dark pine bark
+            color="#28201a" // Weathered dark pine bark
             roughness={0.94}
             metalness={0.02}
           />
         </instancedMesh>
       )}
 
-      {/* 5. Mountain Birch / Aspen Groves — Canopies */}
+      {/* 5. Mountain Birch Groves — Textured Leaf Canopies with Sun Translucency */}
       {birchMats.length > 0 && (
         <instancedMesh
           ref={birchFoliageRef}
@@ -427,13 +484,15 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#475f32" // Muted deciduous leaf green with sunlight translucency
-            roughness={0.75}
-            metalness={0.05}
+            map={birchTexture}
+            alphaTest={0.35}
+            roughness={0.7}
+            metalness={0.04}
+            side={THREE.DoubleSide}
           />
         </instancedMesh>
       )}
-      {/* 6. Mountain Birch / Aspen Groves — Pale Trunks */}
+      {/* 6. Mountain Birch Groves — Silver Bark Trunks */}
       {birchMats.length > 0 && (
         <instancedMesh
           ref={birchTrunkRef}
@@ -442,14 +501,14 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#8c8a82" // Pale silver-grey birch bark
+            color="#8c8980" // Silver-grey birch bark
             roughness={0.88}
             metalness={0.02}
           />
         </instancedMesh>
       )}
 
-      {/* 7. Forest Floor Woodland Ferns */}
+      {/* 7. Woodland Ferns */}
       {fernMats.length > 0 && (
         <instancedMesh
           ref={fernsRef}
@@ -458,7 +517,7 @@ export const InstancedFoliage: React.FC = () => {
         >
           <meshStandardMaterial
             color="#324925"
-            roughness={0.7}
+            roughness={0.75}
             side={THREE.DoubleSide}
           />
         </instancedMesh>
@@ -473,7 +532,7 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#3e3328"
+            color="#3d3227"
             roughness={0.92}
           />
         </instancedMesh>
@@ -489,7 +548,7 @@ export const InstancedFoliage: React.FC = () => {
         >
           <dodecahedronGeometry args={[0.7, 1]} />
           <meshStandardMaterial
-            color="#4b4d49"
+            color="#494b47"
             roughness={0.86}
             metalness={0.06}
           />

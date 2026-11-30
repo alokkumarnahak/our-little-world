@@ -1,79 +1,67 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { Water } from 'three/examples/jsm/objects/Water.js';
 import { WATER_LEVEL } from '../../utils/terrainMath';
-import { WaterShader } from '../../shaders/waterShader';
+import { createWaterRippleTexture } from '../../utils/natureTextures';
 import { useWorldStore } from '../../store/worldStore';
 
 export const FlowingWater: React.FC = () => {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const waterRef = useRef<Water>(null);
   const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
 
-  const uniforms = useMemo(() => {
-    return {
-      uTime: { value: 0 },
-      uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-      uSunColor: { value: new THREE.Color('#fff2df') },
-      uShallowColor: { value: new THREE.Color('#2d6a64') },
-      uDeepColor: { value: new THREE.Color('#0c252d') },
-      uSkyColor: { value: new THREE.Color('#7899b5') },
-      uWaveScale: { value: 0.16 },
-      uWaveSpeed: { value: 0.75 },
-      uWaveHeight: { value: 0.08 },
-    };
+  const waterNormals = useMemo(() => createWaterRippleTexture(512), []);
+
+  const waterGeo = useMemo(() => {
+    return new THREE.PlaneGeometry(360, 360, 64, 64);
   }, []);
 
+  const config = useMemo(() => {
+    return {
+      textureWidth: 512,
+      textureHeight: 512,
+      waterNormals,
+      sunDirection: new THREE.Vector3(0.5, 0.7, 0.4).normalize(),
+      sunColor: 0xfff2df,
+      waterColor: 0x1b4742, // Alpine glacial river turquoise
+      distortionScale: 3.2,
+      fog: true,
+    };
+  }, [waterNormals]);
+
+  // Animate water flow
   useFrame((_state, delta) => {
-    if (!meshRef.current) return;
-    const mat = meshRef.current.material as THREE.ShaderMaterial;
-    if (!mat || !mat.uniforms) return;
+    if (waterRef.current) {
+      waterRef.current.material.uniforms['time'].value += delta * 0.7;
 
-    mat.uniforms.uTime.value += delta;
-
-    if (timeOfDay === 'dawn') {
-      mat.uniforms.uSunColor.value.set('#ff9d76');
-      mat.uniforms.uSkyColor.value.set('#5f7596');
-      mat.uniforms.uShallowColor.value.set('#275550');
-      mat.uniforms.uDeepColor.value.set('#0a1b22');
-    } else if (timeOfDay === 'golden_hour') {
-      mat.uniforms.uSunColor.value.set('#ffa640');
-      mat.uniforms.uSkyColor.value.set('#b37a85');
-      mat.uniforms.uShallowColor.value.set('#3a5e55');
-      mat.uniforms.uDeepColor.value.set('#0d2328');
-    } else if (timeOfDay === 'sunset') {
-      mat.uniforms.uSunColor.value.set('#ff5733');
-      mat.uniforms.uSkyColor.value.set('#6f4e66');
-      mat.uniforms.uShallowColor.value.set('#2d403e');
-      mat.uniforms.uDeepColor.value.set('#091418');
-    } else if (timeOfDay === 'night') {
-      mat.uniforms.uSunColor.value.set('#7d9bc9');
-      mat.uniforms.uSkyColor.value.set('#101828');
-      mat.uniforms.uShallowColor.value.set('#0e1f24');
-      mat.uniforms.uDeepColor.value.set('#050b0e');
-    } else {
-      mat.uniforms.uSunColor.value.set('#fff2de');
-      mat.uniforms.uSkyColor.value.set('#7899b5');
-      mat.uniforms.uShallowColor.value.set('#2d6a64');
-      mat.uniforms.uDeepColor.value.set('#0c252d');
+      if (timeOfDay === 'dawn') {
+        waterRef.current.material.uniforms['sunColor'].value.set('#ff9d76');
+        waterRef.current.material.uniforms['waterColor'].value.set('#163533');
+      } else if (timeOfDay === 'golden_hour') {
+        waterRef.current.material.uniforms['sunColor'].value.set('#ffa640');
+        waterRef.current.material.uniforms['waterColor'].value.set('#20453d');
+      } else if (timeOfDay === 'sunset') {
+        waterRef.current.material.uniforms['sunColor'].value.set('#ff5733');
+        waterRef.current.material.uniforms['waterColor'].value.set('#1a2928');
+      } else if (timeOfDay === 'night') {
+        waterRef.current.material.uniforms['sunColor'].value.set('#7d9bc9');
+        waterRef.current.material.uniforms['waterColor'].value.set('#061214');
+      } else {
+        waterRef.current.material.uniforms['sunColor'].value.set('#fff2de');
+        waterRef.current.material.uniforms['waterColor'].value.set('#1b4742');
+      }
     }
   });
 
   return (
-    <mesh
-      ref={meshRef}
-      position={[0, WATER_LEVEL, 0]}
-      rotation={[-Math.PI / 2, 0, 0]}
-      receiveShadow
-    >
-      <planeGeometry args={[320, 320, 110, 110]} />
-      <shaderMaterial
-        vertexShader={WaterShader.vertexShader}
-        fragmentShader={WaterShader.fragmentShader}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    <primitive
+      object={useMemo(() => {
+        const obj = new Water(waterGeo, config);
+        obj.rotation.x = -Math.PI / 2;
+        obj.position.y = WATER_LEVEL;
+        return obj;
+      }, [waterGeo, config])}
+      ref={waterRef}
+    />
   );
 };
