@@ -20,10 +20,19 @@ export function getTerrainHeight(x: number, z: number): number {
   const distFromCenter = Math.hypot(x, z);
 
   // 1. Natural Sinuous River Path:
-  // Starts from the waterfall canyon at (x: -28, z: -72), flows gently across the valley
-  // River center path function x(z):
+  // Starts directly at the waterfall plunge pool at (x: -28.0, z: -66.5),
+  // curves smoothly through the northern gorge and meanders through the valley
   const tZ = z * 0.016;
-  const riverX = Math.sin(tZ) * 26.0 + Math.cos(tZ * 0.5) * 14.0 - 6.0;
+  const valleyRiverPathX = Math.sin(tZ) * 26.0 + Math.cos(tZ * 0.5) * 14.0 - 6.0;
+
+  let riverX = valleyRiverPathX;
+  if (z <= -66.5) {
+    riverX = -28.0;
+  } else if (z < -46.0) {
+    const blend = (z - (-66.5)) / (-46.0 - (-66.5));
+    const smoothBlend = blend * blend * (3.0 - 2.0 * blend);
+    riverX = -28.0 * (1.0 - smoothBlend) + valleyRiverPathX * smoothBlend;
+  }
   const distToRiver = Math.abs(x - riverX);
 
   // Lake basin centered near (x: 18, z: -18)
@@ -34,11 +43,22 @@ export function getTerrainHeight(x: number, z: number): number {
   // River trench carving: wider at lake, narrower in rapids
   const riverWidth = 12.0 + Math.sin(z * 0.04) * 3.0;
   let riverCarve = 0;
-  if (distToRiver < riverWidth && z > -68) {
+  if (distToRiver < riverWidth && z > -67.5) {
     const normDist = distToRiver / riverWidth;
     // Natural cross-section: shallow pebble beach on edges, deeper channel in center
     const channelProfile = Math.cos(normDist * Math.PI * 0.5);
     riverCarve = Math.pow(channelProfile, 1.7) * 3.4;
+  }
+
+  // 1b. Waterfall Plunge Basin & Deep Grotto Pool:
+  // Deep circular water basin where the cascade plunges from the cliff
+  const distToPlungePool = Math.hypot(x - (-28.0), (z - (-66.5)) * 1.15);
+  let plungePoolCarve = 0;
+  if (distToPlungePool < 12.5) {
+    const normPool = distToPlungePool / 12.5;
+    const poolProfile = Math.cos(normPool * Math.PI * 0.5);
+    // Deep natural basin hollowed out to 2.4m below water level (y = -1.3m)
+    plungePoolCarve = Math.pow(poolProfile, 1.5) * 4.6;
   }
 
   // 2. Waterfall Canyon Gorge & Mountain Cliff (North):
@@ -86,8 +106,8 @@ export function getTerrainHeight(x: number, z: number): number {
   h += gorgeLedge;
   h += alpineMountains * mountainRamp;
 
-  // Subtract river and lake depressions
-  h -= (riverCarve + lakeCarve + upperRiverCarve);
+  // Subtract river, lake, plunge pool and upper river depressions
+  h -= (riverCarve + lakeCarve + upperRiverCarve + plungePoolCarve);
 
   return h;
 }

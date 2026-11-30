@@ -121,24 +121,39 @@ export const WaterShader = {
       vec3 viewDir = normalize(cameraPosition - vWorldPosition);
       vec3 normal = getWaterNormal(vWorldPosition, vNormal, uTime);
 
-      // 1. Calculate Analytical River & Lake Bed Depth
+      // 1. Calculate Analytical River, Plunge Pool & Lake Bed Depth
       float tZ = vWorldPosition.z * 0.016;
-      float riverX = sin(tZ) * 26.0 + cos(tZ * 0.5) * 14.0 - 6.0;
+      float valleyRiverX = sin(tZ) * 26.0 + cos(tZ * 0.5) * 14.0 - 6.0;
+
+      float riverX = valleyRiverX;
+      if (vWorldPosition.z <= -66.5) {
+        riverX = -28.0;
+      } else if (vWorldPosition.z < -46.0) {
+        float blend = (vWorldPosition.z - (-66.5)) / (-46.0 - (-66.5));
+        float smoothBlend = blend * blend * (3.0 - 2.0 * blend);
+        riverX = mix(-28.0, valleyRiverX, smoothBlend);
+      }
+
       float distToRiver = abs(vWorldPosition.x - riverX);
       float riverWidth = 12.0 + sin(vWorldPosition.z * 0.04) * 3.0;
 
       float riverBedDepth = 0.0;
-      if (distToRiver < riverWidth && vWorldPosition.z > -68.0) {
+      if (distToRiver < riverWidth && vWorldPosition.z > -67.5) {
         float normDist = distToRiver / riverWidth;
-        riverBedDepth = pow(cos(normDist * 1.57079), 1.7) * 3.2;
+        riverBedDepth = pow(cos(normDist * 1.57079), 1.7) * 3.4;
       }
+
+      // Waterfall plunge pool basin centered at (-28.0, -66.5)
+      float distToPlungePool = length(vec2(vWorldPosition.x - (-28.0), (vWorldPosition.z - (-66.5)) * 1.15));
+      float poolInfluence = max(0.0, 1.0 - distToPlungePool / 12.5);
+      float plungePoolDepth = pow(poolInfluence, 1.5) * 4.2;
 
       // Lake basin centered near (18, -18)
       float distToLake = length(vWorldPosition.xz - vec2(18.0, -18.0));
       float lakeInfluence = max(0.0, 1.0 - distToLake / 46.0);
       float lakeBedDepth = pow(lakeInfluence, 2.2) * 3.6;
 
-      float totalDepth = max(riverBedDepth, lakeBedDepth);
+      float totalDepth = max(max(riverBedDepth, lakeBedDepth), plungePoolDepth);
 
       // 2. Submerged Riverbed Gravel & Silt with Refractive Ripple Distortion
       vec2 refractedCoords = vWorldPosition.xz + normal.xz * 0.18;

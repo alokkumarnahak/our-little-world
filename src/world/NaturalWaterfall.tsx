@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { WATERFALL_POS, WATERFALL_BOTTOM_Y, getTerrainHeight } from '../utils/terrainMath';
+import { WATERFALL_POS, WATERFALL_BOTTOM_Y, WATER_LEVEL, getTerrainHeight } from '../utils/terrainMath';
 import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 /**
@@ -343,10 +343,10 @@ export const NaturalWaterfall: React.FC = () => {
       {/* ======================================================== */}
       <mesh
         ref={poolRipplesRef}
-        position={[WATERFALL_POS.x, WATERFALL_BOTTOM_Y + 0.08, -66.5]}
+        position={[WATERFALL_POS.x, WATER_LEVEL + 0.02, -66.5]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <ringGeometry args={[0.2, 8.5, 36, 8]} />
+        <circleGeometry args={[11.8, 64]} />
         <shaderMaterial
           vertexShader={`
             varying vec2 vUv;
@@ -362,18 +362,25 @@ export const NaturalWaterfall: React.FC = () => {
             varying vec2 vUv;
 
             void main() {
-              vec2 p = vUv - vec2(0.5);
-              float r = length(p) * 2.0;
+              vec2 p = (vUv - vec2(0.5)) * 2.0;
+              float r = length(p);
               float angle = atan(p.y, p.x);
 
-              float ripples = sin(r * 22.0 - uTime * 6.0 + sin(angle * 5.0));
-              float churn = smoothstep(0.25, 0.75, ripples);
+              // Radial expanding shock ripples from impact point
+              float ripples = sin(r * 28.0 - uTime * 6.5 + sin(angle * 6.0) * 0.4);
+              float churn = smoothstep(0.2, 0.8, ripples);
 
-              float centerFade = 1.0 - smoothstep(0.05, 0.95, r);
-              float foamIntensity = churn * centerFade + pow(1.0 - smoothstep(0.0, 0.45, r), 1.5) * 0.8;
+              // Heavy white water boiling aeration at the waterfall impact center
+              float impactCenter = 1.0 - smoothstep(0.0, 0.45, r);
+              float impactChurn = pow(impactCenter, 1.2) * 0.95;
 
-              vec3 col = mix(uWaterColor, uFoamColor, foamIntensity);
-              gl_FragColor = vec4(col, foamIntensity * 0.85);
+              // Outer pool expanding waves
+              float outerFade = 1.0 - smoothstep(0.65, 0.98, r);
+              float foamIntensity = (churn * 0.45 + impactChurn) * outerFade;
+
+              vec3 col = mix(uWaterColor, uFoamColor, clamp(foamIntensity * 1.2, 0.0, 1.0));
+              float alpha = clamp(foamIntensity * 0.92, 0.0, 0.95);
+              gl_FragColor = vec4(col, alpha);
             }
           `}
           uniforms={poolUniforms}
@@ -434,24 +441,24 @@ export const NaturalWaterfall: React.FC = () => {
         );
       })}
 
-      {/* River stones scattered around the plunge pool */}
-      {Array.from({ length: 8 }).map((_, i) => {
-        const angle = (i / 8) * Math.PI * 2;
-        const r = 5.2 + (i % 3) * 0.8;
+      {/* River stones and granite boulders framing the plunge pool basin */}
+      {Array.from({ length: 14 }).map((_, i) => {
+        const angle = (i / 14) * Math.PI * 2;
+        const r = 9.2 + ((i * 7) % 5) * 0.55;
+        const bx = WATERFALL_POS.x + Math.cos(angle) * r;
+        const bz = -66.5 + Math.sin(angle) * (r * 0.9);
+        const by = getTerrainHeight(bx, bz);
+        const scale = 1.4 + (i % 3) * 0.5;
         return (
           <mesh
             key={i}
-            position={[
-              WATERFALL_POS.x + Math.cos(angle) * r,
-              WATERFALL_BOTTOM_Y + 0.25,
-              -66.5 + Math.sin(angle) * (r * 0.7)
-            ]}
-            rotation={[Math.random(), Math.random(), Math.random()]}
+            position={[bx, by + scale * 0.35, bz]}
+            rotation={[Math.sin(i * 1.7), i * 0.85, Math.cos(i * 2.3)]}
             castShadow
             receiveShadow
           >
-            <dodecahedronGeometry args={[0.85 + (i % 2) * 0.45, 0]} />
-            <meshStandardMaterial color="#424744" roughness={0.9} />
+            <dodecahedronGeometry args={[scale, 1]} />
+            <meshStandardMaterial color={i % 2 === 0 ? "#3d423f" : "#4a4e49"} roughness={0.92} />
           </mesh>
         );
       })}
