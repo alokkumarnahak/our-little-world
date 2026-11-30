@@ -243,3 +243,23 @@ export function createWaterRippleTexture(size = 512): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
+
+// 6. Soft Smooth Circular Glow Particle Texture (eliminates WebGL square point cubes)
+export function createSoftGlowParticleTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
+  grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.2)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  return texture;
+}

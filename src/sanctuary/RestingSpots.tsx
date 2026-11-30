@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
+import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -39,6 +40,7 @@ export const RestingSpots: React.FC = () => {
   const smokeRef = useRef<THREE.Points>(null);
   const lanternLightRef = useRef<THREE.PointLight>(null);
   const fireLightRef = useRef<THREE.PointLight>(null);
+  const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
 
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
@@ -215,7 +217,14 @@ export const RestingSpots: React.FC = () => {
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[smokePositions, 3]} />
           </bufferGeometry>
-          <pointsMaterial size={0.34} color="#dbe5ec" transparent opacity={0.32} depthWrite={false} />
+          <pointsMaterial
+            size={0.4}
+            map={glowTexture}
+            color="#dbe5ec"
+            transparent
+            opacity={0.3}
+            depthWrite={false}
+          />
         </points>
 
         {/* Twin Split-Log Seats Facing the Lake Reflections */}

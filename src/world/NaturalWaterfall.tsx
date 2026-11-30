@@ -2,11 +2,13 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { WATERFALL_POS, WATERFALL_TOP_Y, WATERFALL_BOTTOM_Y } from '../utils/terrainMath';
+import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 export const NaturalWaterfall: React.FC = () => {
   const fallMeshRef = useRef<THREE.Mesh>(null);
   const foamMeshRef = useRef<THREE.Mesh>(null);
   const mistPointsRef = useRef<THREE.Points>(null);
+  const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
 
   const waterfallUniforms = useMemo(() => {
     return {
@@ -160,7 +162,8 @@ export const NaturalWaterfall: React.FC = () => {
           />
         </bufferGeometry>
         <pointsMaterial
-          size={0.65}
+          size={0.75}
+          map={glowTexture}
           color="#dbeaf2"
           transparent
           opacity={0.32}

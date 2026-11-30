@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
+import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 export const LivingFauna: React.FC = () => {
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
 
   const butterflyWingsLeftRef = useRef<THREE.InstancedMesh>(null);
   const butterflyWingsRightRef = useRef<THREE.InstancedMesh>(null);
@@ -232,7 +234,8 @@ export const LivingFauna: React.FC = () => {
           <bufferAttribute attach="attributes-position" args={[fireflyPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.28}
+          size={0.35}
+          map={glowTexture}
           color="#c8ff6b"
           transparent
           opacity={0.85}

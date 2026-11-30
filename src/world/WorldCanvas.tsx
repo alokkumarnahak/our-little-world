@@ -11,7 +11,6 @@ import { PhotorealisticGrass } from './PhotorealisticGrass';
 import { ForestGroves } from './ForestGroves';
 import { AtmosphericClouds } from './AtmosphericClouds';
 import { LivingFauna } from './LivingFauna';
-import { AirborneAtmosphere } from './AirborneAtmosphere';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -68,9 +67,6 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Wildlife: Butterflies, Soaring Birds & Fireflies */}
           <LivingFauna />
-
-          {/* Airborne Pollen Motes & Weather Rain */}
-          <AirborneAtmosphere />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />
