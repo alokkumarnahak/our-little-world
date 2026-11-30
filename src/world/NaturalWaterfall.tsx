@@ -97,7 +97,9 @@ export const NaturalWaterfall: React.FC = () => {
         const vy = bedHeight + 0.38;
 
         vertices.push(vx, vy, vz);
-        uvs.push(fracX, fracZ * 12.0);
+        // fracZ = 0 is cliff edge (-69.2m), fracZ = 1 is peak source (-225m)
+        // Set uvs so that downstream flow goes from peaks to cliff
+        uvs.push(fracX, (1.0 - fracZ) * 12.0);
       }
     }
 
@@ -210,9 +212,10 @@ export const NaturalWaterfall: React.FC = () => {
               vec3 viewDir = normalize(cameraPosition - vWorldPos);
               vec3 norm = normalize(vNormal);
 
-              // Downhill mountain torrent flow (from peaks z=-225 towards cliff z=-69.2)
+              // Downhill mountain torrent flow (from peaks to cliff edge)
+              // Since vUv.y decreases towards the cliff, subtracting uTime moves the texture towards the cliff
               float t = uTime * 3.4;
-              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 + t);
+              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 - t);
               float n1 = noise(flowCoord * 4.0);
               float n2 = noise(flowCoord * 8.0 + vec2(n1 * 1.5));
               float rapids = n1 * 0.6 + n2 * 0.4;
