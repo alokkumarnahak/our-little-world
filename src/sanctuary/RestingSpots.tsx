@@ -9,33 +9,34 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'lakeside_dock',
     name: 'Lakeside Stargazing Dock',
-    // Shore is at z=-40 (y=1.44), dock extends north over water to z=-28, blanket is at z=-33
-    position: [18, 1.62, -33],
-    lookAt: [18, 12, 10], // Looking north across the lake toward the grand mountain peak and anime sky
+    // Shore is at z=-40 (y=1.44), dock extends north into water to z=-27
+    // Couple sits on blanket at (18, 1.62, -32) facing north into the lake & mountain peak
+    position: [18, 1.62, -32],
+    lookAt: [18, 8, 100], // Looking north across the water toward the towering anime peak
     description: 'A quiet wooden pier extending over the calm lake with a warm blanket, cushions, and candle lantern for two.',
   },
   {
     id: 'shoreline_campfire',
     name: 'Lakeside Campfire for Two',
-    // Solid dry grassy meadow at x=10, z=-42 (ground y=1.59, water is y=1.15)
+    // Solid dry grassy meadow at x=10, z=-42 (ground y=1.59)
     position: [10, 1.68, -42],
-    lookAt: [18, 1.8, -25], // Looking out over the tranquil lake
+    lookAt: [18, 1.8, -25], // Looking toward the lake reflections & water
     description: 'A crackling stone fire pit on the grassy lake shore with twin split-log seats facing the water reflections.',
   },
   {
     id: 'lavender_nook',
     name: 'Secluded Lavender River Nook',
-    // Overlook bluff at x=-22, z=-50 (ground y=2.80) overlooking the waterfall canyon
+    // Overlook bluff at x=-22, z=-50 (ground y=2.80) facing the cascading waterfall gorge (-28, 12, -72)
     position: [-22, 2.88, -50],
-    lookAt: [-28, 11, -72],
+    lookAt: [-28, 12, -72], // Looking directly at the cascading waterfall
     description: 'An intimate cedar bench sheltered by wild mountain lavender overlooking the waterfall gorge.',
   },
   {
     id: 'panorama_knoll',
     name: 'Valley Panorama Knoll',
-    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17)
+    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17) facing northeast across the green valley & mountain peak
     position: [-18, 4.25, 28],
-    lookAt: [6, 2.5, 0],
+    lookAt: [25, 4.0, -10], // Looking northeast across the valley, river, and horizon peak
     description: 'A scenic knoll bench with a panoramic vista across the green valley, river, lake, and mountain horizon.',
   },
 ];
@@ -127,24 +128,25 @@ export const RestingSpots: React.FC = () => {
           </group>
         ))}
 
-        {/* Cozy Woven Couple's Blanket (at the lake-facing end of the dock) */}
-        <mesh position={[0, 0.10, 0.5]} castShadow receiveShadow>
+        {/* Cozy Woven Couple's Blanket (at the lake-facing end of the dock, towards z > 0 in local space) */}
+        <mesh position={[0, 0.10, 1.5]} castShadow receiveShadow>
           <boxGeometry args={[2.2, 0.04, 2.6]} />
           <meshStandardMaterial color="#d8c5b2" roughness={0.94} />
         </mesh>
 
-        {/* Two Soft Pillows Side-by-Side */}
-        <mesh position={[-0.5, 0.18, 1.4]} rotation={[-0.15, 0, 0]} castShadow>
+        {/* Two Soft Pillows Side-by-Side: positioned at the southern end of the blanket (local z = 0.5) */}
+        {/* so that persons lie/sit looking forward (north into the lake at local z = +3) */}
+        <mesh position={[-0.5, 0.18, 0.5]} rotation={[0.15, 0, 0]} castShadow>
           <boxGeometry args={[0.7, 0.14, 0.55]} />
           <meshStandardMaterial color="#a86b58" roughness={0.9} /> {/* Terracotta rose */}
         </mesh>
-        <mesh position={[0.5, 0.18, 1.4]} rotation={[-0.15, 0, 0]} castShadow>
+        <mesh position={[0.5, 0.18, 0.5]} rotation={[0.15, 0, 0]} castShadow>
           <boxGeometry args={[0.7, 0.14, 0.55]} />
           <meshStandardMaterial color="#687e74" roughness={0.9} /> {/* Sage green */}
         </mesh>
 
-        {/* Antique Brass Candle Lantern */}
-        <group position={[1.2, 0.12, -0.6]}>
+        {/* Antique Brass Candle Lantern placed beside the blanket */}
+        <group position={[1.2, 0.12, 1.2]}>
           <mesh position={[0, 0.22, 0]} castShadow>
             <cylinderGeometry args={[0.11, 0.13, 0.44, 6]} />
             <meshStandardMaterial color="#54442b" metalness={0.7} roughness={0.35} />
@@ -225,7 +227,7 @@ export const RestingSpots: React.FC = () => {
           />
         </points>
 
-        {/* Twin Split-Log Seats Facing the Lake Water Reflections */}
+        {/* Twin Split-Log Seats on the south and west edges of fire pit, facing northeast to lake */}
         <group position={[-1.7, 0.22, 0.3]} rotation={[0, 0.35, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
             <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
@@ -233,7 +235,7 @@ export const RestingSpots: React.FC = () => {
           </mesh>
         </group>
 
-        <group position={[0.3, 0.22, 1.7]} rotation={[0, -1.15, 0]}>
+        <group position={[0.3, 0.22, -1.7]} rotation={[0, -0.25, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
             <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
             <meshStandardMaterial color="#4a3728" roughness={0.88} />
@@ -244,20 +246,22 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 3. SECLUDED LAVENDER & WILD WILLOW RIVER NOOK           */}
       {/* ======================================================== */}
-      {/* Grounded flush on overlook bluff at x=-22, ground y=2.80, z=-50 */}
+      {/* Grounded on overlook bluff at x=-22, ground y=2.80, z=-50 */}
+      {/* Bench faces north-northwest (-1.90 rad) looking directly at the waterfall (-28, -72) */}
       <group
         position={[-22, 2.80, -50]}
-        rotation={[0, 0.55, 0]}
+        rotation={[0, -1.90, 0]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[2]);
         }}
       >
-        {/* Handcrafted Cedar Couple's Bench */}
+        {/* Handcrafted Cedar Couple's Bench: Seat at +Z / center, Backrest at -Z */}
         <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.9, 0.08, 0.55]} />
           <meshStandardMaterial color="#5e412f" roughness={0.85} />
         </mesh>
+        {/* Backrest positioned on -Z side with slight lean back */}
         <mesh position={[0, 0.84, -0.24]} rotation={[0.14, 0, 0]} castShadow>
           <boxGeometry args={[1.9, 0.45, 0.06]} />
           <meshStandardMaterial color="#5e412f" roughness={0.85} />
@@ -333,9 +337,11 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 5. SCENIC PANORAMA KNOLL BENCH (x:-18, ground y=4.17, z:28) */}
       {/* ======================================================== */}
+      {/* Bench faces northeast (rotation 2.45 rad) looking across the entire green valley and peak */}
+      {/* Backrest on -Z side in local space; seat on +Z facing towards the vista */}
       <group
         position={[-18, 4.17, 28]}
-        rotation={[0, -0.65, 0]}
+        rotation={[0, 2.45, 0]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[3]);
