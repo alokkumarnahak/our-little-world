@@ -1,14 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useWorldStore } from '../../store/worldStore';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
 
 export const AirborneAtmosphere: React.FC = () => {
-  const weather = useWorldStore((state) => state.settings.weather);
+  const weather = useSanctuaryStore((state) => state.weather);
   const pollenRef = useRef<THREE.Points>(null);
   const rainRef = useRef<THREE.Points>(null);
 
-  // 1. Sunlit Pollen / Spores: 400 floating micro-motes
   const pollenCount = 400;
   const { pollenPositions, pollenVelocities } = useMemo(() => {
     const pos = new Float32Array(pollenCount * 3);
@@ -27,7 +26,6 @@ export const AirborneAtmosphere: React.FC = () => {
     return { pollenPositions: pos, pollenVelocities: vel };
   }, []);
 
-  // 2. Gentle Rain Droplets: 1500 streaks
   const rainCount = 1500;
   const rainPositions = useMemo(() => {
     const pos = new Float32Array(rainCount * 3);
@@ -40,7 +38,6 @@ export const AirborneAtmosphere: React.FC = () => {
   }, []);
 
   useFrame((_state, delta) => {
-    // Animate Pollen Motes
     if (pollenRef.current) {
       const pos = pollenRef.current.geometry.attributes.position.array as Float32Array;
       for (let i = 0; i < pollenCount; i++) {
@@ -49,7 +46,6 @@ export const AirborneAtmosphere: React.FC = () => {
         pos[idx + 1] += Math.sin(pos[idx] * 0.5) * 0.015;
         pos[idx + 2] += (pollenVelocities[idx + 2] + 0.04) * delta * 5.0;
 
-        // Wrap around bounds
         if (pos[idx] > 40) pos[idx] = -40;
         if (pos[idx + 2] > 40) pos[idx + 2] = -40;
         if (pos[idx + 1] < 1.0) pos[idx + 1] = 12.0;
@@ -58,9 +54,8 @@ export const AirborneAtmosphere: React.FC = () => {
       pollenRef.current.geometry.attributes.position.needsUpdate = true;
     }
 
-    // Animate Rain Droplets if weather is rainy or misty
     if (rainRef.current) {
-      const isRainy = weather === 'rain' || weather === 'misty';
+      const isRainy = weather === 'gentle_rain' || weather === 'misty';
       rainRef.current.visible = isRainy;
 
       if (isRainy) {
@@ -69,7 +64,6 @@ export const AirborneAtmosphere: React.FC = () => {
         for (let i = 0; i < rainCount; i++) {
           const idx = i * 3;
           pos[idx + 1] -= fallSpeed;
-          // Wind slant
           pos[idx] += 4.0 * delta;
 
           if (pos[idx + 1] < 0.8) {
@@ -85,13 +79,9 @@ export const AirborneAtmosphere: React.FC = () => {
 
   return (
     <group>
-      {/* 1. Sunlit Golden Pollen & Spores */}
       <points ref={pollenRef}>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[pollenPositions, 3]}
-          />
+          <bufferAttribute attach="attributes-position" args={[pollenPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
           size={0.16}
@@ -103,13 +93,9 @@ export const AirborneAtmosphere: React.FC = () => {
         />
       </points>
 
-      {/* 2. Gentle Rain */}
       <points ref={rainRef}>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[rainPositions, 3]}
-          />
+          <bufferAttribute attach="attributes-position" args={[rainPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
           size={0.12}

@@ -1,18 +1,18 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { getTerrainHeight, WATER_LEVEL, VALLEY_SIZE } from '../../utils/terrainMath';
-import { TerrainShader } from '../../shaders/terrainShader';
-import { useWorldStore } from '../../store/worldStore';
+import { getTerrainHeight, WATER_LEVEL, VALLEY_SIZE } from '../utils/terrainMath';
+import { TerrainShader } from '../shaders/terrainShader';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
 
-export const ValleyTerrain: React.FC = () => {
+export const EarthLandscape: React.FC = () => {
   const meshRef = useRef<THREE.Mesh>(null);
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
 
-  // Generate ultra-high resolution valley & mountain terrain geometry
+  // Generate high-density 360x360 continuous natural Earth terrain geometry
   const geometry = useMemo(() => {
     const size = VALLEY_SIZE;
-    const segments = 360; // 360x360 = 129,600 vertices for ultra-fine micro geometric contours
+    const segments = 360;
     const geo = new THREE.PlaneGeometry(size, size, segments, segments);
     geo.rotateX(-Math.PI / 2);
 
@@ -32,7 +32,7 @@ export const ValleyTerrain: React.FC = () => {
     return {
       uTime: { value: 0 },
       uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-      uSunColor: { value: new THREE.Color('#fff0d6') },
+      uSunColor: { value: new THREE.Color('#fff2df') },
       uAmbientColor: { value: new THREE.Color('#333d36') },
       uSkyColor: { value: new THREE.Color('#7899b5') },
       uWaterLevel: { value: WATER_LEVEL },

@@ -2,10 +2,9 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 
-export const SanctuaryPlaces: React.FC = () => {
+export const RestingSpots: React.FC = () => {
   const smokeRef = useRef<THREE.Points>(null);
 
-  // Soft wisps of woodsmoke rising from the lakeside fire ring
   const smokeCount = 30;
   const { smokePositions, smokePhases } = useMemo(() => {
     const pos = new Float32Array(smokeCount * 3);
@@ -40,21 +39,12 @@ export const SanctuaryPlaces: React.FC = () => {
 
   return (
     <group>
-      {/* ============================================================ */}
-      {/* 1. RUSTIC TIMBER FOOTBRIDGE ACROSS THE VALLEY RIVER (x:-2, z:8) */}
-      {/* ============================================================ */}
+      {/* 1. RUSTIC TIMBER FOOTBRIDGE ACROSS STREAM (x:-2, z:8) */}
       <group position={[-2, 1.9, 8]} rotation={[0, -0.2, 0]}>
-        {/* Walkway Deck Planks */}
         <mesh receiveShadow castShadow>
           <boxGeometry args={[3.2, 0.2, 14.5]} />
-          <meshStandardMaterial
-            color="#4a3728" // Weathered aged mountain cedar
-            roughness={0.92}
-            metalness={0.02}
-          />
+          <meshStandardMaterial color="#4a3728" roughness={0.92} metalness={0.02} />
         </mesh>
-
-        {/* Foundation River Pilings */}
         {[-1.3, 1.3].map((xOff, idx) => (
           <group key={idx}>
             {[-6.0, -2.0, 2.0, 6.0].map((zOff, pIdx) => (
@@ -65,21 +55,16 @@ export const SanctuaryPlaces: React.FC = () => {
             ))}
           </group>
         ))}
-
-        {/* Timber Handrails */}
         {[-1.45, 1.45].map((xOff, idx) => (
           <group key={idx}>
-            {/* Top Handrail */}
             <mesh position={[xOff, 1.0, 0]} castShadow>
               <boxGeometry args={[0.12, 0.14, 14.5]} />
               <meshStandardMaterial color="#553e2d" roughness={0.9} />
             </mesh>
-            {/* Mid Rail */}
             <mesh position={[xOff, 0.5, 0]} castShadow>
               <boxGeometry args={[0.08, 0.08, 14.5]} />
               <meshStandardMaterial color="#3f2e21" roughness={0.92} />
             </mesh>
-            {/* Vertical Posts */}
             {[-6.5, -3.2, 0, 3.2, 6.5].map((zOff, pIdx) => (
               <mesh key={pIdx} position={[xOff, 0.5, zOff]} castShadow>
                 <boxGeometry args={[0.16, 1.1, 0.16]} />
@@ -90,11 +75,8 @@ export const SanctuaryPlaces: React.FC = () => {
         ))}
       </group>
 
-      {/* ============================================================ */}
-      {/* 2. LAKESIDE SITTING SPOT: FIRE RING & LOG BENCHES (x:18, z:-18) */}
-      {/* ============================================================ */}
+      {/* 2. LAKESIDE SITTING SPOT: RIVERSTONES & SPLIT-LOG BENCHES (x:18, z:-18) */}
       <group position={[18, 1.4, -18]}>
-        {/* Riverstone Ring */}
         {Array.from({ length: 11 }).map((_, i) => {
           const angle = (i / 11) * Math.PI * 2;
           const r = 0.95;
@@ -112,18 +94,16 @@ export const SanctuaryPlaces: React.FC = () => {
           );
         })}
 
-        {/* Charred Wood & Soft Embers */}
         <mesh position={[0, 0.05, 0]}>
           <cylinderGeometry args={[0.65, 0.7, 0.14, 8]} />
           <meshStandardMaterial
             color="#1d150f"
             emissive="#ea580c"
-            emissiveIntensity={0.45}
+            emissiveIntensity={0.4}
             roughness={0.96}
           />
         </mesh>
 
-        {/* Soft Warm Campfire Glow */}
         <pointLight
           position={[0, 0.45, 0]}
           color="#f97316"
@@ -132,25 +112,14 @@ export const SanctuaryPlaces: React.FC = () => {
           decay={2}
         />
 
-        {/* Wisps of smoke */}
         <points ref={smokeRef}>
           <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              args={[smokePositions, 3]}
-            />
+            <bufferAttribute attach="attributes-position" args={[smokePositions, 3]} />
           </bufferGeometry>
-          <pointsMaterial
-            size={0.32}
-            color="#c7d5dc"
-            transparent
-            opacity={0.28}
-            depthWrite={false}
-          />
+          <pointsMaterial size={0.32} color="#c7d5dc" transparent opacity={0.28} depthWrite={false} />
         </points>
 
-        {/* Split-Log Benches facing the lake */}
-        {/* Bench 1 */}
+        {/* Bench 1 facing the lake */}
         <group position={[-1.7, 0.24, 0.3]} rotation={[0, 0.3, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
             <cylinderGeometry args={[0.26, 0.26, 2.3, 8]} />
@@ -158,7 +127,7 @@ export const SanctuaryPlaces: React.FC = () => {
           </mesh>
         </group>
 
-        {/* Bench 2 */}
+        {/* Bench 2 facing the lake */}
         <group position={[0.3, 0.24, 1.7]} rotation={[0, -1.15, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
             <cylinderGeometry args={[0.26, 0.26, 2.3, 8]} />
@@ -167,9 +136,7 @@ export const SanctuaryPlaces: React.FC = () => {
         </group>
       </group>
 
-      {/* ============================================================ */}
       {/* 3. RIVER STEPPING STONES (x:12, z:22) */}
-      {/* ============================================================ */}
       <group position={[12, 0.85, 22]}>
         {[-3.6, -2.2, -0.8, 0.6, 2.0, 3.4].map((offset, i) => (
           <mesh
@@ -185,9 +152,7 @@ export const SanctuaryPlaces: React.FC = () => {
         ))}
       </group>
 
-      {/* ============================================================ */}
       {/* 4. SCENIC PANORAMA KNOLL BENCH (x:-18, z:28) */}
-      {/* ============================================================ */}
       <group position={[-18, 5.6, 28]} rotation={[0, -0.65, 0]}>
         <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.8, 0.08, 0.55]} />

@@ -1,13 +1,12 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useWorldStore } from '../../store/worldStore';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
 
 export const AtmosphericClouds: React.FC = () => {
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
   const cloudMeshRef = useRef<THREE.InstancedMesh>(null);
 
-  // Cloud puff clusters drifting across the valley
   const puffCount = 80;
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
@@ -24,7 +23,6 @@ export const AtmosphericClouds: React.FC = () => {
       return seed / 233280;
     };
 
-    // 8 major cloud formations, each with ~10 intersecting puffs
     for (let c = 0; c < 8; c++) {
       const cloudCenterX = (rnd() - 0.5) * 350;
       const cloudCenterZ = (rnd() - 0.5) * 350;
@@ -52,11 +50,9 @@ export const AtmosphericClouds: React.FC = () => {
     if (!cloudMeshRef.current) return;
 
     cloudPuffs.forEach((puff, idx) => {
-      // Wind drifts clouds towards east (+X, +Z)
       puff.pos[0] += delta * puff.driftSpeed;
       puff.pos[2] += delta * puff.driftSpeed * 0.6;
 
-      // Wrap around sky perimeter
       if (puff.pos[0] > 260) puff.pos[0] = -260;
       if (puff.pos[2] > 260) puff.pos[2] = -260;
 
@@ -70,7 +66,6 @@ export const AtmosphericClouds: React.FC = () => {
     cloudMeshRef.current.instanceMatrix.needsUpdate = true;
   });
 
-  // Cloud material color adapts to time of day
   const cloudColor = useMemo(() => {
     if (timeOfDay === 'dawn') return '#ffcaa6';
     if (timeOfDay === 'golden_hour') return '#ffe0b2';

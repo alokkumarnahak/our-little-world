@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Sky, Stars } from '@react-three/drei';
-import { useWorldStore } from '../../store/worldStore';
-import { TimeOfDay } from '../../types';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { TimeOfDay } from '../types';
 
 interface SkyConfig {
   sunPosition: [number, number, number];
@@ -85,8 +85,8 @@ const SKY_PRESETS: Record<TimeOfDay, SkyConfig> = {
 };
 
 export const SkyAtmosphere: React.FC = () => {
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
-  const weather = useWorldStore((state) => state.settings.weather);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const weather = useSanctuaryStore((state) => state.weather);
 
   const config = useMemo(() => {
     const base = SKY_PRESETS[timeOfDay] || SKY_PRESETS.golden_hour;

@@ -1,13 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { getTerrainHeight, WATER_LEVEL } from '../../utils/terrainMath';
+import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 import {
   createGrassTuftTexture,
   createBirchLeavesTexture,
   createPineNeedlesTexture,
-} from '../../utils/natureTextures';
+} from '../utils/natureTextures';
 
-export const InstancedFoliage: React.FC = () => {
+export const ForestGroves: React.FC = () => {
   const grassRef = useRef<THREE.InstancedMesh>(null);
   const flowersRef = useRef<THREE.InstancedMesh>(null);
   const spruceFoliageRef = useRef<THREE.InstancedMesh>(null);
@@ -18,19 +18,16 @@ export const InstancedFoliage: React.FC = () => {
   const fallenLogsRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
 
-  // Generate high-resolution natural textures once
   const grassTexture = useMemo(() => createGrassTuftTexture(), []);
   const birchTexture = useMemo(() => createBirchLeavesTexture(), []);
   const pineTexture = useMemo(() => createPineNeedlesTexture(), []);
 
-  // 1. Photorealistic Volumetric Grass Geometry (Cross-quad tuft with alpha test)
+  // 1. Volumetric Grass Geometry
   const grassGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
-
-    // 3 intersecting textured quads (60 deg rotation)
     const angles = [0, Math.PI / 3, (Math.PI * 2) / 3];
     let offset = 0;
 
@@ -40,16 +37,12 @@ export const InstancedFoliage: React.FC = () => {
       const w = 0.45;
       const h = 0.95;
 
-      // 4 corners of blade plane
       positions.push(-w * cosA, 0, -w * sinA);
       uvs.push(0, 0);
-
       positions.push(w * cosA, 0, w * sinA);
       uvs.push(1, 0);
-
       positions.push(w * cosA, h, w * sinA);
       uvs.push(1, 1);
-
       positions.push(-w * cosA, h, -w * sinA);
       uvs.push(0, 1);
 
@@ -65,9 +58,8 @@ export const InstancedFoliage: React.FC = () => {
     return geo;
   }, []);
 
-  // 2. Realistic Alpine Spruce Geometry (Multi-Tiered Branch Whorls with Pine Needle Texture)
+  // 2. Alpine Spruce Conifer Trees
   const { spruceFoliageGeo, spruceTrunkGeo } = useMemo(() => {
-    // 5 tiers of crossing horizontal branch planes
     const group = new THREE.BufferGeometry();
     const pos: number[] = [];
     const uvs: number[] = [];
@@ -77,26 +69,20 @@ export const InstancedFoliage: React.FC = () => {
     const tiers = 5;
     for (let t = 0; t < tiers; t++) {
       const y = 1.6 + t * 1.0;
-      const radius = 2.4 * (1.0 - t * 0.16); // Tapers upwards
+      const radius = 2.4 * (1.0 - t * 0.16);
 
-      // 4 crossing branch planes per tier
       for (let b = 0; b < 4; b++) {
-        const ang = (b / 4) * Math.PI + (t * 0.35); // Staggered angles
+        const ang = (b / 4) * Math.PI + (t * 0.35);
         const cosA = Math.cos(ang);
         const sinA = Math.sin(ang);
-
-        // Branch plane droops downwards at tips
         const droop = 0.25;
 
         pos.push(-radius * cosA, y - droop, -radius * sinA);
         uvs.push(0, 0);
-
         pos.push(radius * cosA, y - droop, radius * sinA);
         uvs.push(1, 0);
-
         pos.push(radius * cosA * 0.8, y + 0.5, radius * sinA * 0.8);
         uvs.push(1, 1);
-
         pos.push(-radius * cosA * 0.8, y + 0.5, -radius * sinA * 0.8);
         uvs.push(0, 1);
 
@@ -117,7 +103,7 @@ export const InstancedFoliage: React.FC = () => {
     return { spruceFoliageGeo: group, spruceTrunkGeo: trunk };
   }, []);
 
-  // 3. Mountain Birch / Aspen Geometry (Organic Multi-Card Leaf Clusters)
+  // 3. Mountain Birch / Aspen Groves
   const { birchFoliageGeo, birchTrunkGeo } = useMemo(() => {
     const fGeo = new THREE.BufferGeometry();
     const pos: number[] = [];
@@ -125,7 +111,6 @@ export const InstancedFoliage: React.FC = () => {
     const indices: number[] = [];
     let vOff = 0;
 
-    // 12 volumetric leaf cards clustered in the canopy
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;
       const elevation = (i % 3) * 0.9 + 3.4;
@@ -145,13 +130,10 @@ export const InstancedFoliage: React.FC = () => {
 
       pos.push(cX - rightX, cY - upY, cZ - rightZ);
       uvs.push(0, 0);
-
       pos.push(cX + rightX, cY - upY, cZ + rightZ);
       uvs.push(1, 0);
-
       pos.push(cX + rightX, cY + upY, cZ + rightZ);
       uvs.push(1, 1);
-
       pos.push(cX - rightX, cY + upY, cZ - rightZ);
       uvs.push(0, 1);
 
@@ -171,7 +153,7 @@ export const InstancedFoliage: React.FC = () => {
     return { birchFoliageGeo: fGeo, birchTrunkGeo: trunk };
   }, []);
 
-  // 4. Woodland Fern Geometry
+  // 4. Woodland Ferns
   const fernGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions: number[] = [];
@@ -201,7 +183,7 @@ export const InstancedFoliage: React.FC = () => {
     return geo;
   }, []);
 
-  // 6. Ecological Scatter Distribution
+  // 6. Ecological Distribution
   const grassCount = 28000;
   const spruceCount = 420;
   const birchCount = 220;
@@ -468,7 +450,7 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#28201a" // Weathered dark pine bark
+            color="#28201a"
             roughness={0.94}
             metalness={0.02}
           />
@@ -501,7 +483,7 @@ export const InstancedFoliage: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#8c8980" // Silver-grey birch bark
+            color="#8c8980"
             roughness={0.88}
             metalness={0.02}
           />

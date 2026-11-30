@@ -2,18 +2,18 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Water } from 'three/examples/jsm/objects/Water.js';
-import { WATER_LEVEL } from '../../utils/terrainMath';
-import { createWaterRippleTexture } from '../../utils/natureTextures';
-import { useWorldStore } from '../../store/worldStore';
+import { WATER_LEVEL } from '../utils/terrainMath';
+import { createWaterRippleTexture } from '../utils/natureTextures';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
 
-export const FlowingWater: React.FC = () => {
+export const TransparentRiver: React.FC = () => {
   const waterRef = useRef<Water>(null);
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
 
   const waterNormals = useMemo(() => createWaterRippleTexture(512), []);
 
   const waterGeo = useMemo(() => {
-    return new THREE.PlaneGeometry(360, 360, 64, 64);
+    return new THREE.PlaneGeometry(380, 380, 64, 64);
   }, []);
 
   const config = useMemo(() => {
@@ -23,13 +23,12 @@ export const FlowingWater: React.FC = () => {
       waterNormals,
       sunDirection: new THREE.Vector3(0.5, 0.7, 0.4).normalize(),
       sunColor: 0xfff2df,
-      waterColor: 0x1b4742, // Alpine glacial river turquoise
+      waterColor: 0x1a4641, // Pure alpine glacial turquoise
       distortionScale: 3.2,
       fog: true,
     };
   }, [waterNormals]);
 
-  // Animate water flow
   useFrame((_state, delta) => {
     if (waterRef.current) {
       waterRef.current.material.uniforms['time'].value += delta * 0.7;
@@ -48,7 +47,7 @@ export const FlowingWater: React.FC = () => {
         waterRef.current.material.uniforms['waterColor'].value.set('#061214');
       } else {
         waterRef.current.material.uniforms['sunColor'].value.set('#fff2de');
-        waterRef.current.material.uniforms['waterColor'].value.set('#1b4742');
+        waterRef.current.material.uniforms['waterColor'].value.set('#1a4641');
       }
     }
   });

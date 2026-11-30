@@ -1,14 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { WATERFALL_POS, WATERFALL_TOP_Y, WATERFALL_BOTTOM_Y } from '../../utils/terrainMath';
+import { WATERFALL_POS, WATERFALL_TOP_Y, WATERFALL_BOTTOM_Y } from '../utils/terrainMath';
 
 export const NaturalWaterfall: React.FC = () => {
   const fallMeshRef = useRef<THREE.Mesh>(null);
   const foamMeshRef = useRef<THREE.Mesh>(null);
   const mistPointsRef = useRef<THREE.Points>(null);
 
-  // 1. Vertical Cascading Water Shader
   const waterfallUniforms = useMemo(() => {
     return {
       uTime: { value: 0 },
@@ -19,7 +18,6 @@ export const NaturalWaterfall: React.FC = () => {
     };
   }, []);
 
-  // 2. Churning Whitewater Foam Pool at Base
   const foamUniforms = useMemo(() => {
     return {
       uTime: { value: 0 },
@@ -27,7 +25,6 @@ export const NaturalWaterfall: React.FC = () => {
     };
   }, []);
 
-  // 3. Billowing Spray Mist Particles
   const mistCount = 60;
   const { mistPositions, mistPhases } = useMemo(() => {
     const pos = new Float32Array(mistCount * 3);
@@ -58,7 +55,7 @@ export const NaturalWaterfall: React.FC = () => {
         const idx = i * 3;
         pos[idx + 1] += 0.04;
         pos[idx] += Math.sin(pos[idx + 1] * 0.5 + mistPhases[i]) * 0.02;
-        pos[idx + 2] += 0.025; // drift outward with current
+        pos[idx + 2] += 0.025;
 
         if (pos[idx + 1] > WATERFALL_BOTTOM_Y + 7.5) {
           pos[idx + 1] = WATERFALL_BOTTOM_Y + 0.2;
@@ -75,7 +72,6 @@ export const NaturalWaterfall: React.FC = () => {
 
   return (
     <group>
-      {/* 1. Cascading Water Curtain */}
       <mesh
         ref={fallMeshRef}
         position={[WATERFALL_POS.x, centerY, WATERFALL_POS.z]}
@@ -101,12 +97,7 @@ export const NaturalWaterfall: React.FC = () => {
             varying vec2 vUv;
             varying vec3 vWorldPosition;
 
-            float hash(vec2 p) {
-              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-            }
-
             void main() {
-              // Rapid downward sheet flow
               float flowY = vUv.y * 3.0 + uTime * 3.8;
               float flowX = vUv.x * 6.0;
 
@@ -126,7 +117,6 @@ export const NaturalWaterfall: React.FC = () => {
         />
       </mesh>
 
-      {/* 2. Plunge Pool Whitewater Foam Ring */}
       <mesh
         ref={foamMeshRef}
         position={[WATERFALL_POS.x, WATERFALL_BOTTOM_Y + 0.05, WATERFALL_POS.z + 2.5]}
@@ -149,8 +139,6 @@ export const NaturalWaterfall: React.FC = () => {
             void main() {
               vec2 center = vUv - vec2(0.5);
               float dist = length(center) * 2.0;
-              
-              // Churning bubbling foam pattern
               float angle = atan(center.y, center.x);
               float churn = sin(dist * 12.0 - uTime * 4.0 + sin(angle * 5.0));
               float foam = smoothstep(0.2, 0.7, churn) * (1.0 - smoothstep(0.4, 0.95, dist));
@@ -164,7 +152,6 @@ export const NaturalWaterfall: React.FC = () => {
         />
       </mesh>
 
-      {/* 3. Billowing Spray Mist Particles */}
       <points ref={mistPointsRef}>
         <bufferGeometry>
           <bufferAttribute
@@ -182,7 +169,6 @@ export const NaturalWaterfall: React.FC = () => {
         />
       </points>
 
-      {/* 4. Cascade Gorge Granite Boulders */}
       {[-4.5, 4.5].map((xOff, idx) => (
         <group key={idx}>
           {[0, 3.5, 7.0].map((yOff, pIdx) => (

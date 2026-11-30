@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { useWorldStore } from '../../store/worldStore';
-import { TimeOfDay } from '../../types';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { TimeOfDay } from '../types';
 
 interface LightConfig {
   sunPosition: [number, number, number];
@@ -63,7 +63,7 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightConfig> = {
 };
 
 export const Lighting: React.FC = () => {
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
   const config = useMemo(() => LIGHTING_PRESETS[timeOfDay] || LIGHTING_PRESETS.golden_hour, [timeOfDay]);
 
   return (

@@ -1,18 +1,17 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useWorldStore } from '../../store/worldStore';
-import { getTerrainHeight, WATER_LEVEL } from '../../utils/terrainMath';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 
 export const LivingFauna: React.FC = () => {
-  const timeOfDay = useWorldStore((state) => state.settings.timeOfDay);
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
 
   const butterflyWingsLeftRef = useRef<THREE.InstancedMesh>(null);
   const butterflyWingsRightRef = useRef<THREE.InstancedMesh>(null);
   const birdsRef = useRef<THREE.InstancedMesh>(null);
   const firefliesRef = useRef<THREE.Points>(null);
 
-  // 1. BUTTERFLIES: 18 delicate butterflies fluttering in pairs over meadows
   const butterflyCount = 18;
   const butterflyData = useMemo(() => {
     const list: {
@@ -24,14 +23,13 @@ export const LivingFauna: React.FC = () => {
     }[] = [];
 
     const colors = [
-      new THREE.Color('#ff8c42'), // Monarch orange
-      new THREE.Color('#4ea8de'), // Morpho blue
-      new THREE.Color('#ffd166'), // Meadow yellow
-      new THREE.Color('#f4a261'), // Peach
+      new THREE.Color('#ff8c42'),
+      new THREE.Color('#4ea8de'),
+      new THREE.Color('#ffd166'),
+      new THREE.Color('#f4a261'),
     ];
 
     for (let i = 0; i < butterflyCount; i++) {
-      // Clustered in pairs near flowers around the meadow
       const pairGroup = Math.floor(i / 2);
       const angle = (pairGroup / (butterflyCount / 2)) * Math.PI * 2;
       const dist = 12 + (pairGroup % 3) * 14;
@@ -50,10 +48,8 @@ export const LivingFauna: React.FC = () => {
     return list;
   }, []);
 
-  // Butterfly wing geometry: delicate rounded wing
   const wingGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
-    // Triangular wing with origin at hinge
     const vertices = new Float32Array([
       0, 0, 0,
       0.15, 0.08, -0.06,
@@ -64,7 +60,6 @@ export const LivingFauna: React.FC = () => {
     return geo;
   }, []);
 
-  // 2. SOARING BIRDS: A flock of 14 birds circling high above the valley
   const birdCount = 14;
   const birdData = useMemo(() => {
     const list: {
@@ -89,15 +84,12 @@ export const LivingFauna: React.FC = () => {
     return list;
   }, []);
 
-  // Bird geometry: sleek soaring silhouette
   const birdGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const vertices = new Float32Array([
-      // Left wing
       -1.4, 0.1, 0.4,
       0, 0, -0.8,
       0, 0, 0.6,
-      // Right wing
       1.4, 0.1, 0.4,
       0, 0, 0.6,
       0, 0, -0.8,
@@ -107,7 +99,6 @@ export const LivingFauna: React.FC = () => {
     return geo;
   }, []);
 
-  // 3. FIREFLIES: 70 glowing points floating at night/sunset
   const fireflyCount = 70;
   const { fireflyPositions, fireflyPhases } = useMemo(() => {
     const pos = new Float32Array(fireflyCount * 3);
@@ -134,7 +125,6 @@ export const LivingFauna: React.FC = () => {
   const dummyR = useMemo(() => new THREE.Object3D(), []);
   const dummyBird = useMemo(() => new THREE.Object3D(), []);
 
-  // Apply colors to butterfly instances once
   React.useEffect(() => {
     if (butterflyWingsLeftRef.current && butterflyWingsRightRef.current) {
       butterflyData.forEach((b, idx) => {
@@ -146,36 +136,25 @@ export const LivingFauna: React.FC = () => {
     }
   }, [butterflyData]);
 
-  // Frame animation loop
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
 
-    // 1. Animate Butterflies
     if (butterflyWingsLeftRef.current && butterflyWingsRightRef.current) {
       butterflyData.forEach((b, idx) => {
-        // Erratic flight path
         const time = t * b.speed + b.offset;
         const x = b.basePos[0] + Math.sin(time * 0.8) * b.radius + Math.cos(time * 2.1) * 0.8;
         const z = b.basePos[2] + Math.cos(time * 0.7) * b.radius + Math.sin(time * 1.7) * 0.8;
-        
-        // Bob up and down over terrain
         const ground = getTerrainHeight(x, z);
         const y = Math.max(ground, WATER_LEVEL) + 0.6 + Math.sin(time * 3.5) * 0.4;
-
-        // Tangent heading angle
         const heading = Math.atan2(Math.cos(time * 0.7), -Math.sin(time * 0.8));
-
-        // Rapid wing flapping (~9 flaps per second)
         const flapAngle = Math.sin(time * 24.0) * 0.9;
 
-        // Left Wing
         dummyL.position.set(x, y, z);
         dummyL.rotation.set(0, heading, 0);
         dummyL.rotateZ(flapAngle);
         dummyL.updateMatrix();
         butterflyWingsLeftRef.current!.setMatrixAt(idx, dummyL.matrix);
 
-        // Right Wing (mirrored)
         dummyR.position.set(x, y, z);
         dummyR.rotation.set(0, heading, 0);
         dummyR.rotateZ(-flapAngle);
@@ -188,18 +167,13 @@ export const LivingFauna: React.FC = () => {
       butterflyWingsRightRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Animate Soaring Birds
     if (birdsRef.current) {
       birdData.forEach((bird, idx) => {
         const theta = t * bird.speed * 0.4 + bird.phase;
         const x = bird.center[0] + Math.cos(theta) * bird.radius;
         const z = bird.center[2] + Math.sin(theta) * bird.radius;
         const y = bird.height + Math.sin(theta * 2.0) * 3.5;
-
-        // Forward flight vector tangent to circular flight
         const heading = theta + Math.PI / 2;
-        
-        // Gentle wing glide with banking
         const bank = -bird.bankFactor;
 
         dummyBird.position.set(x, y, z);
@@ -212,7 +186,6 @@ export const LivingFauna: React.FC = () => {
       birdsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Animate Fireflies (hovering and glowing)
     if (firefliesRef.current) {
       const isNightOrSunset = timeOfDay === 'night' || timeOfDay === 'sunset' || timeOfDay === 'golden_hour';
       firefliesRef.current.visible = isNightOrSunset;
@@ -222,7 +195,6 @@ export const LivingFauna: React.FC = () => {
         for (let i = 0; i < fireflyCount; i++) {
           const idx = i * 3;
           const phase = fireflyPhases[i];
-          // Gentle drifting
           positions[idx] += Math.sin(t * 0.8 + phase) * 0.015;
           positions[idx + 1] += Math.cos(t * 1.2 + phase) * 0.01;
           positions[idx + 2] += Math.cos(t * 0.7 + phase) * 0.015;
@@ -234,45 +206,30 @@ export const LivingFauna: React.FC = () => {
 
   return (
     <group>
-      {/* 1. Animated Butterflies */}
       <instancedMesh
         ref={butterflyWingsLeftRef}
         args={[wingGeo, undefined, butterflyCount]}
       >
-        <meshStandardMaterial
-          roughness={0.5}
-          side={THREE.DoubleSide}
-        />
+        <meshStandardMaterial roughness={0.5} side={THREE.DoubleSide} />
       </instancedMesh>
       <instancedMesh
         ref={butterflyWingsRightRef}
         args={[wingGeo, undefined, butterflyCount]}
       >
-        <meshStandardMaterial
-          roughness={0.5}
-          side={THREE.DoubleSide}
-        />
+        <meshStandardMaterial roughness={0.5} side={THREE.DoubleSide} />
       </instancedMesh>
 
-      {/* 2. Soaring Birds */}
       <instancedMesh
         ref={birdsRef}
         args={[birdGeo, undefined, birdCount]}
         castShadow
       >
-        <meshBasicMaterial
-          color="#1e2429"
-          side={THREE.DoubleSide}
-        />
+        <meshBasicMaterial color="#1e2429" side={THREE.DoubleSide} />
       </instancedMesh>
 
-      {/* 3. Night Fireflies */}
       <points ref={firefliesRef}>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[fireflyPositions, 3]}
-          />
+          <bufferAttribute attach="attributes-position" args={[fireflyPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
           size={0.28}

@@ -1,0 +1,195 @@
+import React, { useState } from 'react';
+import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy } from 'lucide-react';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { TimeOfDay, CameraPerspective } from '../types';
+import { sanctuaryAudio } from '../audio/SanctuaryAudio';
+
+export const MinimalistSanctuaryUI: React.FC = () => {
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const setTimeOfDay = useSanctuaryStore((state) => state.setTimeOfDay);
+
+  const cameraMode = useSanctuaryStore((state) => state.cameraMode);
+  const setCameraMode = useSanctuaryStore((state) => state.setCameraMode);
+
+  const isAudioPlaying = useSanctuaryStore((state) => state.isAudioPlaying);
+  const setAudioPlaying = useSanctuaryStore((state) => state.setAudioPlaying);
+
+  const inviteCode = useSanctuaryStore((state) => state.inviteCode);
+  const isInvitedGuestConnected = useSanctuaryStore((state) => state.isInvitedGuestConnected);
+
+  const handleAudioToggle = () => {
+    if (!isAudioPlaying) {
+      sanctuaryAudio.start();
+      sanctuaryAudio.setNight(timeOfDay === 'night' || timeOfDay === 'sunset');
+      setAudioPlaying(true);
+    } else {
+      sanctuaryAudio.stop();
+      setAudioPlaying(false);
+    }
+  };
+
+  const handleTimeChange = (t: TimeOfDay) => {
+    setTimeOfDay(t);
+    sanctuaryAudio.setNight(t === 'night' || t === 'sunset');
+  };
+
+  const handleCopyInvite = () => {
+    const inviteUrl = `${window.location.origin}/?join=${inviteCode}`;
+    navigator.clipboard.writeText(inviteUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  const timePresets: { id: TimeOfDay; label: string; icon: React.ReactNode }[] = [
+    { id: 'dawn', label: 'Dawn', icon: <Sunrise className="w-3.5 h-3.5" /> },
+    { id: 'morning', label: 'Day', icon: <Sun className="w-3.5 h-3.5" /> },
+    { id: 'golden_hour', label: 'Golden Hour', icon: <Sun className="w-3.5 h-3.5 text-amber-400" /> },
+    { id: 'sunset', label: 'Sunset', icon: <Sunset className="w-3.5 h-3.5 text-rose-400" /> },
+    { id: 'night', label: 'Night', icon: <Moon className="w-3.5 h-3.5 text-indigo-300" /> },
+  ];
+
+  return (
+    <div className="absolute inset-0 pointer-events-none select-none z-10 flex flex-col justify-between p-5 md:p-8">
+      {/* Top Header */}
+      <div className="flex items-start justify-between">
+        <div className="pointer-events-auto bg-[#07110b]/60 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-3.5 shadow-2xl">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <h1 className="font-serif text-lg font-medium tracking-wider text-[#e6f2e8]">
+              OUR LITTLE WORLD
+            </h1>
+          </div>
+          <p className="text-xs text-[#9eb5a2] font-light tracking-wide mt-0.5">
+            Personal Earth Sanctuary · Private Retreat
+          </p>
+        </div>
+
+        {/* Top Right Controls */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          {/* Audio Ambience Toggle */}
+          <button
+            onClick={handleAudioToggle}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border transition-all ${
+              isAudioPlaying
+                ? 'bg-emerald-950/80 text-emerald-300 border-emerald-400/30 shadow-lg'
+                : 'bg-[#07110b]/60 text-[#b5c7ba] border-white/10 hover:bg-white/5'
+            }`}
+          >
+            {isAudioPlaying ? <Volume2 className="w-3.5 h-3.5 text-emerald-400" /> : <VolumeX className="w-3.5 h-3.5 text-white/50" />}
+            <span className="hidden sm:inline">{isAudioPlaying ? 'Breeze & Stream' : 'Muted'}</span>
+          </button>
+
+          {/* Time of Day Cycle */}
+          <div className="flex bg-[#07110b]/60 p-1 rounded-xl backdrop-blur-xl border border-white/10">
+            {timePresets.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => handleTimeChange(t.id)}
+                className={`p-1.5 rounded-lg text-xs transition-all ${
+                  timeOfDay === t.id
+                    ? 'bg-white/15 text-white shadow-sm'
+                    : 'text-white/40 hover:text-white/80'
+                }`}
+                title={t.label}
+              >
+                {t.icon}
+              </button>
+            ))}
+          </div>
+
+          {/* Perspective Toggle (Key 'C') */}
+          <button
+            onClick={() => {
+              const modes: CameraPerspective[] = ['third_person', 'first_person', 'panoramic'];
+              const next = modes[(modes.indexOf(cameraMode) + 1) % modes.length];
+              setCameraMode(next);
+            }}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border bg-[#07110b]/60 text-[#b5c7ba] border-white/10 hover:bg-white/5"
+            title="Switch View (Key 'C')"
+          >
+            <Eye className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="capitalize hidden md:inline">
+              {cameraMode === 'first_person' ? 'First Person' : cameraMode === 'third_person' ? 'Third Person' : 'Panoramic'}
+            </span>
+          </button>
+
+          {/* Invite Guest Button */}
+          <button
+            onClick={() => setShowInviteModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-emerald-500/30 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900/80 transition-all shadow-lg"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Invite</span>
+            {isInvitedGuestConnected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Private Invite Modal */}
+      {showInviteModal && (
+        <div className="pointer-events-auto self-center max-w-md w-full bg-[#07110b]/92 backdrop-blur-2xl border border-white/15 rounded-2xl p-6 shadow-2xl my-auto">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+            <div>
+              <h3 className="font-serif text-base font-semibold text-[#e1eee3]">
+                Invite Someone to Your Sanctuary
+              </h3>
+              <p className="text-xs text-[#8da592] mt-0.5">
+                Share this private invitation so they can enter and walk with you.
+              </p>
+            </div>
+            <button onClick={() => setShowInviteModal(false)} className="text-white/40 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="text-[11px] uppercase tracking-wider text-[#a8baa9] font-medium block mb-1.5">
+                Private Sanctuary Code
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={inviteCode}
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none"
+                />
+                <button
+                  onClick={handleCopyInvite}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-xs font-medium transition-all shadow-md"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
+                  <span>{copied ? 'Copied' : 'Copy Link'}</span>
+                </button>
+              </div>
+            </div>
+
+            <p className="text-xs text-[#8ca391] leading-relaxed italic border-t border-white/5 pt-3">
+              "A quiet natural world with no tasks or scoring. Just two people walking, sitting beside the water, and enjoying the mountains together."
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Bar: Peaceful Navigation Guide */}
+      <div className="flex items-end justify-between">
+        <div className="pointer-events-auto bg-[#07110b]/60 backdrop-blur-xl border border-white/10 rounded-xl px-4 py-2 text-xs text-[#a9c0ae] flex items-center gap-3">
+          <span className="font-medium text-white/90">W/A/S/D</span> Walk
+          <span className="text-white/20">·</span>
+          <span className="font-medium text-white/90">Shift</span> Run
+          <span className="text-white/20">·</span>
+          <span className="font-medium text-white/90">C</span> Perspective
+          <span className="text-white/20">·</span>
+          <span className="font-medium text-white/90">Mouse</span> Look Around
+        </div>
+
+        <div className="hidden lg:block text-right text-xs text-[#8ca391] font-light tracking-wide italic">
+          "Nature does not hurry, yet everything is accomplished."
+        </div>
+      </div>
+    </div>
+  );
+};

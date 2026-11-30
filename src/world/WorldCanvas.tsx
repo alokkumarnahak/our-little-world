@@ -3,18 +3,18 @@ import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SkyAtmosphere } from './SkyAtmosphere';
 import { Lighting } from './Lighting';
-import { ValleyTerrain } from './ValleyTerrain';
-import { FlowingWater } from './FlowingWater';
+import { EarthLandscape } from './EarthLandscape';
+import { TransparentRiver } from './TransparentRiver';
 import { NaturalWaterfall } from './NaturalWaterfall';
-import { InstancedFoliage } from './InstancedFoliage';
+import { ForestGroves } from './ForestGroves';
 import { AtmosphericClouds } from './AtmosphericClouds';
 import { LivingFauna } from './LivingFauna';
 import { AirborneAtmosphere } from './AirborneAtmosphere';
-import { SanctuaryPlaces } from './SanctuaryPlaces';
-import { ExplorationController } from './ExplorationController';
+import { RestingSpots } from '../sanctuary/RestingSpots';
+import { SharedPresence } from '../sanctuary/SharedPresence';
+import { NatureControls } from '../controls/NatureControls';
 
 export const WorldCanvas: React.FC = () => {
-  // Compute crisp native device pixel ratio (supports 1080p, 1440p, 4K, and high-DPI scaling)
   const dpr = useMemo(() => {
     if (typeof window === 'undefined') return 1.5;
     return Math.min(Math.max(window.devicePixelRatio, 1.5), 2.5);
@@ -43,17 +43,17 @@ export const WorldCanvas: React.FC = () => {
           {/* Photometric Cinematic Lighting & Ambient Bounce */}
           <Lighting />
 
-          {/* Continuous Alpine Valley & Mountain Panorama (High-Res Mesh) */}
-          <ValleyTerrain />
+          {/* Continuous Alpine Valley & Mountain Panorama (360x360 High-Res Mesh) */}
+          <EarthLandscape />
 
           {/* Crystal-Clear Flowing River & Lake Water */}
-          <FlowingWater />
+          <TransparentRiver />
 
           {/* Cascading Mountain Waterfall, Mist Spray & Gorge */}
           <NaturalWaterfall />
 
           {/* Dense Botanical Multi-Species Forest, Ferns, Logs, Grass & Flowers */}
-          <InstancedFoliage />
+          <ForestGroves />
 
           {/* Drifting Volumetric Cloud Formations */}
           <AtmosphericClouds />
@@ -64,11 +64,14 @@ export const WorldCanvas: React.FC = () => {
           {/* Airborne Pollen Motes & Weather Rain */}
           <AirborneAtmosphere />
 
-          {/* Sanctuary Spots: Footbridge, Lakeside Campfire & Benches */}
-          <SanctuaryPlaces />
+          {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
+          <RestingSpots />
+
+          {/* Two-Person Presence Representation */}
+          <SharedPresence />
 
           {/* Grounded Human Perspective & Locomotion */}
-          <ExplorationController />
+          <NatureControls />
         </Suspense>
       </Canvas>
     </div>

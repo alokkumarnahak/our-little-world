@@ -1,14 +1,14 @@
-import { WorldCanvas } from './components/3d/WorldCanvas';
-import { MinimalOverlay } from './components/ui/MinimalOverlay';
+import { WorldCanvas } from './world/WorldCanvas';
+import { MinimalistSanctuaryUI } from './ui/MinimalistSanctuaryUI';
 
 export function App() {
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#0a140e]">
-      {/* 3D World Scene */}
+    <main className="relative w-screen h-screen overflow-hidden bg-[#07110b]">
+      {/* 3D Earth Natural Sanctuary */}
       <WorldCanvas />
 
-      {/* Nature-inspired Minimalist Glass Interface */}
-      <MinimalOverlay />
+      {/* Minimalist, Unobtrusive Relaxation Interface */}
+      <MinimalistSanctuaryUI />
     </main>
   );
 }
