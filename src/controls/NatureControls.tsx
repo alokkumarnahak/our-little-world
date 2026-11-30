@@ -14,6 +14,8 @@ export const NatureControls: React.FC = () => {
 
   const cameraMode = useSanctuaryStore((state) => state.cameraMode);
   const setCameraMode = useSanctuaryStore((state) => state.setCameraMode);
+  const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
+  const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
   // Player position in the valley
   const playerPos = useRef(new THREE.Vector3(0, 4.2, 15));
@@ -54,6 +56,28 @@ export const NatureControls: React.FC = () => {
     if (keys.left) moveDir.sub(right);
 
     const isMoving = moveDir.lengthSq() > 0;
+
+    // If resting and user presses movement keys, stand up smoothly
+    if (isMoving && activeRestingSpot) {
+      setActiveRestingSpot(null);
+    }
+
+    if (activeRestingSpot) {
+      // Smoothly transition into the intimate seated couple perspective
+      const spotPos = new THREE.Vector3(...activeRestingSpot.position);
+      const lookAtPos = new THREE.Vector3(...activeRestingSpot.lookAt);
+
+      playerPos.current.lerp(spotPos, clampedDelta * 4);
+
+      if (controlsRef.current) {
+        controlsRef.current.target.lerp(lookAtPos, clampedDelta * 3);
+        const camOffset = new THREE.Vector3(spotPos.x - 2.8, spotPos.y + 1.35, spotPos.z + 2.8);
+        camera.position.lerp(camOffset, clampedDelta * 3);
+        controlsRef.current.update();
+      }
+      return;
+    }
+
     if (isMoving) {
       moveDir.normalize();
       velocity.current.lerp(moveDir.multiplyScalar(speed), clampedDelta * 7);

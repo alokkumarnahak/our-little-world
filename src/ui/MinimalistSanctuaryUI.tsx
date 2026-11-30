@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
-import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy } from 'lucide-react';
+import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy, Heart, MapPin } from 'lucide-react';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { TimeOfDay, CameraPerspective } from '../types';
 import { sanctuaryAudio } from '../audio/SanctuaryAudio';
+import { RESTING_SPOTS } from '../sanctuary/RestingSpots';
 
 export const MinimalistSanctuaryUI: React.FC = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showSpotsModal, setShowSpotsModal] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
+  const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
   const setTimeOfDay = useSanctuaryStore((state) => state.setTimeOfDay);
@@ -100,6 +105,16 @@ export const MinimalistSanctuaryUI: React.FC = () => {
             ))}
           </div>
 
+          {/* Places to Relax for Two */}
+          <button
+            onClick={() => setShowSpotsModal(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-rose-400/20 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 transition-all shadow-md"
+            title="Romantic spots to relax with your partner"
+          >
+            <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400/30" />
+            <span className="hidden sm:inline">Rest Spots</span>
+          </button>
+
           {/* Perspective Toggle (Key 'C') */}
           <button
             onClick={() => {
@@ -171,6 +186,68 @@ export const MinimalistSanctuaryUI: React.FC = () => {
               "A quiet natural world with no tasks or scoring. Just two people walking, sitting beside the water, and enjoying the mountains together."
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Romantic Resting Spots Modal */}
+      {showSpotsModal && (
+        <div className="pointer-events-auto self-center max-w-md w-full bg-[#07110b]/94 backdrop-blur-2xl border border-rose-400/20 rounded-2xl p-6 shadow-2xl my-auto animate-fade-in">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+            <div className="flex items-center gap-2">
+              <Heart className="w-4 h-4 text-rose-400 fill-rose-400/30" />
+              <h3 className="font-serif text-base font-semibold text-[#f0e6e8]">
+                Intimate Places to Relax
+              </h3>
+            </div>
+            <button onClick={() => setShowSpotsModal(false)} className="text-white/40 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs text-[#9eb5a2] mb-4">
+            Select a quiet place in the valley to sit, watch the reflections, and spend unhurried time together.
+          </p>
+
+          <div className="space-y-2.5">
+            {RESTING_SPOTS.map((spot) => (
+              <button
+                key={spot.id}
+                onClick={() => {
+                  setActiveRestingSpot(spot);
+                  setShowSpotsModal(false);
+                }}
+                className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${
+                  activeRestingSpot?.id === spot.id
+                    ? 'bg-rose-950/60 border-rose-400/50 shadow-md'
+                    : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20'
+                }`}
+              >
+                <MapPin className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
+                <div>
+                  <h4 className="text-xs font-semibold text-[#f2ede4]">{spot.name}</h4>
+                  <p className="text-[11px] text-[#a5b8ab] mt-0.5 leading-relaxed">{spot.description}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Active Resting Spot Notification */}
+      {activeRestingSpot && (
+        <div className="pointer-events-auto self-center mb-4 bg-[#07110b]/85 backdrop-blur-2xl border border-amber-400/30 rounded-2xl px-5 py-3 shadow-2xl flex items-center gap-4 text-xs text-[#e1ece3] animate-fade-in">
+          <div className="flex items-center gap-2">
+            <Heart className="w-4 h-4 text-rose-400 fill-rose-400/40" />
+            <span className="font-serif font-medium text-amber-200">{activeRestingSpot.name}</span>
+          </div>
+          <span className="text-white/20">|</span>
+          <span className="text-[#a5c2ab] hidden sm:inline">Resting side-by-side</span>
+          <button
+            onClick={() => setActiveRestingSpot(null)}
+            className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-medium transition-all"
+          >
+            Stand Up
+          </button>
         </div>
       )}
 
