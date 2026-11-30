@@ -1,20 +1,17 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { WATERFALL_POS, WATERFALL_BOTTOM_Y } from '../utils/terrainMath';
+import { WATERFALL_POS, WATERFALL_BOTTOM_Y, getTerrainHeight } from '../utils/terrainMath';
 import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 /**
- * Natural River-Fed Mountain Waterfall:
- * No artificial boxes, pipes, or flat overhangs!
- * 1. Upper Mountain Riverbed Ribbon: A winding, flowing mountain river running across the high plateau (z: -95 down to -69)
- *    inside the carved bedrock canyon.
- * 2. River Lip Rapids & Cresting Arc: The flowing mountain river accelerates into rapids and pours naturally over the rounded rock rim.
- * 3. Cascade Curtain: High-speed foaming water sheets breaking over organic granite boulders down the cliff face.
- * 4. Plunge Pool & Radial Ripples: The waterfall impacts the river below, continuing down the valley river.
+ * Natural Glacial Mountain River & Waterfall:
+ * The river now originates high in the alpine peaks (z: -220, y: 142m),
+ * flowing rapidly through high mountain gorges, snowfields, and rocky alpine chutes
+ * across the entire mountain range before cascading over the cliff into the sanctuary valley!
  */
 export const NaturalWaterfall: React.FC = () => {
-  const upperRiverRef = useRef<THREE.Mesh>(null);
+  const alpineRiverRef = useRef<THREE.Mesh>(null);
   const fallMeshRef = useRef<THREE.Mesh>(null);
   const poolRipplesRef = useRef<THREE.Mesh>(null);
   const mistPointsRef = useRef<THREE.Points>(null);
@@ -27,6 +24,7 @@ export const NaturalWaterfall: React.FC = () => {
       uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
       uSunColor: { value: new THREE.Color('#fff4e0') },
       uWaterColor: { value: new THREE.Color('#2e7a72') },
+      uGlacialColor: { value: new THREE.Color('#4dc9be') }, // luminous high-altitude glacial turquoise
       uDeepColor: { value: new THREE.Color('#133d39') },
       uFoamColor: { value: new THREE.Color('#f0f9fc') },
     };
@@ -59,37 +57,75 @@ export const NaturalWaterfall: React.FC = () => {
     return { mistPositions: pos, mistVelocities: vel };
   }, []);
 
-  // 3. Natural Upper Mountain River Mesh
-  // Flows along the carved riverbed from z=-96 (y=17.5m) down to cliff edge z=-69.5 (y=14.5m)
-  const upperRiverGeo = useMemo(() => {
-    const width = 6.8;
-    const length = 28.0;
-    const segmentsX = 14;
-    const segmentsZ = 32;
-    const geo = new THREE.PlaneGeometry(width, length, segmentsX, segmentsZ);
-    geo.rotateX(-Math.PI / 2);
+  // 3. Continuous Alpine Mountain River Ribbon
+  // Traces from the snow-capped peak snowfields at z = -225 (y=145m)
+  // down along the carved mountain gorge to the waterfall lip at z = -69.5 (y=14m)
+  const alpineRiverGeo = useMemo(() => {
+    const segmentsZ = 72; // smooth longitudinal curve down the mountainside
+    const segmentsX = 10;
+    const width = 8.5;
 
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const lx = pos.getX(i);
-      const lz = pos.getZ(i); // ranges from -14 to +14 (world z will be -83 + lz)
-      const t = (lz + 14.0) / 28.0; // 0 (south/cliff) to 1 (north/plateau)
+    // Build custom geometry with vertices mapped onto the carved mountain slope
+    const geo = new THREE.BufferGeometry();
+    const vertices: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
 
-      // Natural downward slope of mountain stream bed:
-      // at north (t=1, z=-97) y = 17.6m; at south (t=0, z=-69) y = 13.8m
-      const streamY = 13.8 + t * 3.8;
+    const zStart = -69.2;
+    const zEnd = -225.0;
 
-      // Curved channel cross-section (deeper in middle, shallower at banks)
-      const distFromCenter = Math.abs(lx) / (width / 2);
-      const channelDip = Math.cos(distFromCenter * Math.PI * 0.5) * 0.45;
+    for (let iz = 0; iz <= segmentsZ; iz++) {
+      const fracZ = iz / segmentsZ;
+      const z = zStart + (zEnd - zStart) * fracZ;
 
-      pos.setY(i, streamY - (0.45 - channelDip));
+      // Sinuous river path through the mountains
+      const centerX = -28.0 + Math.sin(z * 0.035) * 5.0 + Math.cos(z * 0.015) * 3.0;
+      // Tangent direction for perpendicular bank offset
+      const nextZ = z - 1.0;
+      const nextX = -28.0 + Math.sin(nextZ * 0.035) * 5.0 + Math.cos(nextZ * 0.015) * 3.0;
+      const dx = nextX - centerX;
+      const dz = nextZ - z;
+      const len = Math.hypot(dx, dz);
+      const nx = -dz / len;
+      const nz = dx / len;
+
+      for (let ix = 0; ix <= segmentsX; ix++) {
+        const fracX = ix / segmentsX; // 0 to 1
+        const offset = (fracX - 0.5) * width;
+
+        const vx = centerX + nx * offset;
+        const vz = z + nz * offset;
+
+        // Sample terrain height in the carved canyon bed, water sits ~0.4m above the bed
+        const bedHeight = getTerrainHeight(vx, vz);
+        const vy = bedHeight + 0.38;
+
+        vertices.push(vx, vy, vz);
+        uvs.push(fracX, fracZ * 12.0); // repeat UVs along river length
+      }
     }
+
+    // Indices for grid quads
+    for (let iz = 0; iz < segmentsZ; iz++) {
+      for (let ix = 0; ix < segmentsX; ix++) {
+        const a = iz * (segmentsX + 1) + ix;
+        const b = a + 1;
+        const c = a + (segmentsX + 1);
+        const d = c + 1;
+        indices.push(a, b, c);
+        indices.push(b, d, c);
+      }
+    }
+
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
     geo.computeVertexNormals();
+
     return geo;
   }, []);
 
-  // 4. Waterfall Cascading Curtain (curves out naturally from cliff rim at z=-69 down to plunge pool at z=-66.5, y=1.2m)
+  // 4. Waterfall Cascading Curtain (curves out naturally from cliff rim at z=-69.2 down to plunge pool)
   const fallCurtainGeo = useMemo(() => {
     const width = 8.6;
     const height = 13.8;
@@ -99,11 +135,8 @@ export const NaturalWaterfall: React.FC = () => {
 
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const v = (pos.getY(i) + height / 2) / height; // 0 (bottom at plunge pool) to 1 (top at cliff lip)
-      // Natural parabolic water arc falling under gravity:
-      // Top lip arcs smoothly from horizontal river into vertical free-fall
+      const v = (pos.getY(i) + height / 2) / height;
       const arcZ = Math.pow(1.0 - v, 1.4) * 3.2;
-      // Natural widening at bottom as water breaks into foam
       const widen = 1.0 + Math.pow(1.0 - v, 1.2) * 0.35;
 
       pos.setX(i, pos.getX(i) * widen);
@@ -138,14 +171,10 @@ export const NaturalWaterfall: React.FC = () => {
   return (
     <group>
       {/* ======================================================== */}
-      {/* 1. UPPER MOUNTAIN RIVER FLOWING ACROSS THE PLATEAU       */}
+      {/* 1. HIGH ALPINE GLACIAL RIVER RUSHING DOWN FROM PEAKS     */}
       {/* ======================================================== */}
-      {/* Centered at (x: -28, z: -83), spanning from z: -97 to -69 */}
-      <mesh
-        ref={upperRiverRef}
-        geometry={upperRiverGeo}
-        position={[WATERFALL_POS.x, 0, -83.0]}
-      >
+      {/* Flows all the way from high alpine peaks (z: -225, y: 145m) down to cliff lip (z: -69.2) */}
+      <mesh ref={alpineRiverRef} geometry={alpineRiverGeo}>
         <shaderMaterial
           vertexShader={`
             varying vec2 vUv;
@@ -160,27 +189,32 @@ export const NaturalWaterfall: React.FC = () => {
           fragmentShader={`
             uniform float uTime;
             uniform vec3 uWaterColor;
+            uniform vec3 uGlacialColor;
             uniform vec3 uDeepColor;
             uniform vec3 uFoamColor;
             varying vec2 vUv;
+            varying vec3 vWorldPos;
 
             void main() {
-              // Rapid downhill flow towards the cliff lip (vUv.y -> 0 is cliff lip)
-              float flow = vUv.y * 14.0 + uTime * 4.6;
-              float rapids = sin(vUv.x * 16.0 + flow) * 0.5 + cos(flow * 2.2) * 0.5;
-              
-              // Increasing foam and white-water turbulence near the precipice (vUv.y < 0.25)
-              float nearEdge = 1.0 - smoothstep(0.0, 0.35, vUv.y);
-              float foam = smoothstep(0.3, 0.75, rapids) * 0.5 + nearEdge * 0.65;
+              // High velocity downhill mountain torrent flow
+              float flow = vUv.y * 3.5 - uTime * 4.2;
+              float rapids = sin(vUv.x * 14.0 + flow * 2.0) * 0.5 + cos(flow * 3.0) * 0.5;
 
-              vec3 water = mix(uWaterColor, uFoamColor, foam * 0.85);
-              water = mix(uDeepColor, water, 0.45);
+              // White-water rapids foam
+              float foam = smoothstep(0.35, 0.78, rapids);
 
-              gl_FragColor = vec4(water, 0.88);
+              // Glacial turquoise color tone in high snow peaks (height > 40m)
+              float alpineHeight = smoothstep(20.0, 110.0, vWorldPos.y);
+              vec3 waterTone = mix(uWaterColor, uGlacialColor, alpineHeight * 0.75);
+              vec3 litWater = mix(waterTone, uFoamColor, foam * 0.85);
+              litWater = mix(uDeepColor, litWater, 0.65);
+
+              gl_FragColor = vec4(litWater, 0.90);
             }
           `}
           uniforms={waterfallUniforms}
           transparent
+          side={THREE.DoubleSide}
         />
       </mesh>
 
@@ -300,56 +334,36 @@ export const NaturalWaterfall: React.FC = () => {
       </points>
 
       {/* ======================================================== */}
-      {/* 5. NATURAL ROUNDED RIVER BED BOULDERS & GORGE CLIFFS    */}
+      {/* 5. ALPINE RIVERBANK BOULDERS & GORGE CLIFF CRAGS        */}
       {/* ======================================================== */}
-      {/* Natural granite riverbank boulders lining the upper river and cliff lip (no rectangular boxes) */}
-      
-      {/* Boulders lining upper riverbed banks (x = -32 to -24, z = -72 to -92) */}
-      {[-3.8, 3.8].map((xSide, sIdx) => (
-        <group key={sIdx}>
-          {[-70, -75, -80, -85, -90].map((zPos, pIdx) => (
+      {/* Weathered granite boulders along the mountain riverbank chutes */}
+      {[-72, -82, -94, -110, -130, -155, -185].map((zPos, pIdx) => {
+        const cX = -28.0 + Math.sin(zPos * 0.035) * 5.0 + Math.cos(zPos * 0.015) * 3.0;
+        const bY = getTerrainHeight(cX - 4.5, zPos);
+        const bYRight = getTerrainHeight(cX + 4.5, zPos);
+        return (
+          <group key={pIdx}>
             <mesh
-              key={pIdx}
-              position={[
-                WATERFALL_POS.x + xSide + (pIdx % 2 === 0 ? 0.4 : -0.4),
-                14.2 + (pIdx * 0.8),
-                zPos
-              ]}
-              rotation={[Math.sin(sIdx + pIdx) * 0.6, (sIdx + pIdx) * 0.9, Math.cos(sIdx) * 0.5]}
+              position={[cX - 4.5, bY + 0.4, zPos]}
+              rotation={[Math.sin(pIdx) * 0.6, pIdx * 0.8, Math.cos(pIdx) * 0.5]}
               castShadow
               receiveShadow
             >
-              <dodecahedronGeometry args={[1.6 + ((sIdx + pIdx) % 3) * 0.5, 1]} />
-              <meshStandardMaterial color="#3d423f" roughness={0.92} />
+              <dodecahedronGeometry args={[2.0 + (pIdx % 3) * 0.6, 1]} />
+              <meshStandardMaterial color="#3d4340" roughness={0.92} />
             </mesh>
-          ))}
-        </group>
-      ))}
-
-      {/* Large weathered granite crags flanking the falling cascade */}
-      {[-5.6, -4.2, 4.2, 5.6].map((xOff, idx) => (
-        <group key={idx}>
-          {[2.5, 6.5, 10.5].map((yOff, pIdx) => (
             <mesh
-              key={pIdx}
-              position={[
-                WATERFALL_POS.x + xOff + (pIdx % 2 === 0 ? 0.3 : -0.3),
-                yOff,
-                -68.5 + (pIdx * 0.6) + (idx > 1 ? 0.4 : -0.4)
-              ]}
-              rotation={[Math.sin(idx + pIdx) * 0.4, (idx + pIdx) * 0.7, Math.cos(idx) * 0.3]}
+              position={[cX + 4.5, bYRight + 0.4, zPos]}
+              rotation={[Math.cos(pIdx) * 0.6, pIdx * 0.7, Math.sin(pIdx) * 0.5]}
               castShadow
               receiveShadow
             >
-              <dodecahedronGeometry args={[2.2 + ((idx + pIdx) % 3) * 0.6, 1]} />
-              <meshStandardMaterial
-                color={yOff < 5.0 ? '#2a3628' : '#383d3b'}
-                roughness={0.94}
-              />
+              <dodecahedronGeometry args={[1.9 + ((pIdx + 1) % 3) * 0.5, 1]} />
+              <meshStandardMaterial color="#3d4340" roughness={0.92} />
             </mesh>
-          ))}
-        </group>
-      ))}
+          </group>
+        );
+      })}
 
       {/* River stones scattered around the plunge pool */}
       {Array.from({ length: 8 }).map((_, i) => {

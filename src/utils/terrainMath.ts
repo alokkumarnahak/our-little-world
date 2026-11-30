@@ -49,16 +49,17 @@ export function getTerrainHeight(x: number, z: number): number {
     gorgeLedge = Math.pow(gorgeT, 0.72) * 16.5;
   }
 
-  // 2b. Upper Mountain Riverbed Canyon:
-  // A natural mountain river flows down across the high plateau from z=-120 to z=-67.5 at x=-28
-  // carving an organic U-shaped river canyon before cascading over the cliff edge!
-  const upperRiverPathX = -28.0 + Math.sin(z * 0.04) * 2.5;
+  // 2b. Alpine Glacial Torrent & Mountain River Canyon:
+  // Originates high in the alpine snowfields/peaks (z = -220, y = 145m+)
+  // rushes down through mountain gullies and rocky chutes to the waterfall precipice at z = -68
+  const upperRiverPathX = -28.0 + Math.sin(z * 0.035) * 5.0 + Math.cos(z * 0.015) * 3.0;
   const distToUpperRiver = Math.abs(x - upperRiverPathX);
   let upperRiverCarve = 0;
-  if (z <= -66.0 && distToUpperRiver < 7.0) {
-    const norm = distToUpperRiver / 7.0;
+  if (z <= -66.5 && z >= -230.0 && distToUpperRiver < 9.5) {
+    const norm = distToUpperRiver / 9.5;
     const profile = Math.cos(norm * Math.PI * 0.5);
-    upperRiverCarve = Math.pow(profile, 1.6) * 3.2;
+    // Deep natural mountain gorge carving through the high alpine slopes
+    upperRiverCarve = Math.pow(profile, 1.5) * 4.2;
   }
 
   // 3. Valley Floor Topography:
