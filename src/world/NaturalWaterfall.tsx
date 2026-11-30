@@ -210,9 +210,9 @@ export const NaturalWaterfall: React.FC = () => {
               vec3 viewDir = normalize(cameraPosition - vWorldPos);
               vec3 norm = normalize(vNormal);
 
-              // Organic continuous flow
+              // Downhill mountain torrent flow (from peaks z=-225 towards cliff z=-69.2)
               float t = uTime * 3.4;
-              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 - t);
+              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 + t);
               float n1 = noise(flowCoord * 4.0);
               float n2 = noise(flowCoord * 8.0 + vec2(n1 * 1.5));
               float rapids = n1 * 0.6 + n2 * 0.4;
@@ -289,9 +289,10 @@ export const NaturalWaterfall: React.FC = () => {
               vec3 viewDir = normalize(cameraPosition - vWorldPos);
               vec3 norm = normalize(vNormal);
 
-              // Downward gravity-accelerated flow
+              // Downward gravity-accelerated flow:
+              // Since vUv.y=0 is bottom and vUv.y=1 is top, water must flow from high vUv.y to low vUv.y (- uTime)
               float speed = 5.2;
-              float flowY = vUv.y * 4.0 + uTime * speed;
+              float flowY = vUv.y * 4.0 - uTime * speed;
               vec2 uvF = vec2(vUv.x * 3.5, flowY);
 
               float n1 = noise(uvF * 3.0);
