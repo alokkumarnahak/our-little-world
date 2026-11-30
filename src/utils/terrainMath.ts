@@ -49,6 +49,18 @@ export function getTerrainHeight(x: number, z: number): number {
     gorgeLedge = Math.pow(gorgeT, 0.72) * 16.5;
   }
 
+  // 2b. Upper Mountain Riverbed Canyon:
+  // A natural mountain river flows down across the high plateau from z=-120 to z=-67.5 at x=-28
+  // carving an organic U-shaped river canyon before cascading over the cliff edge!
+  const upperRiverPathX = -28.0 + Math.sin(z * 0.04) * 2.5;
+  const distToUpperRiver = Math.abs(x - upperRiverPathX);
+  let upperRiverCarve = 0;
+  if (z <= -66.0 && distToUpperRiver < 7.0) {
+    const norm = distToUpperRiver / 7.0;
+    const profile = Math.cos(norm * Math.PI * 0.5);
+    upperRiverCarve = Math.pow(profile, 1.6) * 3.2;
+  }
+
   // 3. Valley Floor Topography:
   // Natural rolling meadows, gentle alluvial terraces, organic knolls
   const meadowBroad = fbm(x * 0.007, z * 0.007, 4, 2.0, 0.45) * 6.0;
@@ -74,7 +86,7 @@ export function getTerrainHeight(x: number, z: number): number {
   h += alpineMountains * mountainRamp;
 
   // Subtract river and lake depressions
-  h -= (riverCarve + lakeCarve);
+  h -= (riverCarve + lakeCarve + upperRiverCarve);
 
   return h;
 }

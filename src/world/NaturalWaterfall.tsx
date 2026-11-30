@@ -5,34 +5,33 @@ import { WATERFALL_POS, WATERFALL_BOTTOM_Y } from '../utils/terrainMath';
 import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 /**
- * Natural Mountain Cliff Waterfall & Spring:
- * 1. Deep mountain cleft/crevice in the high rock bluff (z = -73 to -71, y = 17m to 19m) from which the natural spring gushes.
- * 2. Upper mountain feeding stream flowing through a granite bedrock chute before plunging.
- * 3. Upper cascade hugging the cliff face and breaking over natural granite ledges down to a mid-shelf.
- * 4. Lower cascading sheet bursting forward over the mid-shelf into the river plunge pool.
- * 5. Volumetric droplet mist rising from the rock impact zones.
+ * Natural River-Fed Mountain Waterfall:
+ * No artificial boxes, pipes, or flat overhangs!
+ * 1. Upper Mountain Riverbed Ribbon: A winding, flowing mountain river running across the high plateau (z: -95 down to -69)
+ *    inside the carved bedrock canyon.
+ * 2. River Lip Rapids & Cresting Arc: The flowing mountain river accelerates into rapids and pours naturally over the rounded rock rim.
+ * 3. Cascade Curtain: High-speed foaming water sheets breaking over organic granite boulders down the cliff face.
+ * 4. Plunge Pool & Radial Ripples: The waterfall impacts the river below, continuing down the valley river.
  */
 export const NaturalWaterfall: React.FC = () => {
-  const upperStreamRef = useRef<THREE.Mesh>(null);
-  const upperFallRef = useRef<THREE.Mesh>(null);
-  const lowerFallRef = useRef<THREE.Mesh>(null);
+  const upperRiverRef = useRef<THREE.Mesh>(null);
+  const fallMeshRef = useRef<THREE.Mesh>(null);
   const poolRipplesRef = useRef<THREE.Mesh>(null);
   const mistPointsRef = useRef<THREE.Points>(null);
   const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
 
-  // 1. Water Fall Shader Uniforms
+  // 1. Water Material Shader Uniforms
   const waterfallUniforms = useMemo(() => {
     return {
       uTime: { value: 0 },
       uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
       uSunColor: { value: new THREE.Color('#fff4e0') },
-      uWaterColor: { value: new THREE.Color('#2a6b65') },
-      uDeepColor: { value: new THREE.Color('#143d3a') },
+      uWaterColor: { value: new THREE.Color('#2e7a72') },
+      uDeepColor: { value: new THREE.Color('#133d39') },
       uFoamColor: { value: new THREE.Color('#f0f9fc') },
     };
   }, []);
 
-  // 2. Plunge Pool Impact Uniforms
   const poolUniforms = useMemo(() => {
     return {
       uTime: { value: 0 },
@@ -41,7 +40,7 @@ export const NaturalWaterfall: React.FC = () => {
     };
   }, []);
 
-  // 3. Volumetric Mist Particles rising from the plunge impact
+  // 2. Volumetric Mist Particles rising from the plunge impact
   const mistCount = 90;
   const { mistPositions, mistVelocities } = useMemo(() => {
     const pos = new Float32Array(mistCount * 3);
@@ -50,7 +49,7 @@ export const NaturalWaterfall: React.FC = () => {
     for (let i = 0; i < mistCount; i++) {
       pos[i * 3] = WATERFALL_POS.x + (Math.random() - 0.5) * 8.5;
       pos[i * 3 + 1] = WATERFALL_BOTTOM_Y + 0.3 + Math.random() * 4.5;
-      pos[i * 3 + 2] = -67.5 + Math.random() * 5.5;
+      pos[i * 3 + 2] = -67.0 + Math.random() * 5.0;
 
       vel[i * 3] = (Math.random() - 0.5) * 0.02;
       vel[i * 3 + 1] = 0.035 + Math.random() * 0.035;
@@ -60,42 +59,53 @@ export const NaturalWaterfall: React.FC = () => {
     return { mistPositions: pos, mistVelocities: vel };
   }, []);
 
-  // 4. Upper Mountain Feeding Stream (flows from deep inside mountain cleft at z=-77 down to cliff lip z=-72)
-  const streamGeo = useMemo(() => {
-    const width = 6.0;
-    const length = 7.0;
-    const geo = new THREE.PlaneGeometry(width, length, 12, 12);
-    // Slope down towards the cliff lip
-    geo.rotateX(-Math.PI / 2 + 0.32);
-    return geo;
-  }, []);
+  // 3. Natural Upper Mountain River Mesh
+  // Flows along the carved riverbed from z=-96 (y=17.5m) down to cliff edge z=-69.5 (y=14.5m)
+  const upperRiverGeo = useMemo(() => {
+    const width = 6.8;
+    const length = 28.0;
+    const segmentsX = 14;
+    const segmentsZ = 32;
+    const geo = new THREE.PlaneGeometry(width, length, segmentsX, segmentsZ);
+    geo.rotateX(-Math.PI / 2);
 
-  // 5. Upper Cascade (hugging the steep mountain rock from y=17.5m down to mid-shelf y=9.5m)
-  const upperGeo = useMemo(() => {
-    const width = 7.8;
-    const height = 8.5;
-    const geo = new THREE.PlaneGeometry(width, height, 16, 20);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const v = (pos.getY(i) + height / 2) / height;
-      // Follows natural cliff curvature
-      const arcZ = Math.sin(v * Math.PI) * 0.8 + (1.0 - v) * 0.9;
-      pos.setZ(i, pos.getZ(i) + arcZ);
+      const lx = pos.getX(i);
+      const lz = pos.getZ(i); // ranges from -14 to +14 (world z will be -83 + lz)
+      const t = (lz + 14.0) / 28.0; // 0 (south/cliff) to 1 (north/plateau)
+
+      // Natural downward slope of mountain stream bed:
+      // at north (t=1, z=-97) y = 17.6m; at south (t=0, z=-69) y = 13.8m
+      const streamY = 13.8 + t * 3.8;
+
+      // Curved channel cross-section (deeper in middle, shallower at banks)
+      const distFromCenter = Math.abs(lx) / (width / 2);
+      const channelDip = Math.cos(distFromCenter * Math.PI * 0.5) * 0.45;
+
+      pos.setY(i, streamY - (0.45 - channelDip));
     }
     geo.computeVertexNormals();
     return geo;
   }, []);
 
-  // 6. Lower Cascade (plunging from mid-shelf y=9.5m down to river plunge pool y=2.0m)
-  const lowerGeo = useMemo(() => {
-    const width = 9.5;
-    const height = 8.0;
-    const geo = new THREE.PlaneGeometry(width, height, 18, 24);
+  // 4. Waterfall Cascading Curtain (curves out naturally from cliff rim at z=-69 down to plunge pool at z=-66.5, y=1.2m)
+  const fallCurtainGeo = useMemo(() => {
+    const width = 8.6;
+    const height = 13.8;
+    const segmentsX = 16;
+    const segmentsY = 28;
+    const geo = new THREE.PlaneGeometry(width, height, segmentsX, segmentsY);
+
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const v = (pos.getY(i) + height / 2) / height;
-      const arcZ = Math.sin(v * Math.PI) * 1.3 + (1.0 - v) * 1.5;
-      const widen = 1.0 + (1.0 - v) * 0.28;
+      const v = (pos.getY(i) + height / 2) / height; // 0 (bottom at plunge pool) to 1 (top at cliff lip)
+      // Natural parabolic water arc falling under gravity:
+      // Top lip arcs smoothly from horizontal river into vertical free-fall
+      const arcZ = Math.pow(1.0 - v, 1.4) * 3.2;
+      // Natural widening at bottom as water breaks into foam
+      const widen = 1.0 + Math.pow(1.0 - v, 1.2) * 0.35;
+
       pos.setX(i, pos.getX(i) * widen);
       pos.setZ(i, pos.getZ(i) + arcZ);
     }
@@ -118,7 +128,7 @@ export const NaturalWaterfall: React.FC = () => {
         if (pos[idx + 1] > WATERFALL_BOTTOM_Y + 7.8) {
           pos[idx + 1] = WATERFALL_BOTTOM_Y + 0.2;
           pos[idx] = WATERFALL_POS.x + (Math.random() - 0.5) * 8.0;
-          pos[idx + 2] = -67.5 + Math.random() * 4.0;
+          pos[idx + 2] = -67.0 + Math.random() * 4.0;
         }
       }
       mistPointsRef.current.geometry.attributes.position.needsUpdate = true;
@@ -128,57 +138,22 @@ export const NaturalWaterfall: React.FC = () => {
   return (
     <group>
       {/* ======================================================== */}
-      {/* 1. UPPER MOUNTAIN SPRING STREAM (Inside Mountain Cleft)  */}
+      {/* 1. UPPER MOUNTAIN RIVER FLOWING ACROSS THE PLATEAU       */}
       {/* ======================================================== */}
-      {/* Water gushes out from inside the rock chasm at z=-75, y=18.5m down to lip at z=-72 */}
+      {/* Centered at (x: -28, z: -83), spanning from z: -97 to -69 */}
       <mesh
-        ref={upperStreamRef}
-        geometry={streamGeo}
-        position={[WATERFALL_POS.x, 18.2, -74.5]}
+        ref={upperRiverRef}
+        geometry={upperRiverGeo}
+        position={[WATERFALL_POS.x, 0, -83.0]}
       >
         <shaderMaterial
           vertexShader={`
             varying vec2 vUv;
+            varying vec3 vWorldPos;
             void main() {
               vUv = uv;
               vec4 wp = modelMatrix * vec4(position, 1.0);
-              gl_Position = projectionMatrix * viewMatrix * wp;
-            }
-          `}
-          fragmentShader={`
-            uniform float uTime;
-            uniform vec3 uWaterColor;
-            uniform vec3 uFoamColor;
-            varying vec2 vUv;
-
-            void main() {
-              float flow = vUv.y * 8.0 + uTime * 4.2;
-              float waves = sin(vUv.x * 12.0 + flow);
-              float foam = smoothstep(0.3, 0.75, sin(flow * 12.0) * 0.5 + waves * 0.5);
-
-              vec3 col = mix(uWaterColor, uFoamColor, foam * 0.7);
-              gl_FragColor = vec4(col, 0.88);
-            }
-          `}
-          uniforms={waterfallUniforms}
-          transparent
-        />
-      </mesh>
-
-      {/* ======================================================== */}
-      {/* 2. UPPER CASCADE (Hugging cliff face from y=17.5m to 9.5m)*/}
-      {/* ======================================================== */}
-      <mesh
-        ref={upperFallRef}
-        geometry={upperGeo}
-        position={[WATERFALL_POS.x, 13.5, -71.2]}
-      >
-        <shaderMaterial
-          vertexShader={`
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
               gl_Position = projectionMatrix * viewMatrix * wp;
             }
           `}
@@ -190,40 +165,41 @@ export const NaturalWaterfall: React.FC = () => {
             varying vec2 vUv;
 
             void main() {
-              float flow = vUv.y * 5.0 + uTime * 4.8;
-              float wavesX = sin(vUv.x * 14.0 + sin(flow * 4.0));
-              float wavesY = cos(flow * 10.0 + wavesX * 1.5);
+              // Rapid downhill flow towards the cliff lip (vUv.y -> 0 is cliff lip)
+              float flow = vUv.y * 14.0 + uTime * 4.6;
+              float rapids = sin(vUv.x * 16.0 + flow) * 0.5 + cos(flow * 2.2) * 0.5;
               
-              float churn = sin(flow * 16.0 - vUv.x * 8.0) * 0.5 + 0.5;
-              float foam = smoothstep(0.25, 0.72, wavesY * 0.5 + churn * 0.5);
+              // Increasing foam and white-water turbulence near the precipice (vUv.y < 0.25)
+              float nearEdge = 1.0 - smoothstep(0.0, 0.35, vUv.y);
+              float foam = smoothstep(0.3, 0.75, rapids) * 0.5 + nearEdge * 0.65;
 
-              vec3 water = mix(uWaterColor, uFoamColor, foam * 0.88);
-              water = mix(uDeepColor, water, vUv.y * 0.4 + 0.6);
+              vec3 water = mix(uWaterColor, uFoamColor, foam * 0.85);
+              water = mix(uDeepColor, water, 0.45);
 
-              float alpha = 0.84 + foam * 0.16;
-              gl_FragColor = vec4(water, alpha);
+              gl_FragColor = vec4(water, 0.88);
             }
           `}
           uniforms={waterfallUniforms}
           transparent
-          side={THREE.DoubleSide}
         />
       </mesh>
 
       {/* ======================================================== */}
-      {/* 3. LOWER CASCADE (Plunging from y=9.5m to pool y=2.0m)  */}
+      {/* 2. CASCADING WATERFALL CURTAIN (Pouring over cliff lip)   */}
       {/* ======================================================== */}
       <mesh
-        ref={lowerFallRef}
-        geometry={lowerGeo}
-        position={[WATERFALL_POS.x, 5.8, -69.2]}
+        ref={fallMeshRef}
+        geometry={fallCurtainGeo}
+        position={[WATERFALL_POS.x, 7.8, -69.2]}
       >
         <shaderMaterial
           vertexShader={`
             varying vec2 vUv;
+            varying vec3 vWorldPos;
             void main() {
               vUv = uv;
               vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
               gl_Position = projectionMatrix * viewMatrix * wp;
             }
           `}
@@ -235,18 +211,20 @@ export const NaturalWaterfall: React.FC = () => {
             varying vec2 vUv;
 
             void main() {
-              float flow = vUv.y * 6.0 + uTime * 5.4;
-              float streaks = sin(vUv.x * 18.0 + sin(flow * 3.0));
+              float flow = vUv.y * 6.5 + uTime * 5.6;
+              float streaks = sin(vUv.x * 18.0 + sin(flow * 3.5));
               float rapids = cos(flow * 14.0 + streaks * 2.0);
               
               float foam = smoothstep(0.2, 0.68, rapids * 0.6 + streaks * 0.4);
 
+              // Heavy impact foam at the bottom
               float impactFoam = smoothstep(0.35, 0.0, vUv.y);
-              foam = clamp(foam + impactFoam * 0.7, 0.0, 1.0);
+              foam = clamp(foam + impactFoam * 0.75, 0.0, 1.0);
 
               vec3 water = mix(uWaterColor, uFoamColor, foam * 0.92);
-              float alpha = 0.86 + foam * 0.14;
+              water = mix(uDeepColor, water, vUv.y * 0.35 + 0.65);
 
+              float alpha = 0.86 + foam * 0.14;
               gl_FragColor = vec4(water, alpha);
             }
           `}
@@ -257,11 +235,11 @@ export const NaturalWaterfall: React.FC = () => {
       </mesh>
 
       {/* ======================================================== */}
-      {/* 4. PLUNGE POOL RADIAL IMPACT FOAM & RIPPLES             */}
+      {/* 3. PLUNGE POOL RADIAL IMPACT FOAM & RIPPLES             */}
       {/* ======================================================== */}
       <mesh
         ref={poolRipplesRef}
-        position={[WATERFALL_POS.x, WATERFALL_BOTTOM_Y + 0.08, -66.8]}
+        position={[WATERFALL_POS.x, WATERFALL_BOTTOM_Y + 0.08, -66.5]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
         <ringGeometry args={[0.2, 8.5, 36, 8]} />
@@ -301,7 +279,7 @@ export const NaturalWaterfall: React.FC = () => {
       </mesh>
 
       {/* ======================================================== */}
-      {/* 5. NATURAL VOLUMETRIC MIST & DROPLET SPRAY              */}
+      {/* 4. NATURAL VOLUMETRIC MIST & DROPLET SPRAY              */}
       {/* ======================================================== */}
       <points ref={mistPointsRef}>
         <bufferGeometry>
@@ -322,50 +300,50 @@ export const NaturalWaterfall: React.FC = () => {
       </points>
 
       {/* ======================================================== */}
-      {/* 6. NATURAL MOUNTAIN CLIFF ROCK ENCLOSURE & CLEFT GORGE   */}
+      {/* 5. NATURAL ROUNDED RIVER BED BOULDERS & GORGE CLIFFS    */}
       {/* ======================================================== */}
-      {/* Massive rocky mountain overhangs and cleft gorge flanking the spring source */}
+      {/* Natural granite riverbank boulders lining the upper river and cliff lip (no rectangular boxes) */}
       
-      {/* High Mountain Spring Headwall & Overhang (y=19.5m, z=-76) */}
-      <mesh
-        position={[WATERFALL_POS.x, 20.2, -76.5]}
-        rotation={[0.15, 0, 0]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[16.0, 4.5, 5.0]} />
-        <meshStandardMaterial color="#333735" roughness={0.92} />
-      </mesh>
-
-      {/* Mid shelf splash ledge (y=9.2m, z=-70.5) */}
-      <mesh
-        position={[WATERFALL_POS.x, 9.2, -70.5]}
-        rotation={[0.08, 0.15, -0.05]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[12.5, 2.0, 3.8]} />
-        <meshStandardMaterial color="#383c39" roughness={0.94} />
-      </mesh>
-
-      {/* Flanking canyon rock walls that form the gorge */}
-      {[-6.2, -4.6, 4.6, 6.2].map((xOff, idx) => (
-        <group key={idx}>
-          {[2.5, 7.0, 12.0, 17.5].map((yOff, pIdx) => (
+      {/* Boulders lining upper riverbed banks (x = -32 to -24, z = -72 to -92) */}
+      {[-3.8, 3.8].map((xSide, sIdx) => (
+        <group key={sIdx}>
+          {[-70, -75, -80, -85, -90].map((zPos, pIdx) => (
             <mesh
               key={pIdx}
               position={[
-                WATERFALL_POS.x + xOff + (pIdx % 2 === 0 ? 0.4 : -0.4),
+                WATERFALL_POS.x + xSide + (pIdx % 2 === 0 ? 0.4 : -0.4),
+                14.2 + (pIdx * 0.8),
+                zPos
+              ]}
+              rotation={[Math.sin(sIdx + pIdx) * 0.6, (sIdx + pIdx) * 0.9, Math.cos(sIdx) * 0.5]}
+              castShadow
+              receiveShadow
+            >
+              <dodecahedronGeometry args={[1.6 + ((sIdx + pIdx) % 3) * 0.5, 1]} />
+              <meshStandardMaterial color="#3d423f" roughness={0.92} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Large weathered granite crags flanking the falling cascade */}
+      {[-5.6, -4.2, 4.2, 5.6].map((xOff, idx) => (
+        <group key={idx}>
+          {[2.5, 6.5, 10.5].map((yOff, pIdx) => (
+            <mesh
+              key={pIdx}
+              position={[
+                WATERFALL_POS.x + xOff + (pIdx % 2 === 0 ? 0.3 : -0.3),
                 yOff,
-                -71.5 + (pIdx * 1.1) + (idx > 1 ? 0.5 : -0.5)
+                -68.5 + (pIdx * 0.6) + (idx > 1 ? 0.4 : -0.4)
               ]}
               rotation={[Math.sin(idx + pIdx) * 0.4, (idx + pIdx) * 0.7, Math.cos(idx) * 0.3]}
               castShadow
               receiveShadow
             >
-              <dodecahedronGeometry args={[2.5 + ((idx + pIdx) % 3) * 0.7, 1]} />
+              <dodecahedronGeometry args={[2.2 + ((idx + pIdx) % 3) * 0.6, 1]} />
               <meshStandardMaterial
-                color={yOff < 5.0 ? '#263324' : '#3a3e3c'}
+                color={yOff < 5.0 ? '#2a3628' : '#383d3b'}
                 roughness={0.94}
               />
             </mesh>
@@ -373,23 +351,23 @@ export const NaturalWaterfall: React.FC = () => {
         </group>
       ))}
 
-      {/* Riverbed plunge pool stones & boulders */}
-      {Array.from({ length: 10 }).map((_, i) => {
-        const angle = (i / 10) * Math.PI * 2;
-        const r = 5.5 + (i % 3) * 0.8;
+      {/* River stones scattered around the plunge pool */}
+      {Array.from({ length: 8 }).map((_, i) => {
+        const angle = (i / 8) * Math.PI * 2;
+        const r = 5.2 + (i % 3) * 0.8;
         return (
           <mesh
             key={i}
             position={[
               WATERFALL_POS.x + Math.cos(angle) * r,
-              WATERFALL_BOTTOM_Y + 0.3,
-              -66.8 + Math.sin(angle) * (r * 0.7)
+              WATERFALL_BOTTOM_Y + 0.25,
+              -66.5 + Math.sin(angle) * (r * 0.7)
             ]}
             rotation={[Math.random(), Math.random(), Math.random()]}
             castShadow
             receiveShadow
           >
-            <dodecahedronGeometry args={[0.9 + (i % 2) * 0.5, 0]} />
+            <dodecahedronGeometry args={[0.85 + (i % 2) * 0.45, 0]} />
             <meshStandardMaterial color="#424744" roughness={0.9} />
           </mesh>
         );
