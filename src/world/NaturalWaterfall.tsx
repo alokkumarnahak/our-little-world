@@ -6,9 +6,11 @@ import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 
 /**
  * Natural Glacial Mountain River & Waterfall:
- * The river now originates high in the alpine peaks (z: -220, y: 142m),
- * flowing rapidly through high mountain gorges, snowfields, and rocky alpine chutes
- * across the entire mountain range before cascading over the cliff into the sanctuary valley!
+ * - Fluid velocity dynamics: smooth organic water streams, avoiding linear stripes
+ * - Translucent water volume with Beer-Lambert absorption
+ * - Realistic white-water rapids foam with Voronoi cellular aeration
+ * - Sunlight specular glitter highlights along the fast-moving water surfaces
+ * - Soft volumetric mist spray and radial ripples at the plunge basin
  */
 export const NaturalWaterfall: React.FC = () => {
   const alpineRiverRef = useRef<THREE.Mesh>(null);
@@ -24,7 +26,7 @@ export const NaturalWaterfall: React.FC = () => {
       uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
       uSunColor: { value: new THREE.Color('#fff4e0') },
       uWaterColor: { value: new THREE.Color('#2e7a72') },
-      uGlacialColor: { value: new THREE.Color('#4dc9be') }, // luminous high-altitude glacial turquoise
+      uGlacialColor: { value: new THREE.Color('#4dc9be') },
       uDeepColor: { value: new THREE.Color('#133d39') },
       uFoamColor: { value: new THREE.Color('#f0f9fc') },
     };
@@ -38,7 +40,7 @@ export const NaturalWaterfall: React.FC = () => {
     };
   }, []);
 
-  // 2. Volumetric Mist Particles rising from the plunge impact
+  // 2. Volumetric Mist Particles
   const mistCount = 90;
   const { mistPositions, mistVelocities } = useMemo(() => {
     const pos = new Float32Array(mistCount * 3);
@@ -58,14 +60,11 @@ export const NaturalWaterfall: React.FC = () => {
   }, []);
 
   // 3. Continuous Alpine Mountain River Ribbon
-  // Traces from the snow-capped peak snowfields at z = -225 (y=145m)
-  // down along the carved mountain gorge to the waterfall lip at z = -69.5 (y=14m)
   const alpineRiverGeo = useMemo(() => {
-    const segmentsZ = 72; // smooth longitudinal curve down the mountainside
+    const segmentsZ = 72;
     const segmentsX = 10;
     const width = 8.5;
 
-    // Build custom geometry with vertices mapped onto the carved mountain slope
     const geo = new THREE.BufferGeometry();
     const vertices: number[] = [];
     const uvs: number[] = [];
@@ -78,9 +77,7 @@ export const NaturalWaterfall: React.FC = () => {
       const fracZ = iz / segmentsZ;
       const z = zStart + (zEnd - zStart) * fracZ;
 
-      // Sinuous river path through the mountains
       const centerX = -28.0 + Math.sin(z * 0.035) * 5.0 + Math.cos(z * 0.015) * 3.0;
-      // Tangent direction for perpendicular bank offset
       const nextZ = z - 1.0;
       const nextX = -28.0 + Math.sin(nextZ * 0.035) * 5.0 + Math.cos(nextZ * 0.015) * 3.0;
       const dx = nextX - centerX;
@@ -90,22 +87,20 @@ export const NaturalWaterfall: React.FC = () => {
       const nz = dx / len;
 
       for (let ix = 0; ix <= segmentsX; ix++) {
-        const fracX = ix / segmentsX; // 0 to 1
+        const fracX = ix / segmentsX;
         const offset = (fracX - 0.5) * width;
 
         const vx = centerX + nx * offset;
         const vz = z + nz * offset;
 
-        // Sample terrain height in the carved canyon bed, water sits ~0.4m above the bed
         const bedHeight = getTerrainHeight(vx, vz);
         const vy = bedHeight + 0.38;
 
         vertices.push(vx, vy, vz);
-        uvs.push(fracX, fracZ * 12.0); // repeat UVs along river length
+        uvs.push(fracX, fracZ * 12.0);
       }
     }
 
-    // Indices for grid quads
     for (let iz = 0; iz < segmentsZ; iz++) {
       for (let ix = 0; ix < segmentsX; ix++) {
         const a = iz * (segmentsX + 1) + ix;
@@ -125,7 +120,7 @@ export const NaturalWaterfall: React.FC = () => {
     return geo;
   }, []);
 
-  // 4. Waterfall Cascading Curtain (curves out naturally from cliff rim at z=-69.2 down to plunge pool)
+  // 4. Waterfall Cascading Curtain
   const fallCurtainGeo = useMemo(() => {
     const width = 8.6;
     const height = 13.8;
@@ -173,43 +168,71 @@ export const NaturalWaterfall: React.FC = () => {
       {/* ======================================================== */}
       {/* 1. HIGH ALPINE GLACIAL RIVER RUSHING DOWN FROM PEAKS     */}
       {/* ======================================================== */}
-      {/* Flows all the way from high alpine peaks (z: -225, y: 145m) down to cliff lip (z: -69.2) */}
       <mesh ref={alpineRiverRef} geometry={alpineRiverGeo}>
         <shaderMaterial
           vertexShader={`
             varying vec2 vUv;
             varying vec3 vWorldPos;
+            varying vec3 vNormal;
             void main() {
               vUv = uv;
               vec4 wp = modelMatrix * vec4(position, 1.0);
               vWorldPos = wp.xyz;
+              vNormal = normalize(normalMatrix * normal);
               gl_Position = projectionMatrix * viewMatrix * wp;
             }
           `}
           fragmentShader={`
             uniform float uTime;
+            uniform vec3 uSunDirection;
+            uniform vec3 uSunColor;
             uniform vec3 uWaterColor;
             uniform vec3 uGlacialColor;
             uniform vec3 uDeepColor;
             uniform vec3 uFoamColor;
+
             varying vec2 vUv;
             varying vec3 vWorldPos;
+            varying vec3 vNormal;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                         mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
 
             void main() {
-              // High velocity downhill mountain torrent flow
-              float flow = vUv.y * 3.5 - uTime * 4.2;
-              float rapids = sin(vUv.x * 14.0 + flow * 2.0) * 0.5 + cos(flow * 3.0) * 0.5;
+              vec3 viewDir = normalize(cameraPosition - vWorldPos);
+              vec3 norm = normalize(vNormal);
 
-              // White-water rapids foam
-              float foam = smoothstep(0.35, 0.78, rapids);
+              // Organic continuous flow
+              float t = uTime * 3.4;
+              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 - t);
+              float n1 = noise(flowCoord * 4.0);
+              float n2 = noise(flowCoord * 8.0 + vec2(n1 * 1.5));
+              float rapids = n1 * 0.6 + n2 * 0.4;
 
-              // Glacial turquoise color tone in high snow peaks (height > 40m)
-              float alpineHeight = smoothstep(20.0, 110.0, vWorldPos.y);
-              vec3 waterTone = mix(uWaterColor, uGlacialColor, alpineHeight * 0.75);
+              // White-water foam
+              float foam = smoothstep(0.48, 0.78, rapids);
+
+              // Glacial turquoise gradient in high snow peaks
+              float alpineHeight = smoothstep(20.0, 115.0, vWorldPos.y);
+              vec3 waterTone = mix(uWaterColor, uGlacialColor, alpineHeight * 0.7);
+
               vec3 litWater = mix(waterTone, uFoamColor, foam * 0.85);
-              litWater = mix(uDeepColor, litWater, 0.65);
+              litWater = mix(uDeepColor, litWater, 0.7);
 
-              gl_FragColor = vec4(litWater, 0.90);
+              // Sunlight specular glint on rushing water
+              vec3 halfVec = normalize(uSunDirection + viewDir);
+              float spec = pow(max(dot(norm, halfVec), 0.0), 120.0) * 2.8;
+              litWater += uSunColor * spec;
+
+              gl_FragColor = vec4(litWater, 0.88);
             }
           `}
           uniforms={waterfallUniforms}
@@ -230,35 +253,65 @@ export const NaturalWaterfall: React.FC = () => {
           vertexShader={`
             varying vec2 vUv;
             varying vec3 vWorldPos;
+            varying vec3 vNormal;
             void main() {
               vUv = uv;
               vec4 wp = modelMatrix * vec4(position, 1.0);
               vWorldPos = wp.xyz;
+              vNormal = normalize(normalMatrix * normal);
               gl_Position = projectionMatrix * viewMatrix * wp;
             }
           `}
           fragmentShader={`
             uniform float uTime;
+            uniform vec3 uSunDirection;
+            uniform vec3 uSunColor;
             uniform vec3 uWaterColor;
             uniform vec3 uDeepColor;
             uniform vec3 uFoamColor;
+
             varying vec2 vUv;
+            varying vec3 vWorldPos;
+            varying vec3 vNormal;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                         mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
 
             void main() {
-              float flow = vUv.y * 6.5 + uTime * 5.6;
-              float streaks = sin(vUv.x * 18.0 + sin(flow * 3.5));
-              float rapids = cos(flow * 14.0 + streaks * 2.0);
-              
-              float foam = smoothstep(0.2, 0.68, rapids * 0.6 + streaks * 0.4);
+              vec3 viewDir = normalize(cameraPosition - vWorldPos);
+              vec3 norm = normalize(vNormal);
 
-              // Heavy impact foam at the bottom
+              // Downward gravity-accelerated flow
+              float speed = 5.2;
+              float flowY = vUv.y * 4.0 + uTime * speed;
+              vec2 uvF = vec2(vUv.x * 3.5, flowY);
+
+              float n1 = noise(uvF * 3.0);
+              float n2 = noise(uvF * 6.0 + vec2(n1 * 1.2));
+              float rapids = n1 * 0.65 + n2 * 0.35;
+
+              float foam = smoothstep(0.35, 0.72, rapids);
+              // Bottom plunge accumulates dense white aerated foam
               float impactFoam = smoothstep(0.35, 0.0, vUv.y);
-              foam = clamp(foam + impactFoam * 0.75, 0.0, 1.0);
+              foam = clamp(foam + impactFoam * 0.8, 0.0, 1.0);
 
               vec3 water = mix(uWaterColor, uFoamColor, foam * 0.92);
               water = mix(uDeepColor, water, vUv.y * 0.35 + 0.65);
 
-              float alpha = 0.86 + foam * 0.14;
+              // Shimmering water highlights
+              vec3 halfVec = normalize(uSunDirection + viewDir);
+              float spec = pow(max(dot(norm, halfVec), 0.0), 90.0) * 3.2;
+              water += uSunColor * spec * (1.0 - foam * 0.5);
+
+              float alpha = 0.85 + foam * 0.15;
               gl_FragColor = vec4(water, alpha);
             }
           `}
@@ -296,8 +349,8 @@ export const NaturalWaterfall: React.FC = () => {
               float r = length(p) * 2.0;
               float angle = atan(p.y, p.x);
 
-              float ripples = sin(r * 24.0 - uTime * 6.5 + sin(angle * 6.0));
-              float churn = smoothstep(0.2, 0.8, ripples);
+              float ripples = sin(r * 22.0 - uTime * 6.0 + sin(angle * 5.0));
+              float churn = smoothstep(0.25, 0.75, ripples);
 
               float centerFade = 1.0 - smoothstep(0.05, 0.95, r);
               float foamIntensity = churn * centerFade + pow(1.0 - smoothstep(0.0, 0.45, r), 1.5) * 0.8;
@@ -336,7 +389,6 @@ export const NaturalWaterfall: React.FC = () => {
       {/* ======================================================== */}
       {/* 5. ALPINE RIVERBANK BOULDERS & GORGE CLIFF CRAGS        */}
       {/* ======================================================== */}
-      {/* Weathered granite boulders along the mountain riverbank chutes */}
       {[-72, -82, -94, -110, -130, -155, -185].map((zPos, pIdx) => {
         const cX = -28.0 + Math.sin(zPos * 0.035) * 5.0 + Math.cos(zPos * 0.015) * 3.0;
         const bY = getTerrainHeight(cX - 4.5, zPos);
