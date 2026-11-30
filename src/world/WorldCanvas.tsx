@@ -6,6 +6,7 @@ import { Lighting } from './Lighting';
 import { EarthLandscape } from './EarthLandscape';
 import { TransparentRiver } from './TransparentRiver';
 import { NaturalWaterfall } from './NaturalWaterfall';
+import { PhotorealisticGrass } from './PhotorealisticGrass';
 import { ForestGroves } from './ForestGroves';
 import { AtmosphericClouds } from './AtmosphericClouds';
 import { LivingFauna } from './LivingFauna';
@@ -52,7 +53,10 @@ export const WorldCanvas: React.FC = () => {
           {/* Cascading Mountain Waterfall, Mist Spray & Gorge */}
           <NaturalWaterfall />
 
-          {/* Dense Botanical Multi-Species Forest, Ferns, Logs, Grass & Flowers */}
+          {/* High-Fidelity 3D Curved Grass Tufts with Subsurface Scattering & Wind Waves */}
+          <PhotorealisticGrass />
+
+          {/* Dense Botanical Multi-Species Forest, Ferns, Logs & Wildflowers */}
           <ForestGroves />
 
           {/* Drifting Volumetric Cloud Formations */}

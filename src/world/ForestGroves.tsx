@@ -2,13 +2,11 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 import {
-  createGrassTuftTexture,
   createBirchLeavesTexture,
   createPineNeedlesTexture,
 } from '../utils/natureTextures';
 
 export const ForestGroves: React.FC = () => {
-  const grassRef = useRef<THREE.InstancedMesh>(null);
   const flowersRef = useRef<THREE.InstancedMesh>(null);
   const spruceFoliageRef = useRef<THREE.InstancedMesh>(null);
   const spruceTrunkRef = useRef<THREE.InstancedMesh>(null);
@@ -18,47 +16,10 @@ export const ForestGroves: React.FC = () => {
   const fallenLogsRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
 
-  const grassTexture = useMemo(() => createGrassTuftTexture(), []);
   const birchTexture = useMemo(() => createBirchLeavesTexture(), []);
   const pineTexture = useMemo(() => createPineNeedlesTexture(), []);
 
-  // 1. Volumetric Grass Geometry
-  const grassGeo = useMemo(() => {
-    const geo = new THREE.BufferGeometry();
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const indices: number[] = [];
-    const angles = [0, Math.PI / 3, (Math.PI * 2) / 3];
-    let offset = 0;
-
-    angles.forEach((ang) => {
-      const cosA = Math.cos(ang);
-      const sinA = Math.sin(ang);
-      const w = 0.45;
-      const h = 0.95;
-
-      positions.push(-w * cosA, 0, -w * sinA);
-      uvs.push(0, 0);
-      positions.push(w * cosA, 0, w * sinA);
-      uvs.push(1, 0);
-      positions.push(w * cosA, h, w * sinA);
-      uvs.push(1, 1);
-      positions.push(-w * cosA, h, -w * sinA);
-      uvs.push(0, 1);
-
-      indices.push(offset, offset + 1, offset + 2);
-      indices.push(offset, offset + 2, offset + 3);
-      offset += 4;
-    });
-
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  // 2. Alpine Spruce Conifer Trees
+  // 1. Alpine Spruce Conifer Trees
   const { spruceFoliageGeo, spruceTrunkGeo } = useMemo(() => {
     const group = new THREE.BufferGeometry();
     const pos: number[] = [];
@@ -183,8 +144,8 @@ export const ForestGroves: React.FC = () => {
     return geo;
   }, []);
 
-  // 6. Ecological Distribution
-  const grassCount = 28000;
+  // 5. Ecological Distribution
+  const flowerCount = 1800;
   const spruceCount = 420;
   const birchCount = 220;
   const fernCount = 380;
@@ -192,7 +153,6 @@ export const ForestGroves: React.FC = () => {
   const rockCount = 400;
 
   const {
-    grassMats,
     flowerData,
     spruceMats,
     birchMats,
@@ -201,7 +161,6 @@ export const ForestGroves: React.FC = () => {
     rockMats,
   } = useMemo(() => {
     const dummy = new THREE.Object3D();
-    const gList: THREE.Matrix4[] = [];
     const fData: { matrix: THREE.Matrix4; color: THREE.Color }[] = [];
     const sList: THREE.Matrix4[] = [];
     const bList: THREE.Matrix4[] = [];
@@ -222,31 +181,24 @@ export const ForestGroves: React.FC = () => {
       return seed / 233280;
     };
 
-    // Grass & Wildflowers
-    for (let i = 0; i < grassCount; i++) {
-      const radius = 5 + rnd() * 140;
+    // Alpine Wildflowers
+    for (let i = 0; i < flowerCount; i++) {
+      const radius = 6 + rnd() * 135;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.28 && y < 30) {
-        dummy.position.set(x, y - 0.02, z);
+      if (y > WATER_LEVEL + 0.35 && y < 28) {
+        dummy.position.set(x, y + 0.28, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        const s = 0.8 + rnd() * 0.7;
-        dummy.scale.set(s, s * (0.85 + rnd() * 0.4), s);
+        const scale = 0.11 + rnd() * 0.05;
+        dummy.scale.set(scale, scale, scale);
         dummy.updateMatrix();
-        gList.push(dummy.matrix.clone());
-
-        if (rnd() < 0.065) {
-          dummy.position.set(x + (rnd() - 0.5) * 0.3, y + 0.32, z + (rnd() - 0.5) * 0.3);
-          dummy.scale.set(0.12, 0.12, 0.12);
-          dummy.updateMatrix();
-          fData.push({
-            matrix: dummy.matrix.clone(),
-            color: flowerPalette[Math.floor(rnd() * flowerPalette.length)],
-          });
-        }
+        fData.push({
+          matrix: dummy.matrix.clone(),
+          color: flowerPalette[Math.floor(rnd() * flowerPalette.length)],
+        });
       }
     }
 
@@ -343,7 +295,6 @@ export const ForestGroves: React.FC = () => {
     }
 
     return {
-      grassMats: gList,
       flowerData: fData,
       spruceMats: sList,
       birchMats: bList,
@@ -351,13 +302,9 @@ export const ForestGroves: React.FC = () => {
       logMats: lList,
       rockMats: rList,
     };
-  }, [grassCount, spruceCount, birchCount, fernCount, logCount, rockCount]);
+  }, [flowerCount, spruceCount, birchCount, fernCount, logCount, rockCount]);
 
   React.useEffect(() => {
-    if (grassRef.current) {
-      grassMats.forEach((m, idx) => grassRef.current!.setMatrixAt(idx, m));
-      grassRef.current.instanceMatrix.needsUpdate = true;
-    }
     if (flowersRef.current) {
       flowerData.forEach((f, idx) => {
         flowersRef.current!.setMatrixAt(idx, f.matrix);
@@ -394,26 +341,11 @@ export const ForestGroves: React.FC = () => {
       rockMats.forEach((m, idx) => rocksRef.current!.setMatrixAt(idx, m));
       rocksRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [grassMats, flowerData, spruceMats, birchMats, fernMats, logMats, rockMats]);
+  }, [flowerData, spruceMats, birchMats, fernMats, logMats, rockMats]);
 
   return (
     <group>
-      {/* 1. Volumetric Textured Grass Carpet with Alpha Cutout */}
-      <instancedMesh
-        ref={grassRef}
-        args={[grassGeo, undefined, grassMats.length]}
-        receiveShadow
-      >
-        <meshStandardMaterial
-          map={grassTexture}
-          alphaTest={0.4}
-          roughness={0.8}
-          metalness={0.02}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
-
-      {/* 2. Alpine Wildflowers */}
+      {/* Alpine Wildflowers */}
       {flowerData.length > 0 && (
         <instancedMesh
           ref={flowersRef}
