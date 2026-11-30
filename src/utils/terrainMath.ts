@@ -41,12 +41,12 @@ export function getTerrainHeight(x: number, z: number): number {
     riverCarve = Math.pow(channelProfile, 1.7) * 3.4;
   }
 
-  // 2. Waterfall Canyon Gorge (North):
-  // Elevation steps up abruptly into a dramatic rocky cliff gorge
+  // 2. Waterfall Canyon Gorge & Mountain Cliff (North):
+  // Steep rocky mountain cliff rising from y=2.2m at z=-67 up to y=18m at z=-74
   let gorgeLedge = 0;
-  if (z < -65) {
-    const gorgeT = Math.min(1.0, Math.max(0, (-z - 65) / 25.0));
-    gorgeLedge = Math.pow(gorgeT, 1.5) * 18.0;
+  if (z < -66.5) {
+    const gorgeT = Math.min(1.0, Math.max(0, (-z - 66.5) / 7.5));
+    gorgeLedge = Math.pow(gorgeT, 0.72) * 16.5;
   }
 
   // 3. Valley Floor Topography:
