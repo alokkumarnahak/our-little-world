@@ -71,7 +71,17 @@ export const NatureControls: React.FC = () => {
 
       if (controlsRef.current) {
         controlsRef.current.target.lerp(lookAtPos, clampedDelta * 3);
-        const camOffset = new THREE.Vector3(spotPos.x - 2.8, spotPos.y + 1.35, spotPos.z + 2.8);
+
+        // Dynamically position camera slightly behind the couple looking towards the vista
+        const forwardDir = new THREE.Vector3().subVectors(lookAtPos, spotPos);
+        forwardDir.y = 0;
+        forwardDir.normalize();
+
+        const camOffset = new THREE.Vector3()
+          .copy(spotPos)
+          .sub(forwardDir.clone().multiplyScalar(2.6))
+          .add(new THREE.Vector3(0, 1.25, 0));
+
         camera.position.lerp(camOffset, clampedDelta * 3);
         controlsRef.current.update();
       }
