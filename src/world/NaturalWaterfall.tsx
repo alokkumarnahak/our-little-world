@@ -98,8 +98,9 @@ export const NaturalWaterfall: React.FC = () => {
 
         vertices.push(vx, vy, vz);
         // fracZ = 0 is cliff edge (-69.2m), fracZ = 1 is peak source (-225m)
-        // Set uvs so that downstream flow goes from peaks to cliff
-        uvs.push(fracX, (1.0 - fracZ) * 12.0);
+        // Downstream progress: 0.0 at mountain peak source, 14.0 at cliff edge lip
+        const downstreamProgress = (1.0 - fracZ) * 14.0;
+        uvs.push(fracX, downstreamProgress);
       }
     }
 
@@ -135,9 +136,10 @@ export const NaturalWaterfall: React.FC = () => {
       const v = (pos.getY(i) + height / 2) / height;
       const arcZ = Math.pow(1.0 - v, 1.4) * 3.2;
       const widen = 1.0 + Math.pow(1.0 - v, 1.2) * 0.35;
+      const lipCurve = Math.pow(Math.max(0, (v - 0.82) / 0.18), 2.0) * -0.35;
 
       pos.setX(i, pos.getX(i) * widen);
-      pos.setZ(i, pos.getZ(i) + arcZ);
+      pos.setZ(i, pos.getZ(i) + arcZ + lipCurve);
     }
     geo.computeVertexNormals();
     return geo;
@@ -212,16 +214,17 @@ export const NaturalWaterfall: React.FC = () => {
               vec3 viewDir = normalize(cameraPosition - vWorldPos);
               vec3 norm = normalize(vNormal);
 
-              // Downhill mountain torrent flow (from peaks to cliff edge)
-              // Since vUv.y decreases towards the cliff, subtracting uTime moves the texture towards the cliff
-              float t = uTime * 3.4;
-              vec2 flowCoord = vec2(vUv.x * 2.5, vUv.y * 1.5 - t);
-              float n1 = noise(flowCoord * 4.0);
-              float n2 = noise(flowCoord * 8.0 + vec2(n1 * 1.5));
+              // Downhill mountain torrent flow:
+              // vUv.y ranges from 0.0 at mountain peak source to 14.0 at cliff edge.
+              // Subtracting uTime causes features to move towards higher vUv.y (downhill towards cliff edge)
+              float t = uTime * 3.6;
+              vec2 flowCoord = vec2(vUv.x * 2.8, vUv.y - t);
+              float n1 = noise(flowCoord * 4.2);
+              float n2 = noise(flowCoord * 8.4 + vec2(n1 * 1.3, 0.0));
               float rapids = n1 * 0.6 + n2 * 0.4;
 
-              // White-water foam
-              float foam = smoothstep(0.48, 0.78, rapids);
+              // White-water foam in rocky chutes
+              float foam = smoothstep(0.46, 0.76, rapids);
 
               // Glacial turquoise gradient in high snow peaks
               float alpineHeight = smoothstep(20.0, 115.0, vWorldPos.y);
@@ -292,30 +295,40 @@ export const NaturalWaterfall: React.FC = () => {
               vec3 viewDir = normalize(cameraPosition - vWorldPos);
               vec3 norm = normalize(vNormal);
 
-              // Downward gravity-accelerated flow:
-              // Since vUv.y=0 is bottom and vUv.y=1 is top, water must flow from high vUv.y to low vUv.y (- uTime)
-              float speed = 5.2;
-              float flowY = vUv.y * 4.0 - uTime * speed;
-              vec2 uvF = vec2(vUv.x * 3.5, flowY);
+              // Downward gravity-accelerated waterfall plunge:
+              // In PlaneGeometry, vUv.y = 1.0 is the top cliff lip and vUv.y = 0.0 is the plunge pool.
+              // Flow progress along the fall from top (0.0) to bottom (1.0):
+              float flowProgress = 1.0 - vUv.y;
 
-              float n1 = noise(uvF * 3.0);
-              float n2 = noise(uvF * 6.0 + vec2(n1 * 1.2));
-              float rapids = n1 * 0.65 + n2 * 0.35;
+              // Water plunges downward with gravity acceleration:
+              // As uTime increases, evaluating at (flowProgress - speed * uTime) moves the pattern
+              // down the cascade (from high vUv.y to low vUv.y) in the physical direction of gravity!
+              float speed = 6.2;
+              float flowY = flowProgress * 4.2 + pow(flowProgress, 1.35) * 1.8 - uTime * speed;
 
-              float foam = smoothstep(0.35, 0.72, rapids);
+              // Vertical fluid strands stretched in the direction of gravity
+              vec2 uvF = vec2(vUv.x * 4.0, flowY);
+              vec2 uvFast = vec2(vUv.x * 8.5, flowY * 1.35);
+
+              float n1 = noise(uvF * 2.6);
+              float n2 = noise(uvF * 6.2 + vec2(n1 * 1.1, 0.0));
+              float n3 = noise(uvFast * 3.2);
+              float rapids = n1 * 0.52 + n2 * 0.32 + n3 * 0.16;
+
+              float foam = smoothstep(0.36, 0.74, rapids);
               // Bottom plunge accumulates dense white aerated foam
-              float impactFoam = smoothstep(0.35, 0.0, vUv.y);
-              foam = clamp(foam + impactFoam * 0.8, 0.0, 1.0);
+              float impactFoam = smoothstep(0.32, 0.0, vUv.y);
+              foam = clamp(foam + impactFoam * 0.85, 0.0, 1.0);
 
               vec3 water = mix(uWaterColor, uFoamColor, foam * 0.92);
               water = mix(uDeepColor, water, vUv.y * 0.35 + 0.65);
 
-              // Shimmering water highlights
+              // Shimmering vertical water highlights & sunlight glints
               vec3 halfVec = normalize(uSunDirection + viewDir);
-              float spec = pow(max(dot(norm, halfVec), 0.0), 90.0) * 3.2;
-              water += uSunColor * spec * (1.0 - foam * 0.5);
+              float spec = pow(max(dot(norm, halfVec), 0.0), 90.0) * 3.4;
+              water += uSunColor * spec * (1.0 - foam * 0.45);
 
-              float alpha = 0.85 + foam * 0.15;
+              float alpha = 0.86 + foam * 0.14;
               gl_FragColor = vec4(water, alpha);
             }
           `}
