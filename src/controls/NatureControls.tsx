@@ -141,7 +141,8 @@ export const NatureControls: React.FC = () => {
       ref={controlsRef}
       enableDamping
       dampingFactor={0.06}
-      maxPolarAngle={Math.PI / 2 - 0.02}
+      minPolarAngle={0.05}
+      maxPolarAngle={Math.PI / 2 - 0.01}
       minDistance={1.0}
       maxDistance={35.0}
     />

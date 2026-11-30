@@ -9,28 +9,32 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'lakeside_dock',
     name: 'Lakeside Stargazing Dock',
-    position: [22, 1.48, 15],
-    lookAt: [-10, 6, -35],
+    // Shore is at z=-40 (y=1.44), dock extends north over water to z=-28, blanket is at z=-33
+    position: [18, 1.62, -33],
+    lookAt: [18, 12, 10], // Looking north across the lake toward the grand mountain peak and anime sky
     description: 'A quiet wooden pier extending over the calm lake with a warm blanket, cushions, and candle lantern for two.',
   },
   {
     id: 'shoreline_campfire',
     name: 'Lakeside Campfire for Two',
-    position: [10, 2.25, 14],
-    lookAt: [20, 1.8, -10],
+    // Solid dry grassy meadow at x=10, z=-42 (ground y=1.59, water is y=1.15)
+    position: [10, 1.68, -42],
+    lookAt: [18, 1.8, -25], // Looking out over the tranquil lake
     description: 'A crackling stone fire pit on the grassy lake shore with twin split-log seats facing the water reflections.',
   },
   {
     id: 'lavender_nook',
     name: 'Secluded Lavender River Nook',
-    position: [-16, 2.55, -52],
+    // Overlook bluff at x=-22, z=-50 (ground y=2.80) overlooking the waterfall canyon
+    position: [-22, 2.88, -50],
     lookAt: [-28, 11, -72],
     description: 'An intimate cedar bench sheltered by wild mountain lavender overlooking the waterfall gorge.',
   },
   {
     id: 'panorama_knoll',
     name: 'Valley Panorama Knoll',
-    position: [-18, 5.75, 28],
+    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17)
+    position: [-18, 4.25, 28],
     lookAt: [6, 2.5, 0],
     description: 'A scenic knoll bench with a panoramic vista across the green valley, river, lake, and mountain horizon.',
   },
@@ -44,15 +48,15 @@ export const RestingSpots: React.FC = () => {
 
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
-  // Campfire embers & smoke particles
+  // Campfire embers & smoke particles at campfire position (x:10, y:1.60, z:-42)
   const smokeCount = 28;
   const { smokePositions, smokePhases } = useMemo(() => {
     const pos = new Float32Array(smokeCount * 3);
     const phases = new Float32Array(smokeCount);
     for (let i = 0; i < smokeCount; i++) {
       pos[i * 3] = 10 + (Math.random() - 0.5) * 0.35;
-      pos[i * 3 + 1] = 2.45 + Math.random() * 2.2;
-      pos[i * 3 + 2] = 14 + (Math.random() - 0.5) * 0.35;
+      pos[i * 3 + 1] = 1.85 + Math.random() * 2.2;
+      pos[i * 3 + 2] = -42 + (Math.random() - 0.5) * 0.35;
       phases[i] = Math.random() * Math.PI * 2;
     }
     return { smokePositions: pos, smokePhases: phases };
@@ -69,10 +73,10 @@ export const RestingSpots: React.FC = () => {
         pos[idx + 1] += 0.018;
         pos[idx] += Math.sin(t * 0.5 + smokePhases[i]) * 0.005 + 0.003;
 
-        if (pos[idx + 1] > 5.5) {
-          pos[idx + 1] = 2.45;
+        if (pos[idx + 1] > 4.8) {
+          pos[idx + 1] = 1.85;
           pos[idx] = 10 + (Math.random() - 0.5) * 0.3;
-          pos[idx + 2] = 14 + (Math.random() - 0.5) * 0.3;
+          pos[idx + 2] = -42 + (Math.random() - 0.5) * 0.3;
         }
       }
       smokeRef.current.geometry.attributes.position.needsUpdate = true;
@@ -96,9 +100,10 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 1. LAKESIDE STARGAZING DOCK & PICNIC BLANKET FOR TWO    */}
       {/* ======================================================== */}
-      {/* Anchored on shore at z:20, extending north into water to z:13 */}
+      {/* Shore at (18, -40, y=1.44), extends north into lake to z=-27 */}
+      {/* Center of dock deck is at (18, 1.52, -33.5), length is 13m   */}
       <group
-        position={[22, 1.40, 16.5]}
+        position={[18, 1.52, -33.5]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[0]);
@@ -106,16 +111,16 @@ export const RestingSpots: React.FC = () => {
       >
         {/* Main Dock Wooden Deck Planks */}
         <mesh position={[0, 0, 0]} receiveShadow castShadow>
-          <boxGeometry args={[3.4, 0.16, 7.8]} />
+          <boxGeometry args={[3.4, 0.16, 13.0]} />
           <meshStandardMaterial color="#4a392b" roughness={0.88} />
         </mesh>
 
         {/* Pilings extending into the water & lakebed */}
         {[-1.5, 1.5].map((xOff, idx) => (
           <group key={idx}>
-            {[-3.0, 0, 3.0].map((zOff, pIdx) => (
-              <mesh key={pIdx} position={[xOff, -1.0, zOff]} castShadow receiveShadow>
-                <cylinderGeometry args={[0.13, 0.15, 2.2, 7]} />
+            {[-5.0, -2.5, 0, 2.5, 5.0].map((zOff, pIdx) => (
+              <mesh key={pIdx} position={[xOff, -1.2, zOff]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.13, 0.15, 2.6, 7]} />
                 <meshStandardMaterial color="#2d2218" roughness={0.96} />
               </mesh>
             ))}
@@ -123,23 +128,23 @@ export const RestingSpots: React.FC = () => {
         ))}
 
         {/* Cozy Woven Couple's Blanket (at the lake-facing end of the dock) */}
-        <mesh position={[0, 0.10, -1.5]} castShadow receiveShadow>
+        <mesh position={[0, 0.10, 0.5]} castShadow receiveShadow>
           <boxGeometry args={[2.2, 0.04, 2.6]} />
           <meshStandardMaterial color="#d8c5b2" roughness={0.94} />
         </mesh>
 
         {/* Two Soft Pillows Side-by-Side */}
-        <mesh position={[-0.5, 0.18, -0.6]} rotation={[-0.15, 0, 0]} castShadow>
+        <mesh position={[-0.5, 0.18, 1.4]} rotation={[-0.15, 0, 0]} castShadow>
           <boxGeometry args={[0.7, 0.14, 0.55]} />
           <meshStandardMaterial color="#a86b58" roughness={0.9} /> {/* Terracotta rose */}
         </mesh>
-        <mesh position={[0.5, 0.18, -0.6]} rotation={[-0.15, 0, 0]} castShadow>
+        <mesh position={[0.5, 0.18, 1.4]} rotation={[-0.15, 0, 0]} castShadow>
           <boxGeometry args={[0.7, 0.14, 0.55]} />
           <meshStandardMaterial color="#687e74" roughness={0.9} /> {/* Sage green */}
         </mesh>
 
         {/* Antique Brass Candle Lantern */}
-        <group position={[1.2, 0.12, -2.8]}>
+        <group position={[1.2, 0.12, -0.6]}>
           <mesh position={[0, 0.22, 0]} castShadow>
             <cylinderGeometry args={[0.11, 0.13, 0.44, 6]} />
             <meshStandardMaterial color="#54442b" metalness={0.7} roughness={0.35} />
@@ -158,9 +163,9 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 2. RIVERSIDE CAMPFIRE & SPLIT-LOG BENCHES FOR TWO        */}
       {/* ======================================================== */}
-      {/* Positioned on solid grassy meadow shelf at (10, 2.15, 14) */}
+      {/* Solid dry meadow at x=10, ground y=1.59, z=-42 (above water y=1.15) */}
       <group
-        position={[10, 2.15, 14]}
+        position={[10, 1.59, -42]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[1]);
@@ -221,16 +226,16 @@ export const RestingSpots: React.FC = () => {
         </points>
 
         {/* Twin Split-Log Seats Facing the Lake Water Reflections */}
-        <group position={[-1.7, 0.24, 0.3]} rotation={[0, 0.35, 0]}>
+        <group position={[-1.7, 0.22, 0.3]} rotation={[0, 0.35, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.26, 0.26, 2.3, 8]} />
+            <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
             <meshStandardMaterial color="#4a3728" roughness={0.88} />
           </mesh>
         </group>
 
-        <group position={[0.3, 0.24, 1.7]} rotation={[0, -1.15, 0]}>
+        <group position={[0.3, 0.22, 1.7]} rotation={[0, -1.15, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.26, 0.26, 2.3, 8]} />
+            <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
             <meshStandardMaterial color="#4a3728" roughness={0.88} />
           </mesh>
         </group>
@@ -239,9 +244,9 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 3. SECLUDED LAVENDER & WILD WILLOW RIVER NOOK           */}
       {/* ======================================================== */}
-      {/* Positioned on the picturesque bluff at (-16, 2.5, -52) */}
+      {/* Grounded flush on overlook bluff at x=-22, ground y=2.80, z=-50 */}
       <group
-        position={[-16, 2.5, -52]}
+        position={[-22, 2.80, -50]}
         rotation={[0, 0.55, 0]}
         onClick={(e) => {
           e.stopPropagation();
@@ -249,22 +254,22 @@ export const RestingSpots: React.FC = () => {
         }}
       >
         {/* Handcrafted Cedar Couple's Bench */}
-        <mesh position={[0, 0.46, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.9, 0.08, 0.55]} />
           <meshStandardMaterial color="#5e412f" roughness={0.85} />
         </mesh>
-        <mesh position={[0, 0.86, -0.24]} rotation={[0.14, 0, 0]} castShadow>
+        <mesh position={[0, 0.84, -0.24]} rotation={[0.14, 0, 0]} castShadow>
           <boxGeometry args={[1.9, 0.45, 0.06]} />
           <meshStandardMaterial color="#5e412f" roughness={0.85} />
         </mesh>
         {[-0.8, 0.8].map((xOff, idx) => (
           <group key={idx}>
-            <mesh position={[xOff, 0.23, 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.46, 0.08]} />
+            <mesh position={[xOff, 0.22, 0.2]} castShadow>
+              <boxGeometry args={[0.08, 0.44, 0.08]} />
               <meshStandardMaterial color="#3e2b20" roughness={0.92} />
             </mesh>
-            <mesh position={[xOff, 0.43, -0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.86, 0.08]} />
+            <mesh position={[xOff, 0.42, -0.2]} castShadow>
+              <boxGeometry args={[0.08, 0.84, 0.08]} />
               <meshStandardMaterial color="#3e2b20" roughness={0.92} />
             </mesh>
           </group>
@@ -272,19 +277,21 @@ export const RestingSpots: React.FC = () => {
 
         {/* Surrounding Mountain Lavender Tufts */}
         {[-1.6, -1.2, 1.3, 1.7].map((xOff, idx) => (
-          <mesh key={idx} position={[xOff, 0.35, (idx % 2) * 0.4 - 0.2]}>
-            <cylinderGeometry args={[0.28, 0.08, 0.7, 5]} />
+          <mesh key={idx} position={[xOff, 0.32, (idx % 2) * 0.4 - 0.2]}>
+            <cylinderGeometry args={[0.28, 0.08, 0.65, 5]} />
             <meshStandardMaterial color="#7a628c" roughness={0.8} />
           </mesh>
         ))}
       </group>
 
       {/* ======================================================== */}
-      {/* 4. RUSTIC TIMBER FOOTBRIDGE SPANNING THE RIVER (z:0)    */}
+      {/* 4. RUSTIC TIMBER FOOTBRIDGE SPANNING THE RIVER (z:32)   */}
       {/* ======================================================== */}
-      {/* Accurately positioned over river centerline at x:8.0, z:0 */}
-      <group position={[8.0, 2.15, 0]} rotation={[0, 0, 0]}>
-        {/* Bridge Main Deck spanning 14m from x:1 to x:15 across the river */}
+      {/* River is between x:17 and x:26 (water y=0.55 to 1.15).    */}
+      {/* Banks are at x:15 (y=1.62) and x:28 (y=1.61).             */}
+      {/* Bridge spans 14m centered at x:21.5, y:1.75, z:32.        */}
+      <group position={[21.5, 1.75, 32]} rotation={[0, 0, 0]}>
+        {/* Bridge Main Deck spanning from west bank to east bank */}
         <mesh rotation={[0, 0, 0]} receiveShadow castShadow>
           <boxGeometry args={[14.2, 0.22, 3.2]} />
           <meshStandardMaterial color="#4a3728" roughness={0.92} metalness={0.02} />
@@ -294,8 +301,8 @@ export const RestingSpots: React.FC = () => {
         {[-4.5, 0, 4.5].map((xOff, idx) => (
           <group key={idx}>
             {[-1.3, 1.3].map((zOff, pIdx) => (
-              <mesh key={pIdx} position={[xOff, -1.3, zOff]} castShadow receiveShadow>
-                <cylinderGeometry args={[0.18, 0.22, 2.6, 6]} />
+              <mesh key={pIdx} position={[xOff, -0.9, zOff]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.18, 0.22, 1.9, 6]} />
                 <meshStandardMaterial color="#32241a" roughness={0.96} />
               </mesh>
             ))}
@@ -324,32 +331,32 @@ export const RestingSpots: React.FC = () => {
       </group>
 
       {/* ======================================================== */}
-      {/* 5. SCENIC PANORAMA KNOLL BENCH (x:-18, z:28)            */}
+      {/* 5. SCENIC PANORAMA KNOLL BENCH (x:-18, ground y=4.17, z:28) */}
       {/* ======================================================== */}
       <group
-        position={[-18, 5.65, 28]}
+        position={[-18, 4.17, 28]}
         rotation={[0, -0.65, 0]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[3]);
         }}
       >
-        <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
+        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.8, 0.08, 0.55]} />
           <meshStandardMaterial color="#553e2d" roughness={0.86} />
         </mesh>
-        <mesh position={[0, 0.88, -0.24]} rotation={[0.15, 0, 0]} castShadow>
+        <mesh position={[0, 0.84, -0.24]} rotation={[0.15, 0, 0]} castShadow>
           <boxGeometry args={[1.8, 0.45, 0.06]} />
           <meshStandardMaterial color="#553e2d" roughness={0.86} />
         </mesh>
         {[-0.75, 0.75].map((xOff, idx) => (
           <group key={idx}>
-            <mesh position={[xOff, 0.24, 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.48, 0.08]} />
+            <mesh position={[xOff, 0.22, 0.2]} castShadow>
+              <boxGeometry args={[0.08, 0.44, 0.08]} />
               <meshStandardMaterial color="#3a291d" roughness={0.94} />
             </mesh>
-            <mesh position={[xOff, 0.44, -0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.88, 0.08]} />
+            <mesh position={[xOff, 0.42, -0.2]} castShadow>
+              <boxGeometry args={[0.08, 0.84, 0.08]} />
               <meshStandardMaterial color="#3a291d" roughness={0.94} />
             </mesh>
           </group>
