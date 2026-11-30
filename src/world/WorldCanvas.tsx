@@ -2,6 +2,7 @@ import React, { Suspense, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SkyAtmosphere } from './SkyAtmosphere';
+import { VolumetricGodRays } from './VolumetricGodRays';
 import { Lighting } from './Lighting';
 import { EarthLandscape } from './EarthLandscape';
 import { TransparentRiver } from './TransparentRiver';
@@ -40,6 +41,9 @@ export const WorldCanvas: React.FC = () => {
         <Suspense fallback={null}>
           {/* Atmospheric Sky, Stars & Distance Fog */}
           <SkyAtmosphere />
+
+          {/* Volumetric Crepuscular Sun Rays & Low-Lying Valley Mist */}
+          <VolumetricGodRays />
 
           {/* Photometric Cinematic Lighting & Ambient Bounce */}
           <Lighting />
