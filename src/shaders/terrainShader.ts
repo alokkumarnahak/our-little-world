@@ -17,12 +17,12 @@ export const TerrainShader = {
     uRiverPebbleColor: { value: new THREE.Color('#6b6354') },
     uRiverSiltColor: { value: new THREE.Color('#423a2e') },
     uForestHumusColor: { value: new THREE.Color('#33281d') },
-    uGrassMeadowColor: { value: new THREE.Color('#3b4f2c') },
-    uGrassDryColor: { value: new THREE.Color('#636544') },
-    uGrassMossColor: { value: new THREE.Color('#2b3d22') },
+    uGrassMeadowColor: { value: new THREE.Color('#49662f') },
+    uGrassDryColor: { value: new THREE.Color('#788046') },
+    uGrassMossColor: { value: new THREE.Color('#364e26') },
     uRockGraniteColor: { value: new THREE.Color('#464845') },
     uRockDarkColor: { value: new THREE.Color('#292b28') },
-    uSnowColor: { value: new THREE.Color('#dbe7f0') },
+    uSnowColor: { value: new THREE.Color('#eaf4fc') },
   },
 
   vertexShader: `

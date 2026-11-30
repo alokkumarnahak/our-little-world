@@ -9,7 +9,9 @@ import { TransparentRiver } from './TransparentRiver';
 import { NaturalWaterfall } from './NaturalWaterfall';
 import { PhotorealisticGrass } from './PhotorealisticGrass';
 import { ForestGroves } from './ForestGroves';
-import { AtmosphericClouds } from './AtmosphericClouds';
+import { AnimeCloudscape } from './AnimeCloudscape';
+import { AnimeAlpineHorizon } from './AnimeAlpineHorizon';
+import { HillsideTrailAndMonolith } from './HillsideTrailAndMonolith';
 import { LivingFauna } from './LivingFauna';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
@@ -50,6 +52,12 @@ export const WorldCanvas: React.FC = () => {
           {/* Continuous Alpine Valley & Mountain Panorama (360x360 High-Res Mesh) */}
           <EarthLandscape />
 
+          {/* Majestic Alpine Monolith Peak & Horizon Panorama (from anime nature reference) */}
+          <AnimeAlpineHorizon />
+
+          {/* Hillside Trail & Ancient Stone Waymarker Obelisk */}
+          <HillsideTrailAndMonolith />
+
           {/* Crystal-Clear Flowing River & Lake Water */}
           <TransparentRiver />
 
@@ -62,8 +70,8 @@ export const WorldCanvas: React.FC = () => {
           {/* Dense Botanical Multi-Species Forest, Ferns, Logs & Wildflowers */}
           <ForestGroves />
 
-          {/* Drifting Volumetric Cloud Formations */}
-          <AtmosphericClouds />
+          {/* Ghibli-Style Layered Cumulus & Horizon Cloudscape */}
+          <AnimeCloudscape />
 
           {/* Wildlife: Butterflies, Soaring Birds & Fireflies */}
           <LivingFauna />
