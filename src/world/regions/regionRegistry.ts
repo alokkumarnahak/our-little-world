@@ -41,6 +41,21 @@ export const WORLD_REGIONS: WorldRegion[] = [
     floraTheme: 'alpine_lakeside',
     grassProfile: 'manicured',
   },
+  {
+    id: 'sakura_hill',
+    name: 'Sakura Blossom Hill',
+    center: [-125, 38],
+    floorRadius: 56,
+    blendRadius: 44,
+    floraTheme: 'sakura_hill',
+    grassProfile: 'manicured',
+    // Gentle sunlit orchard crest rising softly toward the Sakura Arbor overlook
+    elevationOffset: (x: number, z: number, weight: number) => {
+      const dist = Math.hypot(x - (-126), z - 38);
+      const crest = Math.max(0, 1.0 - dist / 52.0);
+      return (crest * crest * (3.0 - 2.0 * crest)) * 4.2 * weight;
+    },
+  },
 ];
 
 /**
@@ -165,6 +180,19 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
   const closestX = 4 + proj * dx;
   const closestZ = 12 + proj * dz;
   if (Math.hypot(x - closestX, z - closestZ) < 1.65) return true;
+
+  // West Blossom Trail from Panorama Knoll (-18, 28) to Sakura Arbor (-126, 38)
+  const wx = -126 - (-18);
+  const wz = 38 - 28;
+  const wLenSq = wx * wx + wz * wz;
+  const wProj = Math.max(0, Math.min(1, ((x - (-18)) * wx + (z - 28) * wz) / wLenSq));
+  const curveShiftZ = Math.sin(wProj * Math.PI) * 5.0;
+  const wClosestX = -18 + wProj * wx;
+  const wClosestZ = 28 + wProj * wz + curveShiftZ;
+  if (Math.hypot(x - wClosestX, z - wClosestZ) < 1.9) return true;
+
+  // Sakura Blossom Arbor clearing (-126, 38)
+  if (Math.hypot(x + 126, z - 38) < 4.5) return true;
 
   return false;
 }

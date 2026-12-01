@@ -14,6 +14,7 @@ import { AnimeAlpineHorizon } from './AnimeAlpineHorizon';
 import { HillsideTrailAndMonolith } from './HillsideTrailAndMonolith';
 import { LivingFauna } from './LivingFauna';
 import { RomanticScenery } from './RomanticScenery';
+import { SakuraHillRegion } from './regions/SakuraHillRegion';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -77,8 +78,11 @@ export const WorldCanvas: React.FC = () => {
           {/* Wildlife: Butterflies, Soaring Birds & Fireflies */}
           <LivingFauna />
 
-          {/* Romantic Scenery: Sakura Blossoms, Water Lilies, Petals & Sky Lanterns */}
+          {/* Waterfront Scenery: Weeping Willows, Water Lilies & Distant Sky Lanterns */}
           <RomanticScenery />
+
+          {/* Region 2 Expansion: West Sakura Blossom Hill & Garden Arbor */}
+          <SakuraHillRegion />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />

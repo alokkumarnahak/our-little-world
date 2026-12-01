@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
-import { isInSanctuaryClearing } from './regions/regionRegistry';
+import { getRegionAt, isInSanctuaryClearing } from './regions/regionRegistry';
 import {
   createBirchLeavesTexture,
   createPineNeedlesTexture,
@@ -221,7 +221,13 @@ export const ForestGroves: React.FC = () => {
       const z = Math.sin(clusterAngle) * clusterDist;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.8 && y < 40 && !isNearSpotOrCorridor(x, z)) {
+      const activeRegion = getRegionAt(x, z);
+      if (
+        y > WATER_LEVEL + 0.8 &&
+        y < 40 &&
+        activeRegion.floraTheme === 'alpine_lakeside' &&
+        !isNearSpotOrCorridor(x, z)
+      ) {
         dummy.position.set(x, y - 0.2, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         dummy.rotation.x = (rnd() - 0.5) * 0.08;
@@ -259,7 +265,7 @@ export const ForestGroves: React.FC = () => {
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.55 && y < 28) {
+      if (y > WATER_LEVEL + 0.55 && y < 28 && !isInSanctuaryClearing(x, z)) {
         dummy.position.set(x, y, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         const s = 0.7 + rnd() * 0.8;
@@ -295,7 +301,7 @@ export const ForestGroves: React.FC = () => {
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL - 0.45 && y < 34) {
+      if (y > WATER_LEVEL - 0.45 && y < 34 && !isInSanctuaryClearing(x, z)) {
         dummy.position.set(x, y + 0.08, z);
         dummy.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI);
         const rScale = 0.35 + rnd() * 1.25;

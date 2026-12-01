@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
 import { createSoftGlowParticleTexture } from '../utils/natureTextures';
+import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -37,8 +38,9 @@ export const RESTING_SPOTS: RestingSpot[] = [
     // High rolling meadow knoll at x=-18, z=28 (ground y=4.17) facing northeast across the green valley & sakura groves
     position: [-18, 4.25, 28],
     lookAt: [4, 4.8, 6], // Looking northeast across the meadow, footbridge, river, and lake
-    description: 'A scenic knoll bench with a panoramic vista across the green valley, sakura trees, river, and lake.',
+    description: 'A scenic knoll bench with a panoramic vista across the green valley, river, and lake.',
   },
+  SAKURA_HILL_SPOT,
 ];
 
 export const RestingSpots: React.FC = () => {

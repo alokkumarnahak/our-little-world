@@ -263,3 +263,105 @@ export function createSoftGlowParticleTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   return texture;
 }
+
+// 7. Botanical Cherry Blossom (Sakura) Spray Cutout Texture (twig + 5-petal flower clusters)
+export function createSakuraSprayTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  // Deterministic pseudo-random helper so texture stays crisp & consistent
+  let seed = 412;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+
+  // Delicate dark-cherry wooden twig skeleton radiating upward
+  ctx.strokeStyle = '#3b2420';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(256, 495);
+  ctx.quadraticCurveTo(244, 340, 260, 145);
+  ctx.stroke();
+
+  const twigs = [
+    [252, 390, 130, 265],
+    [255, 345, 385, 225],
+    [252, 270, 145, 145],
+    [258, 240, 368, 128],
+    [258, 175, 232, 72],
+  ];
+  ctx.lineWidth = 4.5;
+  for (const [x1, y1, x2, y2] of twigs) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.55, x2, y2);
+    ctx.stroke();
+  }
+
+  // Fresh young spring leaf buds tucked along twigs
+  for (let i = 0; i < 14; i++) {
+    const lx = 110 + rnd() * 290;
+    const ly = 85 + rnd() * 280;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rnd() * Math.PI * 2);
+    ctx.fillStyle = rnd() > 0.5 ? '#6e944b' : '#85ab5c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Clustered 5-petal sakura blossoms
+  const drawBlossom = (cx: number, cy: number, r: number, rot: number, tint: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    const outerCol = tint > 0.65 ? '#fef2f6' : tint > 0.3 ? '#fad2e0' : '#f4b4ca';
+    const innerCol = '#eb84a6';
+
+    for (let p = 0; p < 5; p++) {
+      ctx.save();
+      ctx.rotate((p / 5) * Math.PI * 2);
+      const grad = ctx.createRadialGradient(0, -r * 0.35, 1, 0, -r * 0.55, r * 0.72);
+      grad.addColorStop(0, innerCol);
+      grad.addColorStop(0.45, outerCol);
+      grad.addColorStop(1, outerCol);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-r * 0.42, -r * 0.45, -r * 0.35, -r * 1.05, 0, -r * 0.92);
+      ctx.bezierCurveTo(r * 0.35, -r * 1.05, r * 0.42, -r * 0.45, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Warm golden stamens in blossom heart
+    ctx.fillStyle = '#fce08b';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  for (let i = 0; i < 42; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const rad = Math.pow(rnd(), 0.65) * 190;
+    const bx = 256 + Math.cos(ang) * rad;
+    const by = 240 + Math.sin(ang) * rad * 0.88;
+    const size = 20 + rnd() * 17;
+    drawBlossom(bx, by, size, rnd() * Math.PI * 2, rnd());
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
