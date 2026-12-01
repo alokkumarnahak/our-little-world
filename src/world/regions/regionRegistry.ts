@@ -56,6 +56,25 @@ export const WORLD_REGIONS: WorldRegion[] = [
       return (crest * crest * (3.0 - 2.0 * crest)) * 4.2 * weight;
     },
   },
+  {
+    id: 'lavender_terrace',
+    name: 'Sunlit Lavender & Sunset Terraces',
+    center: [128, -16],
+    floorRadius: 56,
+    blendRadius: 44,
+    floraTheme: 'lavender_terrace',
+    grassProfile: 'manicured',
+    // Gentle sunlit eastern hillside rising with soft stepped agricultural terraces facing west sunset
+    elevationOffset: (x: number, z: number, weight: number) => {
+      const eastClimb = Math.max(0, Math.min(1, (x - 62) / 76));
+      const baseRise = (eastClimb * eastClimb * (3.0 - 2.0 * eastClimb)) * 6.8;
+      // Subtle sculpted terrace shelves facing the lake
+      const dist = Math.hypot(x - 132, z - (-16));
+      const terracePhase = Math.max(0, 1.0 - dist / 58.0);
+      const shelf = Math.sin(eastClimb * Math.PI * 3.0) * 0.35 * terracePhase;
+      return (baseRise + shelf) * weight;
+    },
+  },
 ];
 
 /**
@@ -117,13 +136,13 @@ export function getRegionElevationOffset(x: number, z: number): number {
  * covering all registered regions plus scenic perimeter mountain margins.
  */
 export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; cz: number }> {
-  let minX = -240;
-  let maxX = 240;
-  let minZ = -240;
-  let maxZ = 240;
+  let minX = -320;
+  let maxX = 320;
+  let minZ = -320;
+  let maxZ = 320;
 
   for (const region of WORLD_REGIONS) {
-    const extent = region.floorRadius + region.blendRadius + 120;
+    const extent = region.floorRadius + region.blendRadius + 180;
     minX = Math.min(minX, region.center[0] - extent);
     maxX = Math.max(maxX, region.center[0] + extent);
     minZ = Math.min(minZ, region.center[1] - extent);
@@ -138,15 +157,10 @@ export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; c
   const chunks: Array<{ cx: number; cz: number }> = [];
   for (let ix = startIx; ix <= endIx; ix++) {
     for (let iz = startIz; iz <= endIz; iz++) {
-      const cx = (ix + 0.5) * chunkSize;
-      const cz = (iz + 0.5) * chunkSize;
-      // Include chunks within coverage of any region or the core northern alpine backdrop
-      const nearAny = WORLD_REGIONS.some(
-        (r) => Math.hypot(cx - r.center[0], cz - r.center[1]) <= r.floorRadius + r.blendRadius + chunkSize * 1.15
-      );
-      if (nearAny) {
-        chunks.push({ cx, cz });
-      }
+      chunks.push({
+        cx: (ix + 0.5) * chunkSize,
+        cz: (iz + 0.5) * chunkSize,
+      });
     }
   }
 
@@ -193,6 +207,15 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
 
   // Sakura Blossom Arbor clearing (-126, 38)
   if (Math.hypot(x + 126, z - 38) < 4.5) return true;
+
+  // East Terrace Garden Trail from lakeside meadow (60, -16) to Sunset Pergola (132, -16)
+  const ex = 132 - 60;
+  const eProj = Math.max(0, Math.min(1, (x - 60) / ex));
+  const eCurveZ = -16 + Math.sin(eProj * Math.PI) * 4.5;
+  if (Math.hypot(x - (60 + eProj * ex), z - eCurveZ) < 1.9) return true;
+
+  // Lavender Terrace Sunset Pergola clearing (132, -16)
+  if (Math.hypot(x - 132, z + 16) < 4.8) return true;
 
   return false;
 }

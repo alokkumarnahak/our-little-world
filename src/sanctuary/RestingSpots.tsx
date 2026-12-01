@@ -5,6 +5,7 @@ import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
 import { createSoftGlowParticleTexture } from '../utils/natureTextures';
 import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
+import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -41,6 +42,7 @@ export const RESTING_SPOTS: RestingSpot[] = [
     description: 'A scenic knoll bench with a panoramic vista across the green valley, river, and lake.',
   },
   SAKURA_HILL_SPOT,
+  LAVENDER_TERRACE_SPOT,
 ];
 
 export const RestingSpots: React.FC = () => {

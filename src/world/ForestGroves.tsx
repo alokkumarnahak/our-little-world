@@ -247,7 +247,12 @@ export const ForestGroves: React.FC = () => {
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.7 && y < 24) {
+      if (
+        y > WATER_LEVEL + 0.7 &&
+        y < 24 &&
+        getRegionAt(x, z).floraTheme === 'alpine_lakeside' &&
+        !isNearSpotOrCorridor(x, z)
+      ) {
         dummy.position.set(x, y - 0.12, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         const s = 0.85 + rnd() * 0.75;

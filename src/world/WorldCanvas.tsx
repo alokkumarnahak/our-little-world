@@ -15,6 +15,7 @@ import { HillsideTrailAndMonolith } from './HillsideTrailAndMonolith';
 import { LivingFauna } from './LivingFauna';
 import { RomanticScenery } from './RomanticScenery';
 import { SakuraHillRegion } from './regions/SakuraHillRegion';
+import { LavenderTerraceRegion } from './regions/LavenderTerraceRegion';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -83,6 +84,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Region 2 Expansion: West Sakura Blossom Hill & Garden Arbor */}
           <SakuraHillRegion />
+
+          {/* Region 3 Expansion: East Sunlit Lavender & Sunset Terraces */}
+          <LavenderTerraceRegion />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />

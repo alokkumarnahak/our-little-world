@@ -365,3 +365,50 @@ export function createSakuraSprayTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
+
+// 8. Feathered Mediterranean Cypress Foliage Cutout Texture
+export function createCypressFoliageTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  let seed = 885;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+
+  ctx.strokeStyle = '#30241c';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(256, 495);
+  ctx.lineTo(256, 80);
+  ctx.stroke();
+
+  // Overlapping feathery cypress scale-leaf sprays pointing upward
+  for (let i = 0; i < 65; i++) {
+    const t = i / 65;
+    const baseY = 470 - t * 390;
+    const spread = (1.0 - t * 0.65) * 140;
+    const bx = 256 + (rnd() - 0.5) * spread * 1.4;
+    const by = baseY + (rnd() - 0.5) * 35;
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate((rnd() - 0.5) * 0.65);
+
+    ctx.fillStyle = rnd() > 0.55 ? '#3b5c31' : rnd() > 0.25 ? '#2c4724' : '#4b6e3c';
+    ctx.beginPath();
+    ctx.ellipse(0, -18, 12 + rnd() * 10, 34 + rnd() * 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
