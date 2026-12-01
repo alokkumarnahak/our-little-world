@@ -249,7 +249,7 @@ export const MinimalistSanctuaryUI: React.FC = () => {
 
       {/* Active Resting Spot Notification */}
       {activeRestingSpot && (
-        <div className="pointer-events-auto self-center mb-4 bg-[#07110b]/85 backdrop-blur-2xl border border-amber-400/30 rounded-2xl px-5 py-3 shadow-2xl flex items-center gap-4 text-xs text-[#e1ece3] animate-fade-in">
+        <div className="pointer-events-auto self-center mt-auto mb-3 bg-[#07110b]/85 backdrop-blur-2xl border border-amber-400/30 rounded-2xl px-5 py-3 shadow-2xl flex items-center gap-4 text-xs text-[#e1ece3] animate-fade-in">
           <div className="flex items-center gap-2">
             <Heart className="w-4 h-4 text-rose-400 fill-rose-400/40" />
             <span className="font-serif font-medium text-amber-200">{activeRestingSpot.name}</span>

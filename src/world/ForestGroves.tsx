@@ -186,9 +186,9 @@ export const ForestGroves: React.FC = () => {
     const isNearSpotOrCorridor = (x: number, z: number) => {
       if (Math.hypot(x - 10, z + 42) < 7.5) return true; // Campfire & camera clearing
       if (Math.hypot(x - 18, z + 33.5) < 5.5) return true; // Dock
-      if (Math.hypot(x + 22, z + 50) < 5.0) return true; // Lavender Nook bench
+      if (Math.hypot(x + 22, z + 50) < 6.8) return true; // Lavender Nook bench & camera clearing
       if (Math.hypot(x + 18, z - 28) < 4.5) return true; // Panorama Knoll bench
-      if (x > -34 && x < -17 && z > -68 && z < -48) return true; // Waterfall sightline
+      if (x > -34 && x < -17 && z > -68 && z < -46) return true; // Waterfall sightline
       return false;
     };
 
@@ -298,19 +298,30 @@ export const ForestGroves: React.FC = () => {
       }
     }
 
-    // Field Stones & River Boulders
+    // Field Stones & River Boulders (skip steep cliff walls so stones never hover)
     for (let i = 0; i < rockCount; i++) {
       const radius = 5 + rnd() * 130;
       const angle = rnd() * Math.PI * 2;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const y = getTerrainHeight(x, z);
+      const slope = Math.hypot(
+        getTerrainHeight(x + 1.5, z) - y,
+        getTerrainHeight(x, z + 1.5) - y
+      );
+      const inWaterfallWall = x > -39 && x < -17 && z > -80 && z < -62;
 
-      if (y > WATER_LEVEL - 0.45 && y < 34 && !isInSanctuaryClearing(x, z)) {
-        dummy.position.set(x, y + 0.08, z);
+      if (
+        y > WATER_LEVEL - 0.4 &&
+        y < 24 &&
+        slope < 0.72 &&
+        !inWaterfallWall &&
+        !isInSanctuaryClearing(x, z)
+      ) {
+        dummy.position.set(x, y - 0.05, z);
         dummy.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI);
-        const rScale = 0.35 + rnd() * 1.25;
-        dummy.scale.set(rScale * (0.8 + rnd() * 0.4), rScale * 0.65, rScale * (0.8 + rnd() * 0.4));
+        const rScale = 0.35 + rnd() * 1.15;
+        dummy.scale.set(rScale * (0.8 + rnd() * 0.4), rScale * 0.62, rScale * (0.8 + rnd() * 0.4));
         dummy.updateMatrix();
         rList.push(dummy.matrix.clone());
       }

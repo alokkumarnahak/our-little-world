@@ -1,12 +1,12 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
-import { createLavenderSprayTexture } from '../utils/natureTextures';
 import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
-import { LAVENDER_TERRACE_SPOT, createLavenderBushGeometry } from '../world/regions/LavenderTerraceRegion';
+import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
 import { LakesideCampfire } from './LakesideCampfire';
+import { LavenderRiverNook } from './LavenderRiverNook';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -29,10 +29,10 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'lavender_nook',
     name: 'Secluded Lavender River Nook',
-    // Overlook bluff at x=-22, z=-50 (ground y=2.72) framing the full waterfall cascade & plunge pool
-    position: [-22, 2.78, -50],
-    lookAt: [-28, 7.2, -67.5], // Centered between plunge pool and cliff crest
-    description: 'An intimate cedar bench sheltered by wild mountain lavender overlooking the waterfall gorge.',
+    // Elevated viewpoint over cedar love-bench on stone bluff terrace (x=-21.7, z=-49.2)
+    position: [-21.7, 3.34, -49.2],
+    lookAt: [-27.8, 3.65, -66.5], // Frames bench cushions, lavender tufts, warm lanterns & full waterfall cascade
+    description: 'An intimate cedar bench on a flagstone bluff sheltered by wild mountain lavender and warm lanterns overlooking the waterfall.',
   },
   {
     id: 'panorama_knoll',
@@ -48,8 +48,6 @@ export const RESTING_SPOTS: RestingSpot[] = [
 
 export const RestingSpots: React.FC = () => {
   const lanternLightRef = useRef<THREE.PointLight>(null);
-  const lavenderTex = useMemo(() => createLavenderSprayTexture(), []);
-  const benchLavenderGeo = useMemo(() => createLavenderBushGeometry(), []);
 
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
@@ -162,57 +160,11 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 3. SECLUDED LAVENDER & WILD WILLOW RIVER NOOK           */}
       {/* ======================================================== */}
-      {/* Grounded on overlook bluff at x=-22, ground y=2.72, z=-50 */}
-      {/* Bench faces north-northwest (-2.80 rad) looking directly at the waterfall & plunge pool (-28, -67.5) */}
-      <group
+      <LavenderRiverNook
         position={[-22, 2.72, -50]}
-        rotation={[0, -2.80, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          setActiveRestingSpot(RESTING_SPOTS[2]);
-        }}
-      >
-        {/* Handcrafted Cedar Couple's Bench: Seat at +Z / center, Backrest at -Z */}
-        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.9, 0.08, 0.55]} />
-          <meshStandardMaterial color="#5e412f" roughness={0.85} />
-        </mesh>
-        {/* Backrest positioned on -Z side with slight lean back */}
-        <mesh position={[0, 0.84, -0.24]} rotation={[0.14, 0, 0]} castShadow>
-          <boxGeometry args={[1.9, 0.45, 0.06]} />
-          <meshStandardMaterial color="#5e412f" roughness={0.85} />
-        </mesh>
-        {[-0.8, 0.8].map((xOff, idx) => (
-          <group key={idx}>
-            <mesh position={[xOff, 0.22, 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.44, 0.08]} />
-              <meshStandardMaterial color="#3e2b20" roughness={0.92} />
-            </mesh>
-            <mesh position={[xOff, 0.42, -0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.84, 0.08]} />
-              <meshStandardMaterial color="#3e2b20" roughness={0.92} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* Surrounding Mountain Lavender Bushes */}
-        {[-1.55, -1.15, 1.25, 1.65].map((xOff, idx) => (
-          <mesh
-            key={idx}
-            geometry={benchLavenderGeo}
-            position={[xOff, 0.0, (idx % 2) * 0.35 - 0.15]}
-            rotation={[0, idx * 1.1, 0]}
-            scale={[0.92, 0.92, 0.92]}
-          >
-            <meshStandardMaterial
-              map={lavenderTex}
-              alphaTest={0.35}
-              roughness={0.78}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        ))}
-      </group>
+        rotationY={-2.793}
+        onSelectSpot={() => setActiveRestingSpot(RESTING_SPOTS[2])}
+      />
 
       {/* ======================================================== */}
       {/* 4. RUSTIC TIMBER FOOTBRIDGE SPANNING THE RIVER (z:32)   */}

@@ -27,10 +27,10 @@ function createGraniteCragGeometry(
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const wetSlate = new THREE.Color('#3c4440');
-  const granite = new THREE.Color('#747a73');
-  const warmStone = new THREE.Color('#8a8275');
-  const mossGreen = new THREE.Color('#4f6b3a');
+  const wetSlate = new THREE.Color('#323936');
+  const granite = new THREE.Color('#656b64');
+  const warmStone = new THREE.Color('#7c766b');
+  const mossGreen = new THREE.Color('#3f5d30');
   const tmpColor = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -38,22 +38,25 @@ function createGraniteCragGeometry(
     const ny = pos.getY(i);
     const nz = pos.getZ(i);
 
-    // Smooth sedimentary strata + weathered granite relief
-    const strata = Math.sin(ny * 8.0 + seed) * 0.055;
-    const coarse = fbm(nx * 1.35 + seed * 3.1, nz * 1.35 - seed * 2.3, 4) * 0.28;
-    const crag = Math.abs(perlin2D(nx * 2.2 - seed, ny * 2.2 + nz * 1.9)) * 0.14;
-    const disp = 0.85 + coarse + crag + strata;
+    // Stepped alpine granite ledges + sharp ridge facets
+    const ridge1 = 1.0 - Math.abs(perlin2D(nx * 1.9 + seed * 2.1, nz * 1.9 - seed * 1.7));
+    const ridge2 = 1.0 - Math.abs(perlin2D(nx * 3.4 - seed, ny * 2.8 + nz * 2.7));
+    const coarse = fbm(nx * 1.45 + seed * 3.1, nz * 1.45 - seed * 2.3, 4) * 0.34;
+    const strata = Math.sin(ny * 10.5 + coarse * 4.5 + seed) * 0.065;
+    // Slight angular blockiness so boulders look fractured rather than rounded balloons
+    const disp = 0.76 + coarse * 0.75 + ridge1 * 0.24 + ridge2 * 0.14 + strata;
 
-    const flatY = ny < -0.35 ? ny * 0.72 : ny;
+    const flatY = ny < -0.25 ? ny * 0.65 : ny;
     pos.setXYZ(i, nx * disp * radiusX, flatY * disp * radiusY, nz * disp * radiusZ);
 
     const upward = Math.max(0, ny);
-    const wetBase = Math.max(0, Math.min(1, (ny + 0.85) / 1.45));
+    const wetBase = Math.max(0, Math.min(1, (ny + 0.75) / 1.35));
     tmpColor.copy(wetSlate).lerp(granite, wetBase);
-    tmpColor.lerp(warmStone, Math.max(0, coarse) * 0.75);
-    if (upward > 0.38) {
-      const mossMix = Math.min(1, (upward - 0.38) * 1.55) * (0.45 + Math.max(0, coarse) * 0.55);
-      tmpColor.lerp(mossGreen, Math.min(0.78, mossMix));
+    tmpColor.lerp(warmStone, Math.max(0, coarse) * 0.65);
+    if (upward > 0.28) {
+      const mossMix =
+        Math.min(1, (upward - 0.28) * 1.6) * (0.45 + Math.max(0, ridge1) * 0.55);
+      tmpColor.lerp(mossGreen, Math.min(0.84, mossMix));
     }
 
     colors[i * 3] = tmpColor.r;
@@ -283,41 +286,41 @@ export const NaturalWaterfall: React.FC = () => {
       });
     };
 
-    // Wet granite cliff headwall backing behind the translucent waterfall curtain
-    addCrag(-28.0, -70.6, 5.2, 4.8, 2.4, 0, [0.05, 0.15, 0.02], 0.5, 8.8);
-    addCrag(-29.8, -69.2, 3.8, 4.2, 2.2, 0, [0.08, -0.2, 0.05], 0.9, 5.0);
-    addCrag(-26.2, -69.2, 3.8, 4.2, 2.2, 0, [0.06, 0.25, -0.04], 1.4, 5.0);
+    // Wet granite cliff headwall backing positioned cleanly behind the parabolic waterfall curtain
+    addCrag(-28.0, -73.2, 5.2, 5.0, 2.0, 0, [0.05, 0.15, 0.02], 0.5, 5.2);
+    addCrag(-30.2, -72.0, 3.8, 4.4, 2.0, 0, [0.08, -0.2, 0.05], 0.9, 3.8);
+    addCrag(-25.8, -72.0, 3.8, 4.4, 2.0, 0, [0.06, 0.25, -0.04], 1.4, 3.8);
 
-    // Flanking steep granite cliff buttresses framing left & right of the waterfall
-    addCrag(-34.6, -72.8, 3.6, 5.2, 3.4, 1.4, [0.1, 0.4, -0.15], 1.1);
-    addCrag(-21.4, -72.6, 3.5, 5.0, 3.2, 1.2, [-0.1, -0.5, 0.12], 2.4);
-    addCrag(-35.2, -69.5, 3.8, 4.8, 3.2, 1.8, [0.15, 0.8, 0.05], 3.7);
-    addCrag(-20.8, -69.2, 3.7, 4.6, 3.1, 1.6, [-0.12, -0.7, -0.08], 4.9);
-    addCrag(-34.2, -66.4, 3.0, 2.8, 2.8, 1.1, [0.05, 1.2, 0.1], 5.6);
-    addCrag(-21.8, -66.0, 2.9, 2.6, 2.7, 1.0, [-0.05, -1.1, -0.1], 6.2);
+    // Flanking gorge granite buttresses deeply anchored into canyon walls with lower-profile mossy bank outcrops
+    addCrag(-34.6, -72.8, 3.6, 4.8, 3.4, 0, [0.08, 0.4, -0.12], 1.1, WATER_LEVEL + 2.8);
+    addCrag(-21.4, -72.6, 3.5, 4.6, 3.3, 0, [-0.08, -0.5, 0.1], 2.4, WATER_LEVEL + 2.7);
+    addCrag(-35.2, -69.6, 3.3, 3.6, 3.0, 0, [0.1, 0.8, 0.05], 3.7, WATER_LEVEL + 1.8);
+    addCrag(-20.8, -69.4, 3.2, 3.5, 2.9, 0, [-0.1, -0.7, -0.06], 4.9, WATER_LEVEL + 1.7);
+    addCrag(-34.6, -65.4, 2.2, 1.35, 2.1, 0, [0.05, 1.2, 0.08], 5.6, WATER_LEVEL + 0.55);
+    addCrag(-21.4, -65.2, 2.1, 1.3, 2.0, 0, [-0.05, -1.1, -0.08], 6.2, WATER_LEVEL + 0.5);
 
-    // Natural mossy mid-cascade granite shelves peeking along the inner flanks
-    addCrag(-31.2, -69.0, 1.9, 1.2, 1.5, 0, [0.12, 0.35, -0.18], 7.4, 9.6);
-    addCrag(-24.8, -68.8, 1.8, 1.1, 1.4, 0, [-0.1, -0.4, 0.15], 8.8, 8.8);
+    // Subtle mossy granite side ledges flanking the outer cascade rim without piercing water
+    addCrag(-32.5, -70.6, 1.9, 1.8, 1.8, 0, [0.1, 0.35, -0.14], 7.4, WATER_LEVEL + 3.4);
+    addCrag(-23.5, -70.4, 1.9, 1.7, 1.8, 0, [-0.1, -0.4, 0.12], 8.8, WATER_LEVEL + 3.2);
 
-    // Upper mountain canyon riverbank crags framing the stream up into the peaks
+    // Upper mountain canyon riverbank crags sunk cleanly into valley sides
     [-82, -96, -114, -135, -162, -192].forEach((zPos, idx) => {
       const cx = getUpperRiverCenterX(zPos);
-      addCrag(cx - 5.2, zPos, 2.2 + (idx % 2) * 0.6, 1.8, 2.1, 0.5, [0.1, idx * 0.9, 0.15], 11 + idx);
-      addCrag(cx + 5.2, zPos, 2.1 + ((idx + 1) % 2) * 0.6, 1.7, 2.0, 0.5, [-0.1, idx * 0.7, -0.1], 21 + idx);
+      addCrag(cx - 5.2, zPos, 2.2 + (idx % 2) * 0.5, 1.7, 2.1, -0.6, [0.1, idx * 0.9, 0.15], 11 + idx);
+      addCrag(cx + 5.2, zPos, 2.1 + ((idx + 1) % 2) * 0.5, 1.6, 2.0, -0.6, [-0.1, idx * 0.7, -0.1], 21 + idx);
     });
 
-    // Plunge pool shoreline stones & wet mossy boulders
-    const shoreAngles = [0.25, 0.72, 1.15, 2.05, 2.52, 2.95, 3.45, 3.92, 4.38, 4.88, 5.55];
+    // Natural low-profile plunge pool shoreline boulders & wet mossy river stones
+    const shoreAngles = [0.22, 0.65, 1.08, 1.55, 2.05, 2.48, 2.92, 3.38, 3.85, 4.35, 4.85, 5.45, 5.9];
     shoreAngles.forEach((angle, i) => {
-      const rx = 10.2 + (i % 3) * 1.1;
-      const rz = 7.4 + (i % 2) * 0.9;
+      const rx = 8.4 + (i % 3) * 1.1;
+      const rz = 6.2 + (i % 2) * 0.9;
       const bx = WATERFALL_POS.x + Math.cos(angle) * rx;
       const bz = -61.5 + Math.sin(angle) * rz;
       const by = getTerrainHeight(bx, bz);
-      if (by > WATER_LEVEL - 0.65) {
-        const s = 1.05 + (i % 3) * 0.42;
-        addCrag(bx, bz, s * 1.2, s * 0.78, s, s * 0.25, [Math.sin(i) * 0.2, i * 1.1, Math.cos(i) * 0.2], 35 + i);
+      if (by > WATER_LEVEL - 0.55 && by < WATER_LEVEL + 1.8) {
+        const s = 0.55 + (i % 3) * 0.24;
+        addCrag(bx, bz, s * 1.3, s * 0.62, s * 1.05, -s * 0.22, [Math.sin(i) * 0.15, i * 1.1, Math.cos(i) * 0.15], 35 + i);
       }
     });
 
