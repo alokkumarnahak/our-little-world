@@ -169,16 +169,27 @@ export const ForestGroves: React.FC = () => {
     const rList: THREE.Matrix4[] = [];
 
     const flowerPalette = [
-      new THREE.Color('#d97757'), // Mountain poppy
-      new THREE.Color('#7e8ca3'), // Alpine bluebell
-      new THREE.Color('#e6cc7a'), // Meadow buttercup
-      new THREE.Color('#f0ece1'), // Edelweiss white
+      new THREE.Color('#a17ce0'), // Mountain lavender
+      new THREE.Color('#f29bb8'), // Wild rose pink
+      new THREE.Color('#f7d463'), // Meadow buttercup gold
+      new THREE.Color('#eb805e'), // Alpine poppy coral
+      new THREE.Color('#f8f4ea'), // Edelweiss white
     ];
 
     let seed = 246;
     const rnd = () => {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
+    };
+
+    // Sightline exclusion helper around benches, dock, campfire & waterfall viewing corridor
+    const isNearSpotOrCorridor = (x: number, z: number) => {
+      if (Math.hypot(x - 10, z + 42) < 4.5) return true; // Campfire
+      if (Math.hypot(x - 18, z + 33.5) < 5.5) return true; // Dock
+      if (Math.hypot(x + 22, z + 50) < 5.0) return true; // Lavender Nook bench
+      if (Math.hypot(x + 18, z - 28) < 4.5) return true; // Panorama Knoll bench
+      if (x > -34 && x < -17 && z > -68 && z < -48) return true; // Waterfall sightline
+      return false;
     };
 
     // Alpine Wildflowers
@@ -190,10 +201,10 @@ export const ForestGroves: React.FC = () => {
       const y = getTerrainHeight(x, z);
 
       if (y > WATER_LEVEL + 0.35 && y < 28) {
-        dummy.position.set(x, y + 0.28, z);
+        dummy.position.set(x, y + 0.34, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        const scale = 0.11 + rnd() * 0.05;
-        dummy.scale.set(scale, scale, scale);
+        const scale = 0.85 + rnd() * 0.7;
+        dummy.scale.set(scale, scale * 0.65, scale);
         dummy.updateMatrix();
         fData.push({
           matrix: dummy.matrix.clone(),
@@ -210,7 +221,7 @@ export const ForestGroves: React.FC = () => {
       const z = Math.sin(clusterAngle) * clusterDist;
       const y = getTerrainHeight(x, z);
 
-      if (y > WATER_LEVEL + 0.8 && y < 40) {
+      if (y > WATER_LEVEL + 0.8 && y < 40 && !isNearSpotOrCorridor(x, z)) {
         dummy.position.set(x, y - 0.2, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
         dummy.rotation.x = (rnd() - 0.5) * 0.08;
@@ -351,8 +362,8 @@ export const ForestGroves: React.FC = () => {
           ref={flowersRef}
           args={[undefined, undefined, flowerData.length]}
         >
-          <sphereGeometry args={[0.08, 5, 5]} />
-          <meshStandardMaterial roughness={0.65} />
+          <dodecahedronGeometry args={[0.14, 0]} />
+          <meshStandardMaterial roughness={0.62} />
         </instancedMesh>
       )}
 

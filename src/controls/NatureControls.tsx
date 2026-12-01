@@ -17,10 +17,21 @@ export const NatureControls: React.FC = () => {
   const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
-  // Player position in the valley
-  const playerPos = useRef(new THREE.Vector3(0, 4.2, 15));
+  // Player position in the valley (clear riverside meadow facing across lake & sakura groves toward peak)
+  const playerPos = useRef(new THREE.Vector3(0, 4.2, 18));
   const velocity = useRef(new THREE.Vector3());
   const cameraAngle = useRef(0);
+  const initializedView = useRef(false);
+
+  // Set opening view once on mount so the user sees the river, blossom trees, lake & mountain peak
+  useEffect(() => {
+    if (!initializedView.current && controlsRef.current) {
+      camera.position.set(-2, 6.4, 27);
+      controlsRef.current.target.set(6, 5.2, -16);
+      controlsRef.current.update();
+      initializedView.current = true;
+    }
+  }, [camera]);
 
   // Toggle camera mode with 'C'
   useEffect(() => {
@@ -70,6 +81,7 @@ export const NatureControls: React.FC = () => {
       playerPos.current.lerp(spotPos, clampedDelta * 4);
 
       if (controlsRef.current) {
+        controlsRef.current.maxDistance = 65.0;
         controlsRef.current.target.lerp(lookAtPos, clampedDelta * 3);
 
         // Dynamically position camera slightly behind the couple looking towards the vista

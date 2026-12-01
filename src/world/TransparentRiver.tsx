@@ -48,10 +48,10 @@ export const TransparentRiver: React.FC = () => {
       mat.uniforms.uDeepColor.value.set('#0a2420');
     } else if (timeOfDay === 'golden_hour') {
       mat.uniforms.uSunDirection.value.set(-0.75, 0.35, -0.45).normalize();
-      mat.uniforms.uSunColor.value.set('#ffa640');
-      mat.uniforms.uSkyColor.value.set('#b37a85');
-      mat.uniforms.uShallowColor.value.set('#459e8b');
-      mat.uniforms.uDeepColor.value.set('#0e352b');
+      mat.uniforms.uSunColor.value.set('#ffbd6b');
+      mat.uniforms.uSkyColor.value.set('#e8b8c5');
+      mat.uniforms.uShallowColor.value.set('#3f9c92');
+      mat.uniforms.uDeepColor.value.set('#0e3a34');
     } else if (timeOfDay === 'sunset') {
       mat.uniforms.uSunDirection.value.set(-0.85, 0.15, -0.3).normalize();
       mat.uniforms.uSunColor.value.set('#ff5733');

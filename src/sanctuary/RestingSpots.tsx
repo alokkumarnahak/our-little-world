@@ -9,11 +9,11 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'lakeside_dock',
     name: 'Lakeside Stargazing Dock',
-    // Shore is at z=-40 (y=1.44), dock extends north into water to z=-27
-    // Couple sits on blanket at (18, 1.62, -32) facing north into the lake & mountain peak
-    position: [18, 1.62, -32],
-    lookAt: [18, 8, 100], // Looking north across the water toward the towering anime peak
-    description: 'A quiet wooden pier extending over the calm lake with a warm blanket, cushions, and candle lantern for two.',
+    // Shore is at z=-38 (y=1.24), dock extends south into lake water to z=-27
+    // Couple sits on blanket at (18, 1.68, -32) looking south across the lily-dotted lake
+    position: [18, 1.68, -32],
+    lookAt: [16, 4.9, -12], // Looking across the dock lanterns, lily pads, lake reflections & distant sky
+    description: 'A quiet wooden pier extending over the calm lake with a warm blanket, cushions, and glowing lanterns for two.',
   },
   {
     id: 'shoreline_campfire',
@@ -34,10 +34,10 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'panorama_knoll',
     name: 'Valley Panorama Knoll',
-    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17) facing northeast across the green valley & mountain peak
+    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17) facing northeast across the green valley & sakura groves
     position: [-18, 4.25, 28],
-    lookAt: [25, 4.0, -10], // Looking northeast across the valley, river, and horizon peak
-    description: 'A scenic knoll bench with a panoramic vista across the green valley, river, lake, and mountain horizon.',
+    lookAt: [4, 4.8, 6], // Looking northeast across the meadow, footbridge, river, and lake
+    description: 'A scenic knoll bench with a panoramic vista across the green valley, sakura trees, river, and lake.',
   },
 ];
 
@@ -151,15 +151,37 @@ export const RestingSpots: React.FC = () => {
             <cylinderGeometry args={[0.11, 0.13, 0.44, 6]} />
             <meshStandardMaterial color="#54442b" metalness={0.7} roughness={0.35} />
           </mesh>
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[0.075, 0.085, 0.28, 6]} />
+            <meshStandardMaterial color="#ffd580" emissive="#ff9f33" emissiveIntensity={1.6} />
+          </mesh>
           <pointLight
             ref={lanternLightRef}
             position={[0, 0.24, 0]}
             color="#ffaa44"
-            intensity={0.85}
-            distance={9.0}
+            intensity={1.15}
+            distance={12.0}
             decay={2}
           />
         </group>
+
+        {/* Warm Timber Pier Post Lanterns at the Lake-End Corners */}
+        {[-1.48, 1.48].map((xPost, pIdx) => (
+          <group key={pIdx} position={[xPost, 0.55, 6.1]}>
+            <mesh position={[0, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.08, 0.09, 1.1, 6]} />
+              <meshStandardMaterial color="#3b2b1e" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.68, 0]}>
+              <boxGeometry args={[0.24, 0.3, 0.24]} />
+              <meshStandardMaterial color="#ffe09c" emissive="#ffa438" emissiveIntensity={1.45} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.88, 0]} rotation={[0, Math.PI / 4, 0]}>
+              <coneGeometry args={[0.24, 0.14, 4]} />
+              <meshStandardMaterial color="#2e2218" roughness={0.85} />
+            </mesh>
+          </group>
+        ))}
       </group>
 
       {/* ======================================================== */}

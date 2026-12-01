@@ -13,6 +13,7 @@ import { AnimeCloudscape } from './AnimeCloudscape';
 import { AnimeAlpineHorizon } from './AnimeAlpineHorizon';
 import { HillsideTrailAndMonolith } from './HillsideTrailAndMonolith';
 import { LivingFauna } from './LivingFauna';
+import { RomanticScenery } from './RomanticScenery';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -75,6 +76,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Wildlife: Butterflies, Soaring Birds & Fireflies */}
           <LivingFauna />
+
+          {/* Romantic Scenery: Sakura Blossoms, Water Lilies, Petals & Sky Lanterns */}
+          <RomanticScenery />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />

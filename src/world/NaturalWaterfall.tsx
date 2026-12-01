@@ -22,14 +22,15 @@ function createGraniteCragGeometry(
   seed: number,
   detail = 3
 ): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(1.0, detail);
+  const segs = detail >= 3 ? 28 : 18;
+  const geo = new THREE.SphereGeometry(1.0, segs, Math.round(segs * 0.75));
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const wetSlate = new THREE.Color('#3a423e');
-  const granite = new THREE.Color('#6f756e');
-  const warmStone = new THREE.Color('#847d70');
-  const mossGreen = new THREE.Color('#4c6638');
+  const wetSlate = new THREE.Color('#3c4440');
+  const granite = new THREE.Color('#747a73');
+  const warmStone = new THREE.Color('#8a8275');
+  const mossGreen = new THREE.Color('#4f6b3a');
   const tmpColor = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -39,8 +40,8 @@ function createGraniteCragGeometry(
 
     // Smooth sedimentary strata + weathered granite relief
     const strata = Math.sin(ny * 8.0 + seed) * 0.055;
-    const coarse = fbm(nx * 1.35 + seed * 3.1, nz * 1.35 - seed * 2.3, 4) * 0.30;
-    const crag = Math.abs(perlin2D(nx * 2.2 - seed, ny * 2.2 + nz * 1.9)) * 0.16;
+    const coarse = fbm(nx * 1.35 + seed * 3.1, nz * 1.35 - seed * 2.3, 4) * 0.28;
+    const crag = Math.abs(perlin2D(nx * 2.2 - seed, ny * 2.2 + nz * 1.9)) * 0.14;
     const disp = 0.85 + coarse + crag + strata;
 
     const flatY = ny < -0.35 ? ny * 0.72 : ny;
@@ -623,24 +624,28 @@ export const NaturalWaterfall: React.FC = () => {
               float r = length(e);
               if (r > 0.98) discard;
 
-              // Cartesian outward drift without any atan() center pinch or angle seam
+              // Bounded two-phase flow-map advection (endlessly churns outward without radial spoke stretching)
               vec2 dir = e / max(r, 0.001);
-              float push = smoothstep(0.0, 0.25, r);
-              vec2 flowUv1 = e * 5.2 - dir * (uTime * 0.55 * push);
-              vec2 flowUv2 = e * 10.5 - dir * (uTime * 0.82 * push);
+              float push = smoothstep(0.0, 0.22, r);
+              float ph0 = fract(uTime * 0.38);
+              float ph1 = fract(uTime * 0.38 + 0.5);
+              float blend = abs(ph0 - 0.5) * 2.0;
 
-              float f1 = fbm(flowUv1 + vec2(0.0, uTime * 0.15));
-              float f2 = fbm(flowUv2 - vec2(f1 * 0.8));
+              vec2 uvA = e * 5.8 - dir * (ph0 * 0.55 * push);
+              vec2 uvB = e * 5.8 - dir * (ph1 * 0.55 * push) + vec2(3.7, 5.1);
 
-              // Soft expanding concentric surface ripples modulated organically by noise
-              float wave = sin(r * 22.0 - uTime * 3.8 + f1 * 4.0) * 0.5 + 0.5;
+              float f1 = mix(fbm(uvA), fbm(uvB), blend);
+              float f2 = mix(fbm(uvA * 1.9 + 2.3), fbm(uvB * 1.9 + 2.3), blend);
 
-              // Dense aerated white foam directly under impact fading smoothly into frothy lace
-              float coreBoil = (1.0 - smoothstep(0.08, 0.44, r)) * (0.62 + f2 * 0.45);
-              float frothyLace = smoothstep(0.46, 0.78, f1 * 0.62 + f2 * 0.38 + wave * 0.16)
+              // Soft expanding concentric ripple rings modulated organically by noise
+              float wave = sin(r * 18.0 - uTime * 3.4 + f1 * 2.6) * 0.5 + 0.5;
+
+              // Dense aerated white foam under cascade impact fading into soft frothy lace
+              float coreBoil = (1.0 - smoothstep(0.08, 0.42, r)) * (0.62 + f2 * 0.42);
+              float frothyLace = smoothstep(0.46, 0.76, f1 * 0.58 + f2 * 0.32 + wave * 0.22)
                                * (1.0 - smoothstep(0.28, 0.92, r));
 
-              float foam = clamp(coreBoil + frothyLace * 0.75, 0.0, 1.0);
+              float foam = clamp(coreBoil + frothyLace * 0.72, 0.0, 1.0);
               float outerFade = 1.0 - smoothstep(0.52, 0.96, r);
 
               vec3 col = mix(uWaterColor, uFoamColor, foam);

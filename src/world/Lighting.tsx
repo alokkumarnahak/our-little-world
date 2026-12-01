@@ -9,56 +9,63 @@ interface LightConfig {
   skyColor: string;
   groundColor: string;
   hemiIntensity: number;
+  ambientIntensity: number;
 }
 
 const LIGHTING_PRESETS: Record<TimeOfDay, LightConfig> = {
   dawn: {
-    sunPosition: [140, 28, -100],
-    sunColor: '#ff9d76',
-    sunIntensity: 1.15,
-    skyColor: '#637996',
-    groundColor: '#283028',
-    hemiIntensity: 0.65,
+    sunPosition: [130, 38, 55],
+    sunColor: '#ffad85',
+    sunIntensity: 1.45,
+    skyColor: '#8aa4cc',
+    groundColor: '#3f4c3d',
+    hemiIntensity: 0.92,
+    ambientIntensity: 0.36,
   },
   morning: {
-    sunPosition: [90, 110, -80],
-    sunColor: '#fff5df',
-    sunIntensity: 1.5,
-    skyColor: '#8ec5fc',
-    groundColor: '#3d4d3d',
-    hemiIntensity: 0.8,
+    sunPosition: [85, 118, 55],
+    sunColor: '#fff6e3',
+    sunIntensity: 1.75,
+    skyColor: '#9dd0ff',
+    groundColor: '#4c5e47',
+    hemiIntensity: 1.05,
+    ambientIntensity: 0.42,
   },
   noon: {
-    sunPosition: [15, 200, 25],
+    sunPosition: [20, 200, 35],
     sunColor: '#ffffff',
-    sunIntensity: 1.7,
-    skyColor: '#bce0fd',
-    groundColor: '#455945',
-    hemiIntensity: 0.85,
+    sunIntensity: 1.85,
+    skyColor: '#c2e4ff',
+    groundColor: '#566b4e',
+    hemiIntensity: 1.05,
+    ambientIntensity: 0.42,
   },
   golden_hour: {
-    sunPosition: [-120, 36, -65],
-    sunColor: '#ffaa44',
-    sunIntensity: 1.55,
-    skyColor: '#e098a8',
-    groundColor: '#3d302a',
-    hemiIntensity: 0.72,
+    sunPosition: [-110, 46, 52],
+    sunColor: '#ffbb63',
+    sunIntensity: 1.85,
+    skyColor: '#f0b6ba',
+    groundColor: '#57463a',
+    hemiIntensity: 1.02,
+    ambientIntensity: 0.42,
   },
   sunset: {
-    sunPosition: [-140, 14, -45],
-    sunColor: '#ff5c3b',
-    sunIntensity: 1.15,
-    skyColor: '#8a627a',
-    groundColor: '#252028',
-    hemiIntensity: 0.52,
+    sunPosition: [-135, 24, 42],
+    sunColor: '#ff7452',
+    sunIntensity: 1.38,
+    skyColor: '#ad7b94',
+    groundColor: '#3b2c33',
+    hemiIntensity: 0.78,
+    ambientIntensity: 0.32,
   },
   night: {
-    sunPosition: [60, 90, 90],
-    sunColor: '#8eaedb',
-    sunIntensity: 0.3,
-    skyColor: '#0b1328',
-    groundColor: '#070b12',
-    hemiIntensity: 0.22,
+    sunPosition: [60, 95, 90],
+    sunColor: '#9dbbeb',
+    sunIntensity: 0.45,
+    skyColor: '#1a2a4d',
+    groundColor: '#0e1624',
+    hemiIntensity: 0.38,
+    ambientIntensity: 0.18,
   },
 };
 
@@ -88,7 +95,14 @@ export const Lighting: React.FC = () => {
         args={[config.skyColor, config.groundColor, config.hemiIntensity]}
       />
 
-      <ambientLight intensity={0.2} color="#cddad0" />
+      {/* Soft sky-scattered atmospheric fill from southern sky so north cliffs & hillsides stay luminous */}
+      <directionalLight
+        position={[55, 62, 115]}
+        intensity={timeOfDay === 'night' ? 0.22 : 0.62}
+        color={config.skyColor}
+      />
+
+      <ambientLight intensity={config.ambientIntensity} color="#d9e5dc" />
     </>
   );
 };
