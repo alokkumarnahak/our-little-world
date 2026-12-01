@@ -184,7 +184,7 @@ export const ForestGroves: React.FC = () => {
 
     // Sightline exclusion helper around benches, dock, campfire & waterfall viewing corridor
     const isNearSpotOrCorridor = (x: number, z: number) => {
-      if (Math.hypot(x - 10, z + 42) < 4.5) return true; // Campfire
+      if (Math.hypot(x - 10, z + 42) < 7.5) return true; // Campfire & camera clearing
       if (Math.hypot(x - 18, z + 33.5) < 5.5) return true; // Dock
       if (Math.hypot(x + 22, z + 50) < 5.0) return true; // Lavender Nook bench
       if (Math.hypot(x + 18, z - 28) < 4.5) return true; // Panorama Knoll bench

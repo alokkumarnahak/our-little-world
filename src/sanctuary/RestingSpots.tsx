@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
-import { createSoftGlowParticleTexture, createLavenderSprayTexture } from '../utils/natureTextures';
+import { createLavenderSprayTexture } from '../utils/natureTextures';
 import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
 import { LAVENDER_TERRACE_SPOT, createLavenderBushGeometry } from '../world/regions/LavenderTerraceRegion';
+import { LakesideCampfire } from './LakesideCampfire';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -20,10 +21,10 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'shoreline_campfire',
     name: 'Lakeside Campfire for Two',
-    // Solid dry grassy meadow at x=10, z=-42 (ground y=1.59)
-    position: [10, 1.68, -42],
-    lookAt: [18, 1.8, -25], // Looking toward the lake reflections & water
-    description: 'A crackling stone fire pit on the grassy lake shore with twin split-log seats facing the water reflections.',
+    // Main split-log bench behind campfire (x=8.45, z=-43.55, y=1.84) framing fire pit, seats & lake
+    position: [8.45, 1.84, -43.55],
+    lookAt: [13.5, 2.58, -33.5], // Framed slightly higher so flames & hearth sit cleanly beneath the UI pill
+    description: 'A crackling riverstone fire pit with glowing embers, split-log benches draped in warm blankets, and lantern light beside the lake.',
   },
   {
     id: 'lavender_nook',
@@ -46,59 +47,19 @@ export const RESTING_SPOTS: RestingSpot[] = [
 ];
 
 export const RestingSpots: React.FC = () => {
-  const smokeRef = useRef<THREE.Points>(null);
   const lanternLightRef = useRef<THREE.PointLight>(null);
-  const fireLightRef = useRef<THREE.PointLight>(null);
-  const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
   const lavenderTex = useMemo(() => createLavenderSprayTexture(), []);
   const benchLavenderGeo = useMemo(() => createLavenderBushGeometry(), []);
 
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
-  // Campfire embers & smoke particles at campfire position (x:10, y:1.60, z:-42)
-  const smokeCount = 28;
-  const { smokePositions, smokePhases } = useMemo(() => {
-    const pos = new Float32Array(smokeCount * 3);
-    const phases = new Float32Array(smokeCount);
-    for (let i = 0; i < smokeCount; i++) {
-      pos[i * 3] = 10 + (Math.random() - 0.5) * 0.35;
-      pos[i * 3 + 1] = 1.85 + Math.random() * 2.2;
-      pos[i * 3 + 2] = -42 + (Math.random() - 0.5) * 0.35;
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-    return { smokePositions: pos, smokePhases: phases };
-  }, []);
-
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-
-    // Campfire smoke animation
-    if (smokeRef.current) {
-      const pos = smokeRef.current.geometry.attributes.position.array as Float32Array;
-      for (let i = 0; i < smokeCount; i++) {
-        const idx = i * 3;
-        pos[idx + 1] += 0.018;
-        pos[idx] += Math.sin(t * 0.5 + smokePhases[i]) * 0.005 + 0.003;
-
-        if (pos[idx + 1] > 4.8) {
-          pos[idx + 1] = 1.85;
-          pos[idx] = 10 + (Math.random() - 0.5) * 0.3;
-          pos[idx + 2] = -42 + (Math.random() - 0.5) * 0.3;
-        }
-      }
-      smokeRef.current.geometry.attributes.position.needsUpdate = true;
-    }
 
     // Candle lantern soft warm flicker
     if (lanternLightRef.current) {
       const flicker = Math.sin(t * 7.5) * 0.07 + Math.cos(t * 13.0) * 0.04;
       lanternLightRef.current.intensity = 0.85 + flicker;
-    }
-
-    // Campfire flame flicker
-    if (fireLightRef.current) {
-      const flame = Math.sin(t * 11.0) * 0.14 + Math.cos(t * 16.0) * 0.08;
-      fireLightRef.current.intensity = 1.15 + flame;
     }
   });
 
@@ -193,83 +154,10 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 2. RIVERSIDE CAMPFIRE & SPLIT-LOG BENCHES FOR TWO        */}
       {/* ======================================================== */}
-      {/* Solid dry meadow at x=10, ground y=1.59, z=-42 (above water y=1.15) */}
-      <group
+      <LakesideCampfire
         position={[10, 1.59, -42]}
-        onClick={(e) => {
-          e.stopPropagation();
-          setActiveRestingSpot(RESTING_SPOTS[1]);
-        }}
-      >
-        {/* Riverstone Ring */}
-        {Array.from({ length: 12 }).map((_, i) => {
-          const angle = (i / 12) * Math.PI * 2;
-          const r = 0.95;
-          return (
-            <mesh
-              key={i}
-              position={[Math.cos(angle) * r, 0.08, Math.sin(angle) * r]}
-              rotation={[Math.random(), Math.random(), Math.random()]}
-              castShadow
-              receiveShadow
-            >
-              <dodecahedronGeometry args={[0.22, 0]} />
-              <meshStandardMaterial color="#4d504d" roughness={0.92} />
-            </mesh>
-          );
-        })}
-
-        {/* Glowing Fire Coals */}
-        <mesh position={[0, 0.05, 0]}>
-          <cylinderGeometry args={[0.65, 0.7, 0.14, 8]} />
-          <meshStandardMaterial
-            color="#1d150f"
-            emissive="#ea580c"
-            emissiveIntensity={0.65}
-            roughness={0.96}
-          />
-        </mesh>
-
-        {/* Warm Flickering Campfire Light */}
-        <pointLight
-          ref={fireLightRef}
-          position={[0, 0.55, 0]}
-          color="#f97316"
-          intensity={1.15}
-          distance={10}
-          decay={2}
-        />
-
-        {/* Rising Embers & Gentle Smoke */}
-        <points ref={smokeRef}>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[smokePositions, 3]} />
-          </bufferGeometry>
-          <pointsMaterial
-            size={0.4}
-            map={glowTexture}
-            color="#dbe5ec"
-            transparent
-            opacity={0.3}
-            depthWrite={false}
-          />
-        </points>
-
-        {/* Twin Split-Log Seats on the south and west edges of fire pit, facing northeast to lake */}
-        <group position={[-1.7, 0.22, 0.3]} rotation={[0, 0.35, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
-            <meshStandardMaterial color="#4a3728" roughness={0.88} />
-          </mesh>
-        </group>
-
-        <group position={[0.3, 0.22, -1.7]} rotation={[0, -0.25, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.24, 0.24, 2.2, 8]} />
-            <meshStandardMaterial color="#4a3728" roughness={0.88} />
-          </mesh>
-        </group>
-      </group>
+        onSelectSpot={() => setActiveRestingSpot(RESTING_SPOTS[1])}
+      />
 
       {/* ======================================================== */}
       {/* 3. SECLUDED LAVENDER & WILD WILLOW RIVER NOOK           */}
