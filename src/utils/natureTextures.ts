@@ -507,3 +507,63 @@ export function createLavenderSprayTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
+
+// 10. Radial Veined Water Lily Pad Cutout Texture
+export function createLilyPadTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  const cx = 256;
+  const cy = 256;
+  const radius = 236;
+
+  // Radial olive-emerald leaf gradient with warm russet shoreline rim
+  const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, radius);
+  grad.addColorStop(0, '#5a8c44');
+  grad.addColorStop(0.55, '#3f7236');
+  grad.addColorStop(0.88, '#325d2c');
+  grad.addColorStop(1.0, '#5a5e32');
+
+  // Circular notched lily pad silhouette with slightly wavy rim
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  const notchHalf = 0.22;
+  const steps = 64;
+  for (let i = 0; i <= steps; i++) {
+    const a = notchHalf + (i / steps) * (Math.PI * 2 - notchHalf * 2);
+    const wave = 1.0 + Math.sin(a * 11) * 0.015 + Math.cos(a * 7) * 0.012;
+    const x = cx + Math.cos(a) * radius * wave;
+    const y = cy + Math.sin(a) * radius * wave;
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Radiating pale leaf veins branching organically toward the outer margin
+  ctx.strokeStyle = 'rgba(155, 200, 110, 0.34)';
+  ctx.lineCap = 'round';
+  for (let v = 0; v < 18; v++) {
+    const a = notchHalf + 0.14 + (v / 17) * (Math.PI * 2 - notchHalf * 2 - 0.28);
+    const len = radius * (0.82 + (v % 3) * 0.04);
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14);
+    ctx.quadraticCurveTo(
+      cx + Math.cos(a + 0.04) * len * 0.52,
+      cy + Math.sin(a + 0.04) * len * 0.52,
+      cx + Math.cos(a) * len,
+      cy + Math.sin(a) * len
+    );
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
