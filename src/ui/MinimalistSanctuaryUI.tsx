@@ -107,7 +107,10 @@ export const MinimalistSanctuaryUI: React.FC = () => {
 
           {/* Places to Relax for Two */}
           <button
-            onClick={() => setShowSpotsModal(true)}
+            onClick={() => {
+              setShowInviteModal(false);
+              setShowSpotsModal(true);
+            }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-rose-400/20 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 transition-all shadow-md"
             title="Romantic spots to relax with your partner"
           >
@@ -133,7 +136,10 @@ export const MinimalistSanctuaryUI: React.FC = () => {
 
           {/* Invite Guest Button */}
           <button
-            onClick={() => setShowInviteModal(true)}
+            onClick={() => {
+              setShowSpotsModal(false);
+              setShowInviteModal(true);
+            }}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-emerald-500/30 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900/80 transition-all shadow-lg"
           >
             <UserPlus className="w-3.5 h-3.5" />
@@ -191,8 +197,13 @@ export const MinimalistSanctuaryUI: React.FC = () => {
 
       {/* Romantic Resting Spots Modal */}
       {showSpotsModal && (
-        <div className="pointer-events-auto self-center max-w-md w-full bg-[#07110b]/94 backdrop-blur-2xl border border-rose-400/20 rounded-2xl p-6 shadow-2xl my-auto animate-fade-in">
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="pointer-events-auto self-center max-w-md w-full max-h-[74vh] flex flex-col overflow-hidden bg-[#07110b]/94 backdrop-blur-2xl border border-rose-400/20 rounded-2xl p-6 shadow-2xl my-auto animate-fade-in"
+        >
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10 shrink-0">
             <div className="flex items-center gap-2">
               <Heart className="w-4 h-4 text-rose-400 fill-rose-400/30" />
               <h3 className="font-serif text-base font-semibold text-[#f0e6e8]">
@@ -204,11 +215,14 @@ export const MinimalistSanctuaryUI: React.FC = () => {
             </button>
           </div>
 
-          <p className="text-xs text-[#9eb5a2] mb-4">
+          <p className="text-xs text-[#9eb5a2] mb-3 shrink-0">
             Select a quiet place in the valley to sit, watch the reflections, and spend unhurried time together.
           </p>
 
-          <div className="space-y-2.5">
+          <div
+            className="space-y-2.5 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1.5"
+            style={{ touchAction: 'pan-y' }}
+          >
             {RESTING_SPOTS.map((spot) => (
               <button
                 key={spot.id}
