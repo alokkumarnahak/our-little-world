@@ -412,3 +412,98 @@ export function createCypressFoliageTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
+
+// 9. Botanical Mountain Lavender (Lavandula) Spray Cutout Texture
+export function createLavenderSprayTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  let seed = 623;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+
+  // Narrow linear silvery-sage leaves fanning around the base
+  for (let i = 0; i < 28; i++) {
+    const startX = 256 + (rnd() - 0.5) * 95;
+    const startY = 505;
+    const tilt = (startX - 256) * 0.011 + (rnd() - 0.5) * 0.45;
+    const len = 140 + rnd() * 115;
+    const endX = startX + Math.sin(tilt) * len;
+    const endY = startY - Math.cos(tilt) * len;
+    const cpX = (startX + endX) * 0.5 + (rnd() - 0.5) * 20;
+    const cpY = (startY + endY) * 0.5;
+
+    ctx.strokeStyle = i % 2 === 0 ? '#5c7852' : '#718e64';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4.5 + rnd() * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+    ctx.stroke();
+  }
+
+  // 13 slender curving floral stems topped with beaded verticillasters (floret whorls)
+  const stemCount = 13;
+  for (let s = 0; s < stemCount; s++) {
+    const frac = s / (stemCount - 1) - 0.5; // -0.5..+0.5
+    const baseX = 256 + frac * 110 + (rnd() - 0.5) * 12;
+    const baseY = 495;
+    const topX = 256 + frac * 310 + (rnd() - 0.5) * 26;
+    const topY = 58 + Math.abs(frac) * 105 + rnd() * 35;
+    const cpX = (baseX + topX) * 0.52;
+    const cpY = (baseY + topY) * 0.48;
+
+    // Slender sage stem
+    ctx.strokeStyle = '#627d56';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.quadraticCurveTo(cpX, cpY, topX, topY);
+    ctx.stroke();
+
+    // Sample points along upper 42% of quadratic curve to draw overlapping floret whorls
+    const whorls = 8 + Math.floor(rnd() * 3);
+    for (let w = 0; w < whorls; w++) {
+      const t = 0.54 + (w / whorls) * 0.46;
+      const omt = 1.0 - t;
+      const wx = omt * omt * baseX + 2 * omt * t * cpX + t * t * topX;
+      const wy = omt * omt * baseY + 2 * omt * t * cpY + t * t * topY;
+
+      const tipTaper = 1.0 - Math.pow(w / whorls, 1.4) * 0.48;
+      const floretsInWhorl = 4;
+      for (let f = 0; f < floretsInWhorl; f++) {
+        const ox = (rnd() - 0.5) * 18 * tipTaper;
+        const oy = (rnd() - 0.5) * 11;
+        const rx = (5.5 + rnd() * 3.5) * tipTaper;
+        const ry = (7.2 + rnd() * 3.8) * tipTaper;
+
+        const shade = rnd();
+        ctx.fillStyle =
+          shade > 0.72
+            ? '#bba6e8' // sunlit soft lilac petal
+            : shade > 0.35
+            ? '#8b6ec4' // classic lavender violet
+            : '#654c9e'; // deeper calyx bud
+
+        ctx.save();
+        ctx.translate(wx + ox, wy + oy);
+        ctx.rotate((rnd() - 0.5) * 0.7);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}

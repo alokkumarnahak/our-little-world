@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getTerrainHeight } from '../../utils/terrainMath';
-import { createCypressFoliageTexture } from '../../utils/natureTextures';
+import { createCypressFoliageTexture, createLavenderSprayTexture } from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
 
@@ -17,74 +17,58 @@ export const LAVENDER_TERRACE_SPOT: RestingSpot = {
 };
 
 /**
- * Generates an organic multi-spike lavender bush geometry (bushy sage-silver base +
- * 7 slender upright flower spikes) with vertex colors for sunlit purple bloom tips.
+ * Generates an airy, volumetric botanical lavender bush using 6 intersecting
+ * tilted spray cards with sky-oriented normals so flowers look soft and natural from every angle.
  */
-function createLavenderBushGeometry(): THREE.BufferGeometry {
+export function createLavenderBushGeometry(): THREE.BufferGeometry {
   const pos: number[] = [];
   const norm: number[] = [];
-  const col: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
-  const sageLeaf = new THREE.Color('#698c58');
-  const spikeMid = new THREE.Color('#8065b5');
-  const spikeTip = new THREE.Color('#ae95de');
-  const tmpCol = new THREE.Color();
+  const planes: Array<{ rotY: number; tiltX: number; width: number; height: number; offsetY: number }> = [
+    { rotY: 0, tiltX: 0.08, width: 0.78, height: 0.68, offsetY: 0.30 },
+    { rotY: Math.PI / 3, tiltX: -0.08, width: 0.76, height: 0.68, offsetY: 0.30 },
+    { rotY: (2 * Math.PI) / 3, tiltX: 0.1, width: 0.78, height: 0.66, offsetY: 0.30 },
+    { rotY: Math.PI / 6, tiltX: 0.32, width: 0.72, height: 0.62, offsetY: 0.27 },
+    { rotY: Math.PI / 2, tiltX: -0.30, width: 0.72, height: 0.62, offsetY: 0.27 },
+    { rotY: (5 * Math.PI) / 6, tiltX: 0.28, width: 0.72, height: 0.62, offsetY: 0.27 },
+  ];
 
-  const appendPart = (g: THREE.BufferGeometry, yTintMode: 'foliage' | 'flower') => {
-    const start = pos.length / 3;
-    const p = g.attributes.position;
-    const n = g.attributes.normal;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      pos.push(p.getX(i), y, p.getZ(i));
-      // Soft upward sky-lit normals so lower foliage never looks pitch black
-      norm.push(n.getX(i) * 0.5, Math.max(0.45, n.getY(i)), n.getZ(i) * 0.5);
-      if (yTintMode === 'foliage') {
-        tmpCol.copy(sageLeaf);
-      } else {
-        const f = Math.min(1, Math.max(0, (y - 0.12) / 0.32));
-        tmpCol.copy(spikeMid).lerp(spikeTip, f);
-      }
-      col.push(tmpCol.r, tmpCol.g, tmpCol.b);
-    }
-    const gIdx = g.index;
-    if (gIdx) {
-      for (let i = 0; i < gIdx.count; i++) {
-        idx.push(start + gIdx.getX(i));
-      }
-    }
-  };
+  let vOffset = 0;
+  for (const pl of planes) {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pl.tiltX, pl.rotY, 0));
+    const hw = pl.width * 0.5;
+    const hh = pl.height * 0.5;
 
-  // Soft fanning sage-green leaves instead of a dark opaque sphere mound
-  for (let l = 0; l < 6; l++) {
-    const ang = (l / 6) * Math.PI * 2;
-    const leaf = new THREE.ConeGeometry(0.055, 0.22, 4);
-    leaf.translate(0, 0.11, 0);
-    leaf.rotateZ(Math.cos(ang) * 0.55);
-    leaf.rotateX(Math.sin(ang) * 0.55);
-    appendPart(leaf, 'foliage');
-  }
+    const corners = [
+      new THREE.Vector3(-hw, -hh, 0),
+      new THREE.Vector3(hw, -hh, 0),
+      new THREE.Vector3(hw, hh, 0),
+      new THREE.Vector3(-hw, hh, 0),
+    ];
 
-  // 8 slender outward lavender flower spikes
-  for (let s = 0; s < 8; s++) {
-    const ang = (s / 8) * Math.PI * 2 + s * 0.3;
-    const rad = s === 0 ? 0.0 : 0.09;
-    const h = 0.26 + (s % 3) * 0.05;
-    const spike = new THREE.ConeGeometry(0.026, h, 5);
-    spike.translate(0, 0.14 + h * 0.5, 0);
-    if (s > 0) {
-      spike.rotateZ(Math.cos(ang) * 0.24);
-      spike.rotateX(Math.sin(ang) * 0.24);
-      spike.translate(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
-    }
-    appendPart(spike, 'flower');
+    corners.forEach((v, cIdx) => {
+      v.applyQuaternion(q);
+      v.y += pl.offsetY;
+      pos.push(v.x, v.y, v.z);
+      // Soft upward sky-lit normal so bushes integrate smoothly with the sunlit lawn
+      const nx = v.x * 0.45;
+      const ny = cIdx >= 2 ? 0.92 : 0.72;
+      const nz = v.z * 0.45;
+      const nLen = Math.hypot(nx, ny, nz);
+      norm.push(nx / nLen, ny / nLen, nz / nLen);
+    });
+
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    idx.push(vOffset, vOffset + 1, vOffset + 2, vOffset, vOffset + 2, vOffset + 3);
+    vOffset += 4;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(idx);
   return geo;
 }
@@ -160,19 +144,22 @@ export const LavenderTerraceRegion: React.FC = () => {
   const terraceWallRef = useRef<THREE.InstancedMesh>(null);
 
   const cypressTex = useMemo(() => createCypressFoliageTexture(), []);
+  const lavenderTex = useMemo(() => createLavenderSprayTexture(), []);
   const lavenderGeo = useMemo(() => createLavenderBushGeometry(), []);
   const { trunkGeo: cypressTrunkGeo, foliageGeo: cypressFoliageGeo } = useMemo(
     () => createCypressGeometry(),
     []
   );
 
-  // Subtle wind sway uniform on lavender shader material
+  // Subtle wind sway uniform on alpha-tested botanical lavender material
   const lavenderTimeUniform = useMemo(() => ({ value: 0 }), []);
   const lavenderMat = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.75,
+      map: lavenderTex,
+      alphaTest: 0.35,
+      roughness: 0.78,
       metalness: 0.02,
+      side: THREE.DoubleSide,
     });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = lavenderTimeUniform;
@@ -185,14 +172,15 @@ export const LavenderTerraceRegion: React.FC = () => {
         #include <begin_vertex>
         #ifdef USE_INSTANCING
           vec4 ip = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-          float sway = sin(ip.x * 0.25 + ip.z * 0.2 + uTime * 1.4) * 0.045;
-          transformed.x += smoothstep(0.12, 0.45, position.y) * sway;
+          float sway = sin(ip.x * 0.24 + ip.z * 0.22 + uTime * 1.45) * 0.055;
+          transformed.x += smoothstep(0.08, 0.55, position.y) * sway;
+          transformed.z += smoothstep(0.08, 0.55, position.y) * sway * 0.45;
         #endif
         `
       );
     };
     return mat;
-  }, [lavenderTimeUniform]);
+  }, [lavenderTex, lavenderTimeUniform]);
 
   // 1. Contoured Lavender Rows, Golden Meadow Accents, Cypresses & Terrace Walls
   const { lavenderData, goldMats, cypressMats, wallMats, trailStones } = useMemo(() => {
@@ -204,10 +192,10 @@ export const LavenderTerraceRegion: React.FC = () => {
     const stones: { pos: [number, number, number]; rot: number; scale: [number, number, number] }[] = [];
 
     const lavShades = [
-      new THREE.Color('#7f5cc9'),
-      new THREE.Color('#9776de'),
-      new THREE.Color('#6f4eb8'),
-      new THREE.Color('#ad8ee8'),
+      new THREE.Color('#ffffff'),
+      new THREE.Color('#f4eeff'),
+      new THREE.Color('#eae0fa'),
+      new THREE.Color('#f7f2fc'),
     ];
 
     let seed = 515;
@@ -223,14 +211,14 @@ export const LavenderTerraceRegion: React.FC = () => {
       return Math.abs(z - pathZ) < 3.0;
     };
 
-    // Contoured sweeping lavender rows climbing the eastern hillside (x: 74..156, z: -56..+24)
-    const numRows = 20;
+    // Contoured sweeping full lavender hedge rows climbing the eastern hillside (x: 74..156, z: -56..+24)
+    const numRows = 22;
     for (let r = 0; r < numRows; r++) {
-      const rowX = 76 + r * 4.0;
-      for (let s = 0; s < 105; s++) {
-        const z = -56 + (s / 105) * 80 + (rnd() - 0.5) * 0.4;
+      const rowX = 76 + r * 3.6;
+      for (let s = 0; s < 145; s++) {
+        const z = -56 + (s / 145) * 80 + (rnd() - 0.5) * 0.35;
         const arcOffset = Math.sin((z + 16) * 0.045) * 5.0;
-        const x = rowX + arcOffset + (rnd() - 0.5) * 0.55;
+        const x = rowX + arcOffset + (rnd() - 0.5) * 0.85;
 
         if (Math.hypot(x - 128, z + 16) > 54) continue;
         if (isNearPathOrPergola(x, z)) continue;
@@ -238,10 +226,10 @@ export const LavenderTerraceRegion: React.FC = () => {
         const y = getTerrainHeight(x, z);
         if (y < 2.2) continue;
 
-        dummy.position.set(x, y - 0.02, z);
+        dummy.position.set(x, y - 0.03, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        const sc = 0.95 + rnd() * 0.45;
-        dummy.scale.set(sc, sc * (0.9 + rnd() * 0.25), sc);
+        const sc = 0.92 + rnd() * 0.42;
+        dummy.scale.set(sc, sc * (0.88 + rnd() * 0.25), sc);
         dummy.updateMatrix();
         lavList.push({
           matrix: dummy.matrix.clone(),

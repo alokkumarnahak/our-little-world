@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
-import { createSoftGlowParticleTexture } from '../utils/natureTextures';
+import { createSoftGlowParticleTexture, createLavenderSprayTexture } from '../utils/natureTextures';
 import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
-import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
+import { LAVENDER_TERRACE_SPOT, createLavenderBushGeometry } from '../world/regions/LavenderTerraceRegion';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -50,6 +50,8 @@ export const RestingSpots: React.FC = () => {
   const lanternLightRef = useRef<THREE.PointLight>(null);
   const fireLightRef = useRef<THREE.PointLight>(null);
   const glowTexture = useMemo(() => createSoftGlowParticleTexture(), []);
+  const lavenderTex = useMemo(() => createLavenderSprayTexture(), []);
+  const benchLavenderGeo = useMemo(() => createLavenderBushGeometry(), []);
 
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
 
@@ -305,11 +307,21 @@ export const RestingSpots: React.FC = () => {
           </group>
         ))}
 
-        {/* Surrounding Mountain Lavender Tufts */}
-        {[-1.6, -1.2, 1.3, 1.7].map((xOff, idx) => (
-          <mesh key={idx} position={[xOff, 0.32, (idx % 2) * 0.4 - 0.2]}>
-            <cylinderGeometry args={[0.28, 0.08, 0.65, 5]} />
-            <meshStandardMaterial color="#7a628c" roughness={0.8} />
+        {/* Surrounding Mountain Lavender Bushes */}
+        {[-1.55, -1.15, 1.25, 1.65].map((xOff, idx) => (
+          <mesh
+            key={idx}
+            geometry={benchLavenderGeo}
+            position={[xOff, 0.0, (idx % 2) * 0.35 - 0.15]}
+            rotation={[0, idx * 1.1, 0]}
+            scale={[0.92, 0.92, 0.92]}
+          >
+            <meshStandardMaterial
+              map={lavenderTex}
+              alphaTest={0.35}
+              roughness={0.78}
+              side={THREE.DoubleSide}
+            />
           </mesh>
         ))}
       </group>
