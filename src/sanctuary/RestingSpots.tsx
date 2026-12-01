@@ -26,9 +26,9 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'lavender_nook',
     name: 'Secluded Lavender River Nook',
-    // Overlook bluff at x=-22, z=-50 (ground y=2.80) facing the cascading waterfall gorge (-28, 12, -72)
-    position: [-22, 2.88, -50],
-    lookAt: [-28, 12, -72], // Looking directly at the cascading waterfall
+    // Overlook bluff at x=-22, z=-50 (ground y=2.72) framing the full waterfall cascade & plunge pool
+    position: [-22, 2.78, -50],
+    lookAt: [-28, 7.2, -67.5], // Centered between plunge pool and cliff crest
     description: 'An intimate cedar bench sheltered by wild mountain lavender overlooking the waterfall gorge.',
   },
   {
@@ -246,11 +246,11 @@ export const RestingSpots: React.FC = () => {
       {/* ======================================================== */}
       {/* 3. SECLUDED LAVENDER & WILD WILLOW RIVER NOOK           */}
       {/* ======================================================== */}
-      {/* Grounded on overlook bluff at x=-22, ground y=2.80, z=-50 */}
-      {/* Bench faces north-northwest (-1.90 rad) looking directly at the waterfall (-28, -72) */}
+      {/* Grounded on overlook bluff at x=-22, ground y=2.72, z=-50 */}
+      {/* Bench faces north-northwest (-2.80 rad) looking directly at the waterfall & plunge pool (-28, -67.5) */}
       <group
-        position={[-22, 2.80, -50]}
-        rotation={[0, -1.90, 0]}
+        position={[-22, 2.72, -50]}
+        rotation={[0, -2.80, 0]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(RESTING_SPOTS[2]);

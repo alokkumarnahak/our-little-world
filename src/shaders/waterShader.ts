@@ -138,15 +138,16 @@ export const WaterShader = {
       float riverWidth = 12.0 + sin(vWorldPosition.z * 0.04) * 3.0;
 
       float riverBedDepth = 0.0;
-      if (distToRiver < riverWidth && vWorldPosition.z > -67.5) {
+      if (distToRiver < riverWidth && vWorldPosition.z > -67.0) {
         float normDist = distToRiver / riverWidth;
-        riverBedDepth = pow(cos(normDist * 1.57079), 1.7) * 3.4;
+        riverBedDepth = pow(max(0.0, cos(normDist * 1.57079)), 1.7) * 3.4;
       }
 
-      // Waterfall plunge pool basin centered at (-28.0, -66.5)
-      float distToPlungePool = length(vec2(vWorldPosition.x - (-28.0), (vWorldPosition.z - (-66.5)) * 1.15));
-      float poolInfluence = max(0.0, 1.0 - distToPlungePool / 12.5);
-      float plungePoolDepth = pow(poolInfluence, 1.5) * 4.2;
+      // Waterfall plunge pool basin centered at (-28.0, -61.5)
+      vec2 poolOffset = vec2((vWorldPosition.x - (-28.0)) / 11.0, (vWorldPosition.z - (-61.5)) / 7.5);
+      float distToPlungePool = length(poolOffset);
+      float poolInfluence = max(0.0, 1.0 - distToPlungePool);
+      float plungePoolDepth = pow(poolInfluence, 1.45) * 4.5;
 
       // Lake basin centered near (18, -18)
       float distToLake = length(vWorldPosition.xz - vec2(18.0, -18.0));

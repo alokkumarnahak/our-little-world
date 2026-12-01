@@ -3,10 +3,25 @@ import { fbm, ridgeNoise, perlin2D } from './noise';
 export const WATER_LEVEL = 1.15;
 export const VALLEY_SIZE = 600;
 
-// Waterfall location at the mountain gorge
-export const WATERFALL_POS = { x: -28.0, z: -72.0 };
-export const WATERFALL_TOP_Y = 16.5;
-export const WATERFALL_BOTTOM_Y = 1.2;
+// Waterfall crest lip & plunge pool coordinates
+export const WATERFALL_POS = { x: -28.0, z: -73.0 };
+export const WATERFALL_TOP_Y = 15.2;
+export const WATERFALL_BOTTOM_Y = 1.15;
+
+/**
+ * Shared centerline X coordinate of the high alpine torrent feeding the waterfall.
+ * Smoothly aligns to WATERFALL_POS.x (-28.0) as it reaches the cliff spillway notch (z >= -76).
+ */
+export function getUpperRiverCenterX(z: number): number {
+  const refZ = -73.0;
+  const raw = Math.sin(z * 0.035) * 5.0 + Math.cos(z * 0.015) * 3.0;
+  const rawAtRef = Math.sin(refZ * 0.035) * 5.0 + Math.cos(refZ * 0.015) * 3.0;
+  const offset = raw - rawAtRef;
+  // Smoothstep blend from 0 at cliff crest (-73) to 1 up in the gorge (-98)
+  const t = Math.min(1.0, Math.max(0.0, (-73.0 - z) / 25.0));
+  const smooth = t * t * (3.0 - 2.0 * t);
+  return WATERFALL_POS.x + offset * smooth;
+}
 
 /**
  * Photorealistic Natural Geological Elevation Model:
@@ -43,43 +58,45 @@ export function getTerrainHeight(x: number, z: number): number {
   // River trench carving: wider at lake, narrower in rapids
   const riverWidth = 12.0 + Math.sin(z * 0.04) * 3.0;
   let riverCarve = 0;
-  if (distToRiver < riverWidth && z > -67.5) {
+  if (distToRiver < riverWidth && z > -67.0) {
     const normDist = distToRiver / riverWidth;
     // Natural cross-section: shallow pebble beach on edges, deeper channel in center
-    const channelProfile = Math.cos(normDist * Math.PI * 0.5);
+    const channelProfile = Math.max(0, Math.cos(normDist * Math.PI * 0.5));
     riverCarve = Math.pow(channelProfile, 1.7) * 3.4;
   }
 
   // 1b. Waterfall Plunge Basin & Deep Grotto Pool:
-  // Deep circular water basin where the cascade plunges from the cliff
-  const distToPlungePool = Math.hypot(x - (-28.0), (z - (-66.5)) * 1.15);
+  // Seated in front of the cliff face (centered at x: -28.0, z: -61.5)
+  // Does not erode behind z = -69.0 so the rocky cliff wall stays crisp and tall
+  const poolDz = (z - (-61.5)) / 7.5;
+  const poolDx = (x - (-28.0)) / 11.0;
+  const normPool = Math.hypot(poolDx, poolDz);
   let plungePoolCarve = 0;
-  if (distToPlungePool < 12.5) {
-    const normPool = distToPlungePool / 12.5;
-    const poolProfile = Math.cos(normPool * Math.PI * 0.5);
-    // Deep natural basin hollowed out to 2.4m below water level (y = -1.3m)
-    plungePoolCarve = Math.pow(poolProfile, 1.5) * 4.6;
+  if (normPool < 1.0) {
+    const poolProfile = Math.max(0, Math.cos(normPool * Math.PI * 0.5));
+    plungePoolCarve = Math.pow(poolProfile, 1.45) * 4.5;
   }
 
   // 2. Waterfall Canyon Gorge & Mountain Cliff (North):
-  // Steep rocky mountain cliff rising from y=2.2m at z=-67 up to y=18m at z=-74
+  // Steep rocky granite cliff rising from base z=-68.0 up to crest z=-73.2
   let gorgeLedge = 0;
-  if (z < -66.5) {
-    const gorgeT = Math.min(1.0, Math.max(0, (-z - 66.5) / 7.5));
-    gorgeLedge = Math.pow(gorgeT, 0.72) * 16.5;
+  if (z < -68.0) {
+    const gorgeT = Math.min(1.0, Math.max(0, (-68.0 - z) / 5.2));
+    const smoothCliff = gorgeT * gorgeT * (3.0 - 2.0 * gorgeT);
+    gorgeLedge = Math.pow(smoothCliff, 0.85) * 16.2;
   }
 
   // 2b. Alpine Glacial Torrent & Mountain River Canyon:
-  // Originates high in the alpine snowfields/peaks (z = -220, y = 145m+)
-  // rushes down through mountain gullies and rocky chutes to the waterfall precipice at z = -68
-  const upperRiverPathX = -28.0 + Math.sin(z * 0.035) * 5.0 + Math.cos(z * 0.015) * 3.0;
+  // Originates high in the alpine snowfields (z = -225) and carves a rocky notch cleanly over the crest at z = -73.2
+  const upperRiverPathX = getUpperRiverCenterX(z);
   const distToUpperRiver = Math.abs(x - upperRiverPathX);
   let upperRiverCarve = 0;
-  if (z <= -66.5 && z >= -230.0 && distToUpperRiver < 9.5) {
-    const norm = distToUpperRiver / 9.5;
-    const profile = Math.cos(norm * Math.PI * 0.5);
-    // Deep natural mountain gorge carving through the high alpine slopes
-    upperRiverCarve = Math.pow(profile, 1.5) * 4.2;
+  if (z <= -68.5 && z >= -230.0 && distToUpperRiver < 8.0) {
+    const norm = distToUpperRiver / 8.0;
+    const profile = Math.max(0, Math.cos(norm * Math.PI * 0.5));
+    // Full depth across crest (-73.2), fading cleanly down the cliff face (-72.0 to -68.5)
+    const zFade = Math.min(1.0, Math.max(0, (-68.5 - z) / 3.5));
+    upperRiverCarve = Math.pow(profile, 1.55) * 3.4 * zFade;
   }
 
   // 3. Valley Floor Topography:

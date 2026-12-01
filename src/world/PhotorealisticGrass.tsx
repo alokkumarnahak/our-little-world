@@ -97,6 +97,7 @@ export const PhotorealisticGrass: React.FC = () => {
 
       // 1. Inject vertex wind shader
       shader.vertexShader = `
+        uniform float uTime;
         varying vec3 vGrassWorldPos;
         varying vec2 vGrassUv;
         ${shader.vertexShader}
