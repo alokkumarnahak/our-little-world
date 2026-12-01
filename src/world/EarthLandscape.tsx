@@ -1,34 +1,49 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { getTerrainHeight, WATER_LEVEL, VALLEY_SIZE } from '../utils/terrainMath';
+import { getTerrainHeight, getTerrainNormal, WATER_LEVEL } from '../utils/terrainMath';
+import { getOccupiedTerrainChunks } from './regions/regionRegistry';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 
+const CHUNK_SIZE = 160;
+const CHUNK_SEGMENTS = 120; // 1.33m per vertex, scales seamlessly as new regions are added
+
 /**
- * Photorealistic PBR Alpine Landscape:
- * Uses MeshStandardMaterial.onBeforeCompile (inspired by Biome Triad's terrainMaterial)
- * so terrain receives real directional shadows, hemisphere sky IBL, wet glossy shorelines,
- * triplanar granite cliff strata (zero UV stretching), underwater caustics, and native ACES + sRGB output.
+ * Modular Chunked PBR Alpine Landscape:
+ * Dynamically generates 160m×160m high-resolution terrain tiles for every occupied
+ * WorldRegion chunk using analytical normals (zero seams between chunks) and
+ * MeshStandardMaterial.onBeforeCompile for shadows, triplanar granite cliffs, wet banks & caustics.
  */
 export const EarthLandscape: React.FC = () => {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
 
-  const geometry = useMemo(() => {
-    const size = VALLEY_SIZE;
-    const segments = 360;
-    const geo = new THREE.PlaneGeometry(size, size, segments, segments);
-    geo.rotateX(-Math.PI / 2);
+  const chunkGeometries = useMemo(() => {
+    const chunks = getOccupiedTerrainChunks(CHUNK_SIZE);
 
-    const posAttr = geo.attributes.position;
-    for (let i = 0; i < posAttr.count; i++) {
-      const x = posAttr.getX(i);
-      const z = posAttr.getZ(i);
-      posAttr.setY(i, getTerrainHeight(x, z));
-    }
+    return chunks.map(({ cx, cz }) => {
+      const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SEGMENTS, CHUNK_SEGMENTS);
+      geo.rotateX(-Math.PI / 2);
 
-    geo.computeVertexNormals();
-    return geo;
+      const posAttr = geo.attributes.position;
+      const normAttr = geo.attributes.normal;
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const worldX = posAttr.getX(i) + cx;
+        const worldZ = posAttr.getZ(i) + cz;
+        const worldY = getTerrainHeight(worldX, worldZ);
+        const [nx, ny, nz] = getTerrainNormal(worldX, worldZ, 0.45);
+
+        posAttr.setY(i, worldY);
+        normAttr.setXYZ(i, nx, ny, nz);
+      }
+
+      posAttr.needsUpdate = true;
+      normAttr.needsUpdate = true;
+      geo.computeBoundingSphere();
+
+      return { cx, cz, geo };
+    });
   }, []);
 
   const uniforms = useMemo(() => {
@@ -128,13 +143,13 @@ export const EarthLandscape: React.FC = () => {
           float slope = 1.0 - clamp(wn.y, 0.0, 1.0);
           float h = wp.y;
 
-          // Multi-scale organic detail
+          // Multi-scale organic ground texture
           float macro = tFbm(wp.xz * 0.055);
           float mid   = tNoise(wp.xz * 1.4);
           float fine  = tNoise(wp.xz * 11.0);
           float grain = tNoise(wp.xz * 32.0);
 
-          // 1. Lush Alpine Meadow Palette
+          // 1. Velvety Alpine Meadow Turf Palette
           vec3 meadow = mix(uGrassMeadow, uGrassSunlit, smoothstep(0.32, 0.78, macro * 0.75 + mid * 0.35));
           meadow = mix(meadow, uGrassMoss, smoothstep(0.55, 0.85, 1.0 - macro) * 0.55);
           meadow *= (0.86 + 0.24 * fine + 0.08 * grain);
@@ -145,7 +160,6 @@ export const EarthLandscape: React.FC = () => {
           vec3 pebbleBed = mix(uPebbleColor, uSiltColor, mid * 0.65 + fine * 0.35);
           pebbleBed *= (0.84 + 0.26 * grain);
 
-          // Animated sunlit caustics shimmering on shallow submerged stones
           if (waterDist < 0.05) {
             float c1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
             float c2 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.92 - vec2(uTime * 0.11, uTime * 0.16) + 5.0) - 1.0);
@@ -178,9 +192,9 @@ export const EarthLandscape: React.FC = () => {
           float snowMask = smoothstep(snowLine, snowLine + 12.0, h) * (1.0 - smoothstep(0.36, 0.68, slope));
           groundCol = mix(groundCol, uSnowColor * (0.94 + 0.08 * grain), snowMask);
 
-          // Gentle drifting cloud shadow modulation across the valley
+          // Drifting cloud shadow modulation
           float cloudVal = tFbm(wp.xz * 0.007 + uCloudOffset);
-          float cloudShade = 1.0 - smoothstep(0.50, 0.80, cloudVal) * 0.26;
+          float cloudShade = 1.0 - smoothstep(0.50, 0.80, cloudVal) * 0.24;
           diffuseColor.rgb = groundCol * cloudShade;
           `
         )
@@ -188,7 +202,6 @@ export const EarthLandscape: React.FC = () => {
           '#include <roughnessmap_fragment>',
           `
           #include <roughnessmap_fragment>
-          // Wet glossy riverbanks & stone ledges near water level
           float wetBand = (1.0 - smoothstep(0.0, 1.15, vTerrainWorldPos.y - uWaterLevel))
                         * step(-0.5, vTerrainWorldPos.y - uWaterLevel);
           roughnessFactor = mix(roughnessFactor, 0.26, wetBand * 0.88);
@@ -196,7 +209,7 @@ export const EarthLandscape: React.FC = () => {
         );
     };
 
-    mat.customProgramCacheKey = () => 'earth-pbr-v1';
+    mat.customProgramCacheKey = () => 'earth-pbr-chunk-v1';
     return mat;
   }, [uniforms]);
 
@@ -224,12 +237,17 @@ export const EarthLandscape: React.FC = () => {
   });
 
   return (
-    <mesh
-      ref={meshRef}
-      geometry={geometry}
-      material={terrainMaterial}
-      receiveShadow
-      castShadow
-    />
+    <group ref={groupRef}>
+      {chunkGeometries.map(({ cx, cz, geo }, idx) => (
+        <mesh
+          key={idx}
+          position={[cx, 0, cz]}
+          geometry={geo}
+          material={terrainMaterial}
+          receiveShadow
+          castShadow
+        />
+      ))}
+    </group>
   );
 };

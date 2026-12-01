@@ -1,4 +1,5 @@
 import { fbm, ridgeNoise, perlin2D } from './noise';
+import { getRegionEscarpmentDistance, getRegionElevationOffset } from '../world/regions/regionRegistry';
 
 export const WATER_LEVEL = 1.15;
 export const VALLEY_SIZE = 600;
@@ -32,8 +33,6 @@ export function getUpperRiverCenterX(z: number): number {
  * - Calm lake basin with gentle shoreline shelves
  */
 export function getTerrainHeight(x: number, z: number): number {
-  const distFromCenter = Math.hypot(x, z);
-
   // 1. Natural Sinuous River Path:
   // Starts directly at the waterfall plunge pool at (x: -28.0, z: -66.5),
   // curves smoothly through the northern gorge and meanders through the valley
@@ -105,10 +104,9 @@ export function getTerrainHeight(x: number, z: number): number {
   const meadowRolls = perlin2D(x * 0.02, z * 0.02) * 1.8;
   const soilMicro = perlin2D(x * 0.08, z * 0.08) * 0.4;
 
-  // 4. Mountain Escarpment (Glacial valley walls):
-  // Flat/gentle valley floor inside 80m radius, then steep forested foothills, then massive alpine ridges
-  const valleyRadius = 75.0;
-  const escarpmentDist = Math.max(0, distFromCenter - valleyRadius);
+  // 4. Region-Driven Mountain Escarpment:
+  // Keeps valley floor open inside every registered region and automatically opens passes as new regions are added
+  const escarpmentDist = getRegionEscarpmentDistance(x, z);
   const mountainRamp = Math.pow(escarpmentDist / 120.0, 1.95);
 
   // Alpine geological ridges (stratified granite, erosion gullies, sharp horns)
@@ -118,10 +116,11 @@ export function getTerrainHeight(x: number, z: number): number {
 
   const alpineMountains = (ridgePrimary + ridgeSecondary + gullies);
 
-  // Combine terrain elevation layers
+  // Combine terrain elevation layers + any region-specific landform shaping
   let h = 2.6 + meadowBroad + meadowRolls + soilMicro;
   h += gorgeLedge;
   h += alpineMountains * mountainRamp;
+  h += getRegionElevationOffset(x, z);
 
   // Subtract river, lake, plunge pool and upper river depressions
   h -= (riverCarve + lakeCarve + upperRiverCarve + plungePoolCarve);

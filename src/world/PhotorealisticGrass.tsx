@@ -2,46 +2,46 @@ import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
+import { getRegionAt, isInSanctuaryClearing, WORLD_REGIONS } from './regions/regionRegistry';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 
 /**
- * Creates true 3D curved grass blade tufts with organic tapered widths,
- * natural gravitational curl, and outward normals for photorealistic lighting.
+ * Generates delicate, ankle-soft manicured sanctuary meadow turf tufts (14cm-22cm tall)
+ * with slender curved micro-blades for a calm, inviting romantic valley carpet.
  */
-function createCurvedGrassTuftGeometry(): THREE.BufferGeometry {
+function createSoftMeadowTurfGeometry(): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  const bladesCount = 5;
-  const segments = 4;
+  const bladesCount = 7;
+  const segments = 3;
   let vertexOffset = 0;
 
   for (let b = 0; b < bladesCount; b++) {
-    // Distribute blades radially in an organic star-like clump
     const bladeAngle = (b / bladesCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
     const cosA = Math.cos(bladeAngle);
     const sinA = Math.sin(bladeAngle);
-    
-    // Varying blade heights and gravitational tip curl
-    const height = 0.55 + Math.random() * 0.45; // 0.55m to 1.0m
-    const curl = 0.12 + Math.random() * 0.22;
+    const radialOffset = 0.03 + Math.random() * 0.07;
+
+    // Soft velvety turf height: 0.14m to 0.22m (no tall overgrown spikes!)
+    const height = 0.14 + Math.random() * 0.08;
+    const curl = 0.04 + Math.random() * 0.06;
 
     for (let s = 0; s <= segments; s++) {
       const t = s / segments;
       const y = t * height;
-      // Quadratic curvature forward in the direction of the blade
-      const forwardCurl = Math.pow(t, 1.8) * curl;
-      // Taper width from root (3.5cm) down to sharp tip (2mm)
-      const width = (1.0 - t * 0.88) * 0.038;
+      const forwardCurl = Math.pow(t, 1.7) * curl;
+      // Fine tapered micro-blade width (1.5cm at root down to 2mm tip)
+      const width = (1.0 - t * 0.85) * 0.015;
 
       const perpX = -sinA * width;
       const perpZ = cosA * width;
 
-      const centerX = cosA * forwardCurl;
-      const centerZ = sinA * forwardCurl;
+      const centerX = cosA * (radialOffset + forwardCurl);
+      const centerZ = sinA * (radialOffset + forwardCurl);
 
       positions.push(centerX - perpX, y, centerZ - perpZ);
       positions.push(centerX + perpX, y, centerZ + perpZ);
@@ -49,9 +49,8 @@ function createCurvedGrassTuftGeometry(): THREE.BufferGeometry {
       uvs.push(0, t);
       uvs.push(1, t);
 
-      // Angled normals catching soft sky and sun reflections
-      normals.push(-sinA * 0.85, 0.45, cosA * 0.85);
-      normals.push(sinA * 0.85, 0.45, -cosA * 0.85);
+      normals.push(-sinA * 0.55, 0.8, cosA * 0.55);
+      normals.push(sinA * 0.55, 0.8, -cosA * 0.55);
 
       if (s < segments) {
         const v = vertexOffset + s * 2;
@@ -73,20 +72,18 @@ export const PhotorealisticGrass: React.FC = () => {
   const instancedMeshRef = useRef<THREE.InstancedMesh>(null);
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
 
-  const grassGeo = useMemo(() => createCurvedGrassTuftGeometry(), []);
+  const grassGeo = useMemo(() => createSoftMeadowTurfGeometry(), []);
 
-  // Shared uniforms across shader passes
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uSunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.4).normalize() },
-    uSunColor: { value: new THREE.Color('#fff2df') },
+    uSunDirection: { value: new THREE.Vector3(-0.7, 0.42, 0.35).normalize() },
+    uSunColor: { value: new THREE.Color('#ffbe6b') },
   }), []);
 
-  // Physically-based material with custom vertex wind and subsurface scattering
   const grassMaterial = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      roughness: 0.68,
-      metalness: 0.03,
+      roughness: 0.72,
+      metalness: 0.02,
       side: THREE.DoubleSide,
     });
 
@@ -95,15 +92,12 @@ export const PhotorealisticGrass: React.FC = () => {
       shader.uniforms.uSunDirection = uniforms.uSunDirection;
       shader.uniforms.uSunColor = uniforms.uSunColor;
 
-      // 1. Inject vertex wind shader
       shader.vertexShader = `
         uniform float uTime;
         varying vec3 vGrassWorldPos;
         varying vec2 vGrassUv;
         ${shader.vertexShader}
-      `;
-
-      shader.vertexShader = shader.vertexShader.replace(
+      `.replace(
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
@@ -113,14 +107,13 @@ export const PhotorealisticGrass: React.FC = () => {
           vec4 instPos = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
           vGrassWorldPos = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
 
-          // Natural layered wind waves
-          float windTime = uTime * 1.5;
-          float wave1 = sin(instPos.x * 0.14 + instPos.z * 0.09 + windTime);
-          float wave2 = cos(instPos.x * 0.05 - instPos.z * 0.07 + windTime * 0.6) * 0.5;
-          float gust = (wave1 + wave2) * 0.28;
+          // Gentle serene breeze ripple across soft sanctuary lawn
+          float windTime = uTime * 1.25;
+          float wave1 = sin(instPos.x * 0.16 + instPos.z * 0.11 + windTime);
+          float wave2 = cos(instPos.x * 0.07 - instPos.z * 0.09 + windTime * 0.6) * 0.45;
+          float gust = (wave1 + wave2) * 0.07;
 
-          // Root is firmly anchored (uv.y == 0 -> 0 sway), tip sways gracefully
-          float sway = pow(uv.y, 1.6) * gust;
+          float sway = pow(uv.y, 1.5) * gust;
           transformed.x += cos(0.78) * sway;
           transformed.z += sin(0.78) * sway;
         #else
@@ -129,42 +122,35 @@ export const PhotorealisticGrass: React.FC = () => {
         `
       );
 
-      // 2. Inject fragment subsurface scattering & organic root-to-tip coloring
       shader.fragmentShader = `
         varying vec3 vGrassWorldPos;
         varying vec2 vGrassUv;
         uniform vec3 uSunDirection;
         uniform vec3 uSunColor;
         ${shader.fragmentShader}
-      `;
-
-      shader.fragmentShader = shader.fragmentShader.replace(
+      `.replace(
         '#include <color_fragment>',
         `
         #include <color_fragment>
 
-        // Calibrated Alpine Meadow Palette:
-        // Deep moist humus olive root -> lush vegetative green -> warm sunlit blade tip
-        vec3 rootColor = vec3(0.08, 0.14, 0.05);
-        vec3 midColor = vec3(0.20, 0.33, 0.12);
-        vec3 tipColor = vec3(0.38, 0.50, 0.18);
+        // Warm, soft sunlit alpine sanctuary lawn palette
+        vec3 rootColor = vec3(0.14, 0.25, 0.09);
+        vec3 midColor  = vec3(0.28, 0.46, 0.17);
+        vec3 tipColor  = vec3(0.46, 0.62, 0.25);
 
-        // Organic micro-variation per tuft using world coordinates hash
         float tuftHash = fract(sin(dot(vGrassWorldPos.xz, vec2(12.9898, 78.233))) * 43758.5453);
-        vec3 baseGrass = mix(rootColor, midColor, smoothstep(0.0, 0.42, vGrassUv.y));
-        baseGrass = mix(baseGrass, tipColor, smoothstep(0.38, 1.0, vGrassUv.y));
-        baseGrass += (tuftHash - 0.5) * vec3(0.035, 0.045, 0.015);
+        vec3 baseGrass = mix(rootColor, midColor, smoothstep(0.0, 0.45, vGrassUv.y));
+        baseGrass = mix(baseGrass, tipColor, smoothstep(0.40, 1.0, vGrassUv.y));
+        baseGrass += (tuftHash - 0.5) * vec3(0.04, 0.05, 0.02);
 
-        // Ambient occlusion: base is shaded by surrounding soil and blade density
-        float rootOcclusion = smoothstep(0.0, 0.35, vGrassUv.y) * 0.55 + 0.45;
+        float rootOcclusion = smoothstep(0.0, 0.32, vGrassUv.y) * 0.42 + 0.58;
         diffuseColor.rgb = baseGrass * rootOcclusion;
 
-        // Subsurface Scattering (Backlight Transmission):
-        // Sunlight entering thin chlorophyll cells and glowing warmly from within
+        // Warm backlit chlorophyll glow
         vec3 viewDirection = normalize(cameraPosition - vGrassWorldPos);
         float backlight = max(0.0, dot(-viewDirection, uSunDirection));
-        float transmission = pow(backlight, 3.2) * pow(vGrassUv.y, 1.2) * 0.42;
-        diffuseColor.rgb += uSunColor * transmission * vec3(0.55, 0.72, 0.22);
+        float transmission = pow(backlight, 3.0) * pow(vGrassUv.y, 1.2) * 0.38;
+        diffuseColor.rgb += uSunColor * transmission * vec3(0.58, 0.75, 0.26);
         `
       );
     };
@@ -172,8 +158,8 @@ export const PhotorealisticGrass: React.FC = () => {
     return mat;
   }, [uniforms]);
 
-  // Distribute 30,000 curved grass tufts across natural meadows
-  const tuftCount = 30000;
+  // Distribute soft velvet turf across all active regions, respecting sanctuary clearings
+  const tuftCount = 34000;
   const tuftMatrices = useMemo(() => {
     const dummy = new THREE.Object3D();
     const list: THREE.Matrix4[] = [];
@@ -185,18 +171,27 @@ export const PhotorealisticGrass: React.FC = () => {
     };
 
     for (let i = 0; i < tuftCount; i++) {
-      const radius = 4 + rnd() * 155;
-      const angle = rnd() * Math.PI * 2;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      const y = getTerrainHeight(x, z);
+      const region = WORLD_REGIONS[i % WORLD_REGIONS.length];
+      if (region.grassProfile === 'excluded') continue;
 
-      // Populate meadows above the river level and below steep alpine cliff lines
-      if (y > WATER_LEVEL + 0.25 && y < 32) {
-        dummy.position.set(x, y - 0.02, z);
+      const maxR = region.floorRadius + region.blendRadius * 0.65;
+      const radius = Math.sqrt(rnd()) * maxR;
+      const angle = rnd() * Math.PI * 2;
+      const x = region.center[0] + Math.cos(angle) * radius;
+      const z = region.center[1] + Math.sin(angle) * radius;
+
+      if (isInSanctuaryClearing(x, z)) continue;
+
+      const y = getTerrainHeight(x, z);
+      if (y > WATER_LEVEL + 0.28 && y < 22) {
+        const activeRegion = getRegionAt(x, z);
+        const heightMult = activeRegion.grassProfile === 'manicured' ? 0.92 : 1.15;
+
+        dummy.position.set(x, y - 0.015, z);
         dummy.rotation.y = rnd() * Math.PI * 2;
-        const scale = 0.85 + rnd() * 0.65;
-        dummy.scale.set(scale, scale * (0.9 + rnd() * 0.35), scale);
+        const scaleXZ = 0.85 + rnd() * 0.45;
+        const scaleY = (0.8 + rnd() * 0.38) * heightMult;
+        dummy.scale.set(scaleXZ, scaleY, scaleXZ);
         dummy.updateMatrix();
         list.push(dummy.matrix.clone());
       }
@@ -218,21 +213,20 @@ export const PhotorealisticGrass: React.FC = () => {
     uniforms.uTime.value += delta;
 
     if (timeOfDay === 'dawn') {
-      uniforms.uSunDirection.value.set(0.8, 0.25, -0.6).normalize();
-      uniforms.uSunColor.value.set('#ff9d76');
+      uniforms.uSunDirection.value.set(0.75, 0.30, 0.42).normalize();
+      uniforms.uSunColor.value.set('#ffb08a');
     } else if (timeOfDay === 'golden_hour') {
-      uniforms.uSunDirection.value.set(-0.75, 0.35, -0.45).normalize();
-      uniforms.uSunColor.value.set('#ffa640');
+      uniforms.uSunDirection.value.set(-0.72, 0.38, 0.45).normalize();
+      uniforms.uSunColor.value.set('#ffbe6b');
     } else if (timeOfDay === 'sunset') {
-      uniforms.uSunDirection.value.set(-0.85, 0.15, -0.3).normalize();
-      uniforms.uSunColor.value.set('#ff5733');
+      uniforms.uSunDirection.value.set(-0.82, 0.22, 0.36).normalize();
+      uniforms.uSunColor.value.set('#ff7b5c');
     } else if (timeOfDay === 'night') {
       uniforms.uSunDirection.value.set(0.4, 0.8, 0.5).normalize();
-      uniforms.uSunColor.value.set('#7d9bc9');
+      uniforms.uSunColor.value.set('#8aaae0');
     } else {
-      // morning / noon
-      uniforms.uSunDirection.value.set(0.45, 0.82, 0.35).normalize();
-      uniforms.uSunColor.value.set('#fff2de');
+      uniforms.uSunDirection.value.set(0.45, 0.82, 0.45).normalize();
+      uniforms.uSunColor.value.set('#fff5df');
     }
   });
 
@@ -241,7 +235,6 @@ export const PhotorealisticGrass: React.FC = () => {
       ref={instancedMeshRef}
       args={[grassGeo, grassMaterial, tuftMatrices.length]}
       receiveShadow
-      castShadow
     />
   );
 };
