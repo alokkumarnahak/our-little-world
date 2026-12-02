@@ -1,25 +1,29 @@
 import React, { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { getTerrainHeight } from '../../utils/terrainMath';
-import { createSakuraSprayTexture, createSoftGlowParticleTexture } from '../../utils/natureTextures';
+import { getTerrainHeight, getTerrainNormal } from '../../utils/terrainMath';
+import {
+  createSakuraSprayTexture,
+  createSakuraPetalTexture,
+} from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
 
 export const SAKURA_HILL_SPOT: RestingSpot = {
   id: 'sakura_arbor',
   name: 'Sakura Blossom Hill Arbor',
-  position: [-123.4, 6.55, 38],
-  lookAt: [-92, 5.6, 36],
-  description: 'A quiet blossom-draped cedar arbor crowning the western hillside, looking east across drifting petals and the valley.',
+  // Bench cushions inside the cedar pergola (-126.47, ~6.87, 38.17) facing ENE through the sakura archway
+  position: [-126.47, 6.87, 38.17],
+  lookAt: [-68.0, 5.2, 17.5],
+  description: 'A blossom-draped cedar pergola crowning the western hillside, framing hanging paper lanterns, cherry orchards, and drifting petals.',
 };
 
 /**
  * Region 2 Expansion: West / South-West Sakura Blossom Hill (`center: [-125, 38]`)
- * - 26 branching sakura orchard trees built with alpha-tested painted petal-spray cards (no opaque pink spheres!)
- * - Winding garden stepping-stone trail extending west from Panorama Knoll (-18, 28) up to the Arbor (-126, 38)
- * - Cedar blossom-draped pergola arbor & couple's bench with warm glowing paper lanterns
- * - Slow-drifting sakura petals localized cleanly to Sakura Blossom Hill
+ * - 50 lush branching sakura orchard trees + twin hero arbor trees framing a petal-strewn orchard avenue
+ * - Raised stone-and-cedar Sakura Pavilion facing ENE down the orchard slope toward Heart Lake
+ * - Hanging warm paper chochin lanterns, granite Toro terrace lanterns, and sakura tea bench
+ * - Abundant notched falling cherry petals fluttering through the foreground & grove
  */
 export const SakuraHillRegion: React.FC = () => {
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
@@ -27,14 +31,20 @@ export const SakuraHillRegion: React.FC = () => {
 
   const trunksRef = useRef<THREE.InstancedMesh>(null);
   const spraysRef = useRef<THREE.InstancedMesh>(null);
+  const fallenPetalsRef = useRef<THREE.InstancedMesh>(null);
   const petalsRef = useRef<THREE.Points>(null);
 
   const sakuraSprayTex = useMemo(() => createSakuraSprayTexture(), []);
-  const glowTex = useMemo(() => createSoftGlowParticleTexture(), []);
+  const petalTex = useMemo(() => createSakuraPetalTexture(), []);
 
-  // 1. Branching Cherry Trunk & Angled Airy Blossom Spray Card Cluster Geometries
-  const { trunkGeo, sprayClusterGeo, treeMatrices } = useMemo(() => {
-    // Trunk + 3 spreading angled boughs merged into a clean BufferGeometry
+  const groundPetalGeo = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(0.18, 0.18);
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, []);
+
+  // 1. Branching Cherry Trunk & Fuller Layered Blossom Spray Crown + 50-Tree Grove
+  const { trunkGeo, sprayClusterGeo, treeMatrices, groundPetalMatrices } = useMemo(() => {
     const tPos: number[] = [];
     const tNorm: number[] = [];
     const tIndices: number[] = [];
@@ -75,19 +85,19 @@ export const SakuraHillRegion: React.FC = () => {
       }
     };
 
-    // Sculpted trunk + 4 graceful outward cherry limbs
-    appendCylinder(0, 0, 0, 0.12, 2.45, -0.08, 0.28, 0.17, 7);
-    appendCylinder(0.10, 2.25, -0.06, -1.35, 3.85, 0.72, 0.12, 0.045, 6);
-    appendCylinder(0.10, 2.30, -0.06, 1.40, 3.95, -0.62, 0.12, 0.045, 6);
-    appendCylinder(0.08, 2.35, -0.04, 0.35, 4.10, 1.32, 0.11, 0.04, 6);
-    appendCylinder(0.08, 2.20, -0.05, -0.45, 3.75, -1.25, 0.11, 0.04, 6);
+    // Sculpted trunk + 4 spreading graceful cherry limbs
+    appendCylinder(0, 0, 0, 0.14, 2.45, -0.08, 0.3, 0.18, 7);
+    appendCylinder(0.12, 2.25, -0.06, -1.45, 3.9, 0.78, 0.13, 0.048, 6);
+    appendCylinder(0.12, 2.3, -0.06, 1.48, 4.0, -0.68, 0.13, 0.048, 6);
+    appendCylinder(0.1, 2.35, -0.04, 0.38, 4.15, 1.38, 0.12, 0.042, 6);
+    appendCylinder(0.1, 2.2, -0.05, -0.48, 3.8, -1.32, 0.12, 0.042, 6);
 
     const trunk = new THREE.BufferGeometry();
     trunk.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
     trunk.setAttribute('normal', new THREE.Float32BufferAttribute(tNorm, 3));
     trunk.setIndex(tIndices);
 
-    // Airy crown of 34 tilted alpha-tested blossom spray cards with outward spherical normals
+    // Richer airy crown: 45 tilted alpha-tested blossom spray cards (9 per bough)
     const sPos: number[] = [];
     const sNorm: number[] = [];
     const sUv: number[] = [];
@@ -100,34 +110,32 @@ export const SakuraHillRegion: React.FC = () => {
     };
 
     const crownCenters: [number, number, number, number][] = [
-      [0, 4.4, 0, 1.45],
-      [-1.35, 3.95, 0.7, 1.25],
-      [1.4, 4.0, -0.6, 1.28],
-      [0.35, 4.15, 1.3, 1.2],
-      [-0.45, 3.85, -1.25, 1.22],
+      [0, 4.5, 0, 1.6],
+      [-1.4, 3.95, 0.75, 1.38],
+      [1.45, 4.05, -0.65, 1.4],
+      [0.35, 4.2, 1.35, 1.32],
+      [-0.45, 3.85, -1.3, 1.34],
     ];
 
     let cardOffset = 0;
     crownCenters.forEach(([cx, cy, cz, cRad]) => {
-      const cardsPerBough = 7;
+      const cardsPerBough = 9;
       for (let c = 0; c < cardsPerBough; c++) {
         const theta = (c / cardsPerBough) * Math.PI * 2 + rnd() * 0.6;
-        const phi = 0.25 + rnd() * 0.95;
-        const r = cRad * (0.35 + rnd() * 0.65);
+        const phi = 0.22 + rnd() * 0.98;
+        const r = cRad * (0.3 + rnd() * 0.7);
 
         const px = cx + Math.sin(phi) * Math.cos(theta) * r;
-        const py = cy + Math.cos(phi) * r * 0.65;
+        const py = cy + Math.cos(phi) * r * 0.66;
         const pz = cz + Math.sin(phi) * Math.sin(theta) * r;
 
-        const cardSize = 1.45 + rnd() * 0.55;
+        const cardSize = 1.6 + rnd() * 0.6;
         const euler = new THREE.Euler(
           (rnd() - 0.5) * 1.1,
-          theta + rnd() * 0.8,
+          theta + rnd() * 0.85,
           (rnd() - 0.5) * 0.85
         );
         const q = new THREE.Quaternion().setFromEuler(euler);
-
-        // Outward spherical canopy normal for natural volumetric sunlit shading
         const sphereNorm = new THREE.Vector3(px, (py - 3.9) * 1.3, pz).normalize();
 
         const corners = [
@@ -158,31 +166,85 @@ export const SakuraHillRegion: React.FC = () => {
     spray.setAttribute('uv', new THREE.Float32BufferAttribute(sUv, 2));
     spray.setIndex(sIdx);
 
-    // Scatter 26 curated Sakura Orchard Trees cleanly across Sakura Blossom Hill (-174..-76, z: 2..78)
     const dummy = new THREE.Object3D();
     const mats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 26; i++) {
-      const angle = (i / 26) * Math.PI * 2 + rnd() * 0.3;
-      const dist = 10.5 + (i % 5) * 9.0 + rnd() * 5.0;
-      const x = -125 + Math.cos(angle) * dist;
-      const z = 38 + Math.sin(angle) * dist * 0.85;
+    const groundPetals: THREE.Matrix4[] = [];
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const normVec = new THREE.Vector3();
+    const tiltQuat = new THREE.Quaternion();
+    const spinQuat = new THREE.Quaternion();
 
-      // Keep clear of the central arbor clearing and stepping stone path
-      if (Math.hypot(x + 126, z - 38) < 8.5) continue;
-      const pathT = Math.max(0, Math.min(1, (x - (-18)) / (-126 - (-18))));
-      const pathZ = 28 + 10 * pathT + Math.sin(pathT * Math.PI) * 5.0;
-      if (Math.abs(z - pathZ) < 4.8) continue;
-
+    const addSakuraTree = (x: number, z: number, sc: number, rotY: number) => {
       const y = getTerrainHeight(x, z);
-      dummy.position.set(x, y - 0.1, z);
-      dummy.rotation.y = rnd() * Math.PI * 2;
-      const sc = 0.88 + rnd() * 0.42;
+      dummy.position.set(x, y - 0.12, z);
+      dummy.rotation.set(0, rotY, 0);
       dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       mats.push(dummy.matrix.clone());
+
+      // Scatter 6 individual fallen petals aligned to local terrain slope beneath each canopy
+      for (let p = 0; p < 6; p++) {
+        const ang = (p / 6) * Math.PI * 2 + rotY + rnd() * 0.5;
+        const rad = 0.5 + rnd() * 2.1 * sc;
+        const px = x + Math.cos(ang) * rad;
+        const pz = z + Math.sin(ang) * rad;
+        const py = getTerrainHeight(px, pz);
+        const [nx, ny, nz] = getTerrainNormal(px, pz);
+        normVec.set(nx, ny, nz);
+        tiltQuat.setFromUnitVectors(upVec, normVec);
+        spinQuat.setFromAxisAngle(upVec, rnd() * Math.PI * 2);
+        dummy.position.set(px, py + 0.025, pz);
+        dummy.quaternion.copy(tiltQuat).multiply(spinQuat);
+        const ps = 0.8 + rnd() * 0.65;
+        dummy.scale.set(ps, ps, ps);
+        dummy.updateMatrix();
+        groundPetals.push(dummy.matrix.clone());
+      }
+    };
+
+    // Curated ENE Orchard Avenue trees framing both left & right sides of the arbor view
+    const avenueSpecs: [number, number, number][] = [
+      // Hero framing trees arching right past the arbor terrace on left & right
+      [-119.5, 42.8, 1.24],
+      [-121.2, 30.8, 1.22],
+      // Stepping down the ENE vista corridor on both banks
+      [-111.5, 41.2, 1.15],
+      [-113.8, 26.2, 1.18],
+      [-102.0, 38.6, 1.12],
+      [-105.5, 22.8, 1.14],
+      [-92.5, 34.4, 1.08],
+      [-96.2, 18.6, 1.12],
+      [-83.0, 29.8, 1.05],
+      [-87.2, 15.2, 1.06],
+    ];
+    avenueSpecs.forEach(([x, z, sc], i) => addSakuraTree(x, z, sc, i * 1.37));
+
+    // Additional orchard grove trees filling left, right, and rear hillslopes cleanly
+    const vx = 58.0;
+    const vz = -20.5;
+    for (let i = 0; i < 42; i++) {
+      const angle = (i / 42) * Math.PI * 2 + rnd() * 0.25;
+      const dist = 10.5 + (i % 5) * 8.8 + rnd() * 4.5;
+      const x = -125 + Math.cos(angle) * dist;
+      const z = 38 + Math.sin(angle) * dist * 0.88;
+
+      // Keep Arbor clearing & camera zone open
+      if (Math.hypot(x + 126, z - 38) < 8.5) continue;
+
+      // Narrow sightline strip straight ahead down the ENE orchard trail stays open
+      const tProj = Math.max(0, Math.min(1, ((x + 126) * vx + (z - 38) * vz) / (vx * vx + vz * vz)));
+      const perpDist = Math.hypot(x - (-126 + tProj * vx), z - (38 + tProj * vz));
+      if (perpDist < 4.2) continue;
+
+      addSakuraTree(x, z, 0.9 + rnd() * 0.42, rnd() * Math.PI * 2);
     }
 
-    return { trunkGeo: trunk, sprayClusterGeo: spray, treeMatrices: mats };
+    return {
+      trunkGeo: trunk,
+      sprayClusterGeo: spray,
+      treeMatrices: mats,
+      groundPetalMatrices: groundPetals,
+    };
   }, []);
 
   useEffect(() => {
@@ -194,19 +256,25 @@ export const SakuraHillRegion: React.FC = () => {
       trunksRef.current.instanceMatrix.needsUpdate = true;
       spraysRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [treeMatrices]);
+    if (fallenPetalsRef.current) {
+      groundPetalMatrices.forEach((m, i) => {
+        fallenPetalsRef.current!.setMatrixAt(i, m);
+      });
+      fallenPetalsRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [treeMatrices, groundPetalMatrices]);
 
-  // 2. Winding Stepping Stone Garden Path from Panorama Knoll (-18, 28) to Sakura Arbor (-126, 38)
+  // 2. Winding Stone Garden Trail leading smoothly ENE from Arbor front steps toward the valley
   const gardenStones = useMemo(() => {
     const list: { pos: [number, number, number]; rot: number; scale: [number, number, number] }[] = [];
     const steps = 42;
-    for (let i = 1; i < steps; i++) {
+    for (let i = 2; i < steps; i++) {
       const t = i / steps;
-      const x = -18 + (-126 - (-18)) * t + Math.sin(i * 1.9) * 0.35;
-      const z = 28 + (38 - 28) * t + Math.sin(t * Math.PI) * 5.0 + Math.cos(i * 2.1) * 0.35;
+      const x = -122.4 + (-18 - (-122.4)) * t + Math.sin(i * 1.9) * 0.35;
+      const z = 36.8 + (28 - 36.8) * t + Math.sin(t * Math.PI) * 3.5 + Math.cos(i * 2.1) * 0.35;
       const y = getTerrainHeight(x, z);
       list.push({
-        pos: [x, y + 0.04, z],
+        pos: [x, y + 0.03, z],
         rot: i * 0.75,
         scale: [0.68 + (i % 3) * 0.14, 0.11, 0.56 + ((i + 1) % 3) * 0.12],
       });
@@ -214,22 +282,29 @@ export const SakuraHillRegion: React.FC = () => {
     return list;
   }, []);
 
-  // 3. Drifting Sakura Petals localized strictly over Sakura Blossom Hill
-  const petalCount = 260;
+  // 3. Abundant Drifting Notched Cherry Petals across Sakura Blossom Hill
+  const petalCount = 520;
   const { petalPositions, petalSpeeds } = useMemo(() => {
     const pos = new Float32Array(petalCount * 3);
     const spd = new Float32Array(petalCount * 3);
     for (let i = 0; i < petalCount; i++) {
-      const x = -125 + (Math.random() - 0.5) * 95;
-      const z = 38 + (Math.random() - 0.5) * 80;
+      // Cluster heavier near arbor & foreground orchard so petals read vividly in view
+      const nearArbor = i < 200;
+      const cx = nearArbor ? -116 : -122;
+      const cz = nearArbor ? 34 : 36;
+      const spanX = nearArbor ? 28 : 88;
+      const spanZ = nearArbor ? 24 : 76;
+
+      const x = cx + (Math.random() - 0.5) * spanX;
+      const z = cz + (Math.random() - 0.5) * spanZ;
       const baseY = getTerrainHeight(x, z);
       pos[i * 3] = x;
-      pos[i * 3 + 1] = baseY + 0.4 + Math.random() * 8.5;
+      pos[i * 3 + 1] = baseY + 0.35 + Math.random() * 8.0;
       pos[i * 3 + 2] = z;
 
-      spd[i * 3] = 0.012 + Math.random() * 0.014;
-      spd[i * 3 + 1] = -(0.008 + Math.random() * 0.01);
-      spd[i * 3 + 2] = (Math.random() - 0.5) * 0.012;
+      spd[i * 3] = 0.014 + Math.random() * 0.016;
+      spd[i * 3 + 1] = -(0.009 + Math.random() * 0.012);
+      spd[i * 3 + 2] = (Math.random() - 0.5) * 0.014;
     }
     return { petalPositions: pos, petalSpeeds: spd };
   }, []);
@@ -240,16 +315,17 @@ export const SakuraHillRegion: React.FC = () => {
       const pos = petalsRef.current.geometry.attributes.position.array as Float32Array;
       for (let i = 0; i < petalCount; i++) {
         const idx = i * 3;
-        pos[idx] += petalSpeeds[idx] + Math.sin(t * 0.85 + i) * 0.007;
+        pos[idx] += petalSpeeds[idx] + Math.sin(t * 0.95 + i) * 0.008;
         pos[idx + 1] += petalSpeeds[idx + 1];
-        pos[idx + 2] += petalSpeeds[idx + 2] + Math.cos(t * 0.75 + i) * 0.006;
+        pos[idx + 2] += petalSpeeds[idx + 2] + Math.cos(t * 0.8 + i) * 0.007;
 
         const floorY = getTerrainHeight(pos[idx], pos[idx + 2]);
-        if (pos[idx + 1] < floorY + 0.15) {
-          const rx = -125 + (Math.random() - 0.5) * 95;
-          const rz = 38 + (Math.random() - 0.5) * 80;
+        if (pos[idx + 1] < floorY + 0.12) {
+          const nearArbor = i < 200;
+          const rx = (nearArbor ? -116 : -122) + (Math.random() - 0.5) * (nearArbor ? 28 : 88);
+          const rz = (nearArbor ? 34 : 36) + (Math.random() - 0.5) * (nearArbor ? 24 : 76);
           pos[idx] = rx;
-          pos[idx + 1] = getTerrainHeight(rx, rz) + 6.5 + Math.random() * 4.0;
+          pos[idx + 1] = getTerrainHeight(rx, rz) + 6.0 + Math.random() * 4.0;
           pos[idx + 2] = rz;
         }
       }
@@ -261,7 +337,7 @@ export const SakuraHillRegion: React.FC = () => {
 
   return (
     <group>
-      {/* 1. ORCHARD CHERRY BLOSSOM TREES (Branching Trunks + Alpha-Tested Petal Sprays) */}
+      {/* 1. ORCHARD CHERRY BLOSSOM TREES */}
       {treeMatrices.length > 0 && (
         <>
           <instancedMesh
@@ -280,142 +356,285 @@ export const SakuraHillRegion: React.FC = () => {
           >
             <meshStandardMaterial
               map={sakuraSprayTex}
-              alphaTest={0.35}
-              roughness={0.68}
+              alphaTest={0.32}
+              roughness={0.65}
               metalness={0.02}
-              emissive="#f4acc5"
-              emissiveIntensity={timeOfDay === 'night' ? 0.06 : 0.12}
+              emissive="#f6afc9"
+              emissiveIntensity={timeOfDay === 'night' ? 0.07 : 0.16}
               side={THREE.DoubleSide}
             />
           </instancedMesh>
         </>
       )}
 
-      {/* 2. WINDING STONE GARDEN TRAIL TO SAKURA HILL */}
+      {/* Scattered Individual Fallen Cherry Petals aligned cleanly to hillside slope */}
+      {groundPetalMatrices.length > 0 && (
+        <instancedMesh
+          ref={fallenPetalsRef}
+          args={[groundPetalGeo, undefined, groundPetalMatrices.length]}
+        >
+          <meshStandardMaterial
+            map={petalTex}
+            alphaTest={0.35}
+            roughness={0.8}
+            side={THREE.DoubleSide}
+          />
+        </instancedMesh>
+      )}
+
+      {/* 2. WINDING STONE GARDEN TRAIL DOWN SAKURA HILL */}
       {gardenStones.map((st, idx) => (
         <mesh
-          key={idx}
+          key={`path-${idx}`}
           position={st.pos}
           rotation={[0, st.rot, 0]}
           scale={st.scale}
           receiveShadow
         >
-          <cylinderGeometry args={[0.5, 0.55, 0.14, 6]} />
+          <cylinderGeometry args={[0.5, 0.55, 0.12, 7]} />
           <meshStandardMaterial color="#706b63" roughness={0.94} />
         </mesh>
       ))}
 
-      {/* 3. SAKURA BLOSSOM ARBOR & OVERLOOK BENCH (-126, 38) */}
-      {/* Rotated +Math.PI/2 so seated bench (+Z local) faces East (+X) down the hillside across the valley */}
+      {/* 3. RAISED SAKURA BLOSSOM PAVILION ARBOR (-126, 38) facing ENE toward Valley Lake */}
       <group
         position={[-126, arborGroundY, 38]}
-        rotation={[0, Math.PI / 2, 0]}
+        rotation={[0, 1.911, 0]}
         onClick={(e) => {
           e.stopPropagation();
           setActiveRestingSpot(SAKURA_HILL_SPOT);
         }}
       >
-        {/* Stone flagstone patio floor under the arbor */}
-        <mesh position={[0, 0.03, 0]} receiveShadow>
-          <cylinderGeometry args={[2.5, 2.65, 0.08, 12]} />
-          <meshStandardMaterial color="#6e6a62" roughness={0.92} />
+        {/* Dry-stone terrace skirt & cedar deck platform (+0.42m above hilltop crest) */}
+        <mesh position={[0, 0.08, 0.15]} castShadow receiveShadow>
+          <cylinderGeometry args={[2.75, 3.05, 0.68, 12]} />
+          <meshStandardMaterial color="#585a53" roughness={0.94} />
+        </mesh>
+        <mesh position={[0, 0.43, 0.15]} castShadow receiveShadow>
+          <cylinderGeometry args={[2.68, 2.72, 0.08, 12]} />
+          <meshStandardMaterial color="#6b4b35" roughness={0.86} />
         </mesh>
 
-        {/* Cedar Pergola Arbor Four Corner Posts */}
+        {/* Two Carved Granite Front Garden Steps leading down to orchard trail (+Z) */}
+        <mesh position={[0, 0.28, 2.88]} castShadow receiveShadow>
+          <boxGeometry args={[1.9, 0.22, 0.58]} />
+          <meshStandardMaterial color="#676861" roughness={0.92} />
+        </mesh>
+        <mesh position={[0, 0.11, 3.38]} castShadow receiveShadow>
+          <boxGeometry args={[2.15, 0.2, 0.58]} />
+          <meshStandardMaterial color="#5d5f58" roughness={0.93} />
+        </mesh>
+
+        {/* Cedar Pergola Four Corner Pillars framing the view forward */}
         {[
-          [-1.5, 1.35, -0.95],
-          [1.5, 1.35, -0.95],
-          [-1.5, 1.35, 0.95],
-          [1.5, 1.35, 0.95],
+          [-1.78, 1.72, -1.15],
+          [1.78, 1.72, -1.15],
+          [-1.78, 1.72, 1.45],
+          [1.78, 1.72, 1.45],
         ].map(([px, py, pz], idx) => (
-          <mesh key={idx} position={[px, py, pz]} castShadow receiveShadow>
-            <boxGeometry args={[0.14, 2.7, 0.14]} />
-            <meshStandardMaterial color="#4e3628" roughness={0.88} />
+          <mesh key={`pillar-${idx}`} position={[px, py, pz]} castShadow receiveShadow>
+            <boxGeometry args={[0.15, 2.65, 0.15]} />
+            <meshStandardMaterial color="#4e3526" roughness={0.88} />
           </mesh>
         ))}
 
-        {/* Overhead Pergola Crossbeams & Trellis Rafters */}
-        {[-0.95, 0.95].map((zBeam, idx) => (
-          <mesh key={idx} position={[0, 2.65, zBeam]} castShadow>
-            <boxGeometry args={[3.5, 0.14, 0.16]} />
-            <meshStandardMaterial color="#4e3628" roughness={0.88} />
+        {/* Overhead Cedar Crossbeams & Trellis Rafters */}
+        {[-1.15, 1.45].map((zBeam, idx) => (
+          <mesh key={`beam-${idx}`} position={[0, 2.98, zBeam]} castShadow>
+            <boxGeometry args={[4.1, 0.15, 0.16]} />
+            <meshStandardMaterial color="#4e3526" roughness={0.88} />
           </mesh>
         ))}
-        {[-1.3, -0.65, 0, 0.65, 1.3].map((xRafter, idx) => (
-          <mesh key={idx} position={[xRafter, 2.78, 0]} castShadow>
-            <boxGeometry args={[0.10, 0.10, 2.3]} />
+        {[-1.5, -0.75, 0, 0.75, 1.5].map((xRafter, idx) => (
+          <mesh key={`rafter-${idx}`} position={[xRafter, 3.12, 0.15]} castShadow>
+            <boxGeometry args={[0.1, 0.1, 3.15]} />
             <meshStandardMaterial color="#5c402f" roughness={0.88} />
           </mesh>
         ))}
 
-        {/* Sakura Blossom Sprays draped naturally across the Arbor roof */}
-        {[-1.1, 0, 1.1].map((xLeaf, idx) => (
+        {/* Lush Cascading Sakura Blossom Garland Sprays Draped Over Front & Roof Eaves */}
+        {[
+          { pos: [-1.45, 3.22, 1.15], rot: [0.35, 0.4, 0.1], s: 1.55 },
+          { pos: [0.0, 3.26, 1.25], rot: [0.42, 1.2, -0.05], s: 1.45 },
+          { pos: [1.45, 3.22, 1.15], rot: [0.32, 2.3, -0.1], s: 1.55 },
+          { pos: [-0.95, 3.24, -0.15], rot: [0.25, 0.8, 0], s: 1.45 },
+          { pos: [0.95, 3.24, -0.15], rot: [0.25, 1.9, 0], s: 1.45 },
+        ].map((spr, idx) => (
           <mesh
-            key={idx}
-            position={[xLeaf, 2.95, 0]}
-            rotation={[0.35 + idx * 0.2, idx * 1.1, 0]}
-            scale={[1.45, 1.45, 1.45]}
+            key={`arbor-spray-${idx}`}
+            position={spr.pos as [number, number, number]}
+            rotation={spr.rot as [number, number, number]}
+            scale={[spr.s, spr.s, spr.s]}
           >
-            <planeGeometry args={[1.6, 1.6]} />
+            <planeGeometry args={[1.65, 1.65]} />
             <meshStandardMaterial
               map={sakuraSprayTex}
-              alphaTest={0.35}
+              alphaTest={0.32}
               side={THREE.DoubleSide}
-              emissive="#f4acc5"
-              emissiveIntensity={0.14}
+              emissive="#f6afc9"
+              emissiveIntensity={0.18}
             />
           </mesh>
         ))}
 
-        {/* Two Hanging Paper Lanterns beneath front arbor eaves */}
-        {[-1.25, 1.25].map((xLantern, idx) => (
-          <group key={idx} position={[xLantern, 2.22, 0.95]}>
-            <mesh position={[0, 0.2, 0]}>
-              <cylinderGeometry args={[0.015, 0.015, 0.4, 4]} />
+        {/* Two Hanging Warm Japanese Paper Lanterns (Chochin) under Front Arbor Eaves */}
+        {[-1.42, 1.42].map((xLantern, idx) => (
+          <group key={`chochin-${idx}`} position={[xLantern, 2.48, 1.42]}>
+            <mesh position={[0, 0.25, 0]}>
+              <cylinderGeometry args={[0.015, 0.015, 0.5, 4]} />
               <meshStandardMaterial color="#2b1e16" />
             </mesh>
             <mesh position={[0, 0, 0]}>
-              <cylinderGeometry args={[0.14, 0.12, 0.28, 8]} />
-              <meshStandardMaterial color="#ffe4b5" emissive="#ffa844" emissiveIntensity={1.45} roughness={0.5} />
+              <cylinderGeometry args={[0.16, 0.14, 0.34, 10]} />
+              <meshStandardMaterial
+                color="#ffecd1"
+                emissive="#ffa844"
+                emissiveIntensity={1.65}
+                roughness={0.45}
+              />
+            </mesh>
+            <mesh position={[0, 0.18, 0]}>
+              <cylinderGeometry args={[0.12, 0.15, 0.04, 10]} />
+              <meshStandardMaterial color="#3a271c" />
+            </mesh>
+            <mesh position={[0, -0.18, 0]}>
+              <cylinderGeometry args={[0.13, 0.1, 0.04, 10]} />
+              <meshStandardMaterial color="#3a271c" />
             </mesh>
           </group>
         ))}
-        <pointLight position={[0, 2.1, 0.8]} color="#ffbd73" intensity={1.1} distance={10} decay={2} />
+        <pointLight position={[0, 2.45, 1.2]} color="#ffbf75" intensity={1.35} distance={12} decay={1.8} />
 
-        {/* Cozy Cedar Couple's Bench inside the Arbor */}
-        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.95, 0.08, 0.55]} />
-          <meshStandardMaterial color="#624330" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 0.85, -0.24]} rotation={[0.14, 0, 0]} castShadow>
-          <boxGeometry args={[1.95, 0.45, 0.06]} />
-          <meshStandardMaterial color="#624330" roughness={0.85} />
-        </mesh>
-        {[-0.82, 0.82].map((xLeg, idx) => (
-          <group key={idx}>
-            <mesh position={[xLeg, 0.22, 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.44, 0.08]} />
-              <meshStandardMaterial color="#3e2b20" roughness={0.92} />
+        {/* Twin Carved Granite Toro Garden Lanterns Flanking Front Terrace Corners */}
+        {[-2.18, 2.18].map((xToro, idx) => (
+          <group key={`toro-${idx}`} position={[xToro, 0.45, 2.15]}>
+            <mesh position={[0, 0.14, 0]} castShadow>
+              <boxGeometry args={[0.3, 0.28, 0.3]} />
+              <meshStandardMaterial color="#676a63" roughness={0.92} />
             </mesh>
-            <mesh position={[xLeg, 0.42, -0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.84, 0.08]} />
-              <meshStandardMaterial color="#3e2b20" roughness={0.92} />
+            <mesh position={[0, 0.4, 0]} castShadow>
+              <cylinderGeometry args={[0.1, 0.12, 0.28, 6]} />
+              <meshStandardMaterial color="#71746d" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.62, 0]}>
+              <boxGeometry args={[0.18, 0.18, 0.18]} />
+              <meshStandardMaterial
+                color="#fff0cc"
+                emissive="#ffae42"
+                emissiveIntensity={1.85}
+                roughness={0.35}
+              />
+            </mesh>
+            <mesh position={[0, 0.77, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+              <coneGeometry args={[0.24, 0.14, 4]} />
+              <meshStandardMaterial color="#585b54" roughness={0.92} />
             </mesh>
           </group>
         ))}
+
+        {/* Open-Slat Cedar Love-Bench with Rose Cushions, Wool Blanket & Ceramic Tea Set */}
+        <group position={[0, 0.47, -0.5]}>
+          {[-0.86, 0.86].map((xLeg, idx) => (
+            <group key={`sbench-leg-${idx}`}>
+              <mesh position={[xLeg, 0.2, 0.2]} castShadow>
+                <boxGeometry args={[0.075, 0.4, 0.075]} />
+                <meshStandardMaterial color="#3e2b20" roughness={0.92} />
+              </mesh>
+              <mesh position={[xLeg, 0.38, -0.22]} castShadow>
+                <boxGeometry args={[0.075, 0.76, 0.075]} />
+                <meshStandardMaterial color="#3e2b20" roughness={0.92} />
+              </mesh>
+              <mesh position={[xLeg, 0.56, 0.01]} castShadow>
+                <boxGeometry args={[0.095, 0.05, 0.55]} />
+                <meshStandardMaterial color="#6a4834" roughness={0.83} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Cedar Seat Planks */}
+          {[-0.14, 0.0, 0.14].map((zPlank, idx) => (
+            <mesh key={`splank-${idx}`} position={[0, 0.4, zPlank]} castShadow receiveShadow>
+              <boxGeometry args={[1.86, 0.045, 0.12]} />
+              <meshStandardMaterial color="#6a4834" roughness={0.84} />
+            </mesh>
+          ))}
+
+          {/* Low Two-Rail Slatted Backrest */}
+          {[0.58, 0.7].map((yRail, idx) => (
+            <mesh
+              key={`srail-${idx}`}
+              position={[0, yRail, -0.23 - idx * 0.015]}
+              rotation={[0.14, 0, 0]}
+              castShadow
+            >
+              <boxGeometry args={[1.86, 0.055, 0.04]} />
+              <meshStandardMaterial color="#62422f" roughness={0.85} />
+            </mesh>
+          ))}
+
+          {/* Cream Linen Seat Cushions */}
+          {[-0.43, 0.43].map((xCush, idx) => (
+            <mesh key={`scush-${idx}`} position={[xCush, 0.445, 0.01]} castShadow receiveShadow>
+              <boxGeometry args={[0.74, 0.058, 0.42]} />
+              <meshStandardMaterial color="#ebe2d5" roughness={0.93} />
+            </mesh>
+          ))}
+
+          {/* Sakura Rose Draped Throw Blanket */}
+          <group position={[-0.46, 0.482, 0.02]}>
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[0.58, 0.028, 0.45]} />
+              <meshStandardMaterial color="#d47a96" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, -0.085, 0.22]} rotation={[0.08, 0, 0]} castShadow>
+              <boxGeometry args={[0.58, 0.18, 0.028]} />
+              <meshStandardMaterial color="#d47a96" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, -0.155, 0.226]} rotation={[0.08, 0, 0]}>
+              <boxGeometry args={[0.582, 0.022, 0.03]} />
+              <meshStandardMaterial color="#f5e9ee" roughness={0.9} />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Small Oak Tea Stump Beside Bench with Cast Teapot & Two Tea Cups */}
+        <group position={[1.28, 0.47, -0.25]}>
+          <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.17, 0.19, 0.36, 10]} />
+            <meshStandardMaterial color="#463223" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.362, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[0.165, 10]} />
+            <meshStandardMaterial color="#a47f57" roughness={0.86} />
+          </mesh>
+          {/* Ceramic Teapot */}
+          <mesh position={[-0.03, 0.415, -0.02]} castShadow>
+            <sphereGeometry args={[0.055, 10, 8]} />
+            <meshStandardMaterial color="#2f2926" roughness={0.45} />
+          </mesh>
+          {/* Twin Sakura Tea Cups */}
+          <mesh position={[0.06, 0.395, 0.04]} castShadow>
+            <cylinderGeometry args={[0.026, 0.02, 0.052, 8]} />
+            <meshStandardMaterial color="#f2dce4" roughness={0.42} />
+          </mesh>
+          <mesh position={[0.01, 0.395, 0.08]} castShadow>
+            <cylinderGeometry args={[0.026, 0.02, 0.052, 8]} />
+            <meshStandardMaterial color="#f2dce4" roughness={0.42} />
+          </mesh>
+        </group>
       </group>
 
-      {/* 4. GENTLY DRIFTING SAKURA PETALS */}
+      {/* 4. GENTLY DRIFTING NOTCHED SAKURA PETALS */}
       <points ref={petalsRef}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[petalPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.22}
-          map={glowTex}
-          color="#ffd4e2"
+          size={0.34}
+          map={petalTex}
+          color="#ffdbe7"
           transparent
-          opacity={0.78}
+          opacity={0.9}
           depthWrite={false}
         />
       </points>

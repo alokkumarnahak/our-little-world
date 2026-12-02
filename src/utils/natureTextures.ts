@@ -100,7 +100,7 @@ export function createBirchLeavesTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-// 3. Realistic Pine / Spruce Needle Cluster Cutout Texture
+// 3. Realistic Pine / Spruce Needle Cluster Cutout Texture (dense full-card bough fan)
 export function createPineNeedlesTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -109,35 +109,64 @@ export function createPineNeedlesTexture(): THREE.CanvasTexture {
 
   ctx.clearRect(0, 0, 512, 512);
 
-  // Central wooden twig
-  ctx.strokeStyle = '#2b2118';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(256, 512);
-  ctx.lineTo(256, 40);
-  ctx.stroke();
+  let seed = 419;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
 
-  // Radiating spruce needles
-  for (let y = 80; y < 480; y += 6) {
-    const count = 6;
-    for (let j = 0; j < count; j++) {
-      const isLeft = j % 2 === 0;
-      const angle = (isLeft ? -1 : 1) * (0.45 + Math.random() * 0.35);
-      const len = 45 + Math.random() * 35;
+  // Multi-branch evergreen bough spray filling width so mipmaps preserve full foliage
+  const branchAngles = [-0.62, -0.32, 0.0, 0.34, 0.64];
+  branchAngles.forEach((bAng, bIdx) => {
+    const startX = 256;
+    const startY = 470;
+    const bLen = 280 + (bIdx === 2 ? 120 : bIdx === 1 || bIdx === 3 ? 65 : 10);
+    const endX = startX + Math.sin(bAng) * bLen;
+    const endY = startY - Math.cos(bAng) * bLen;
 
-      const endX = 256 + Math.sin(angle) * len;
-      const endY = y - Math.cos(angle) * len * 0.4;
+    // Woody evergreen bough stem
+    ctx.strokeStyle = '#2d2219';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
 
-      ctx.strokeStyle = Math.random() > 0.5 ? '#1d2c1c' : '#293e27';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(256, y);
-      ctx.lineTo(endX, endY);
-      ctx.stroke();
+    // Dense layered pine needle clusters along each bough
+    const steps = 38;
+    for (let s = 3; s <= steps; s++) {
+      const t = s / steps;
+      const bx = startX + (endX - startX) * t;
+      const by = startY + (endY - startY) * t;
+      const spread = (1.0 - t * 0.45) * 68;
+
+      for (let n = 0; n < 7; n++) {
+        const side = n % 2 === 0 ? -1 : 1;
+        const nAng = bAng + side * (0.45 + rnd() * 0.55);
+        const nLen = 26 + rnd() * spread * 0.65;
+        const nx = bx + Math.sin(nAng) * nLen;
+        const ny = by - Math.cos(nAng) * nLen;
+
+        ctx.strokeStyle =
+          t > 0.68
+            ? rnd() > 0.4
+              ? '#3b612e'
+              : '#4a733a'
+            : rnd() > 0.45
+            ? '#244020'
+            : '#2f5228';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+      }
     }
-  }
+  });
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
@@ -565,5 +594,33 @@ export function createLilyPadTexture(): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
+
+// 11. Single Soft Notched Cherry Blossom (Sakura) Falling Petal Texture
+export function createSakuraPetalTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 128, 128);
+
+  const grad = ctx.createRadialGradient(64, 72, 6, 64, 64, 52);
+  grad.addColorStop(0.0, '#f29ab8');
+  grad.addColorStop(0.5, '#ffd9e6');
+  grad.addColorStop(1.0, 'rgba(255, 240, 246, 0.88)');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(64, 108);
+  ctx.bezierCurveTo(22, 82, 22, 34, 50, 24);
+  ctx.lineTo(64, 36); // Characteristic notched cherry petal tip
+  ctx.lineTo(78, 24);
+  ctx.bezierCurveTo(106, 34, 106, 82, 64, 108);
+  ctx.closePath();
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

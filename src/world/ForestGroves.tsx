@@ -431,7 +431,7 @@ export const ForestGroves: React.FC = () => {
         >
           <meshStandardMaterial
             map={pineTexture}
-            alphaTest={0.4}
+            alphaTest={0.22}
             roughness={0.85}
             metalness={0.02}
             side={THREE.DoubleSide}
