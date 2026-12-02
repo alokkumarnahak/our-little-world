@@ -21,6 +21,7 @@ export const NatureControls: React.FC = () => {
   const playerPos = useRef(new THREE.Vector3(0, 4.2, 18));
   const velocity = useRef(new THREE.Vector3());
   const cameraAngle = useRef(0);
+  const lastForward = useRef(new THREE.Vector3(0, 0, -1));
   const initializedView = useRef(false);
   const wasResting = useRef(false);
   const lastRestingSpotId = useRef<string | null>(null);
@@ -60,7 +61,12 @@ export const NatureControls: React.FC = () => {
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0;
-    forward.normalize();
+    if (forward.lengthSq() > 1e-4) {
+      forward.normalize();
+      lastForward.current.copy(forward);
+    } else {
+      forward.copy(lastForward.current);
+    }
 
     const right = new THREE.Vector3();
     right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
@@ -171,6 +177,8 @@ export const NatureControls: React.FC = () => {
       velocity.current.lerp(new THREE.Vector3(0, 0, 0), clampedDelta * 9);
     }
 
+    const prevPlayerPos = playerPos.current.clone();
+
     playerPos.current.x += velocity.current.x * clampedDelta;
     playerPos.current.z += velocity.current.z * clampedDelta;
 
@@ -179,6 +187,8 @@ export const NatureControls: React.FC = () => {
     const effectiveHeight = Math.max(groundHeight, WATER_LEVEL - 0.2);
     const targetY = effectiveHeight + 1.7; // 1.7m eye level
     playerPos.current.y = THREE.MathUtils.lerp(playerPos.current.y, targetY, clampedDelta * 10);
+
+    const deltaMove = new THREE.Vector3().subVectors(playerPos.current, prevPlayerPos);
 
     if (controlsRef.current) {
       if (cameraMode === 'panoramic') {
@@ -195,13 +205,16 @@ export const NatureControls: React.FC = () => {
         camera.position.lerp(new THREE.Vector3(pX, pY, pZ), clampedDelta * 3);
         controlsRef.current.target.lerp(playerPos.current, clampedDelta * 5);
       } else if (cameraMode === 'first_person') {
-        // First person eye level (allow looking upward freely at peaks & lanterns)
+        // Translate camera alongside player so backward/strafe walking never collides with camera
+        camera.position.add(deltaMove);
         controlsRef.current.target.copy(playerPos.current);
         controlsRef.current.minDistance = 0.1;
         controlsRef.current.maxDistance = 0.8;
         controlsRef.current.maxPolarAngle = Math.PI * 0.88;
       } else {
-        // Third person follow
+        // Third person follow: move both camera & orbit target with player so 'S' walks backward smoothly
+        camera.position.add(deltaMove);
+        controlsRef.current.target.add(deltaMove);
         controlsRef.current.minDistance = 2.0;
         controlsRef.current.maxDistance = 22.0;
         controlsRef.current.maxPolarAngle = Math.PI / 2 - 0.02;
@@ -222,7 +235,7 @@ export const NatureControls: React.FC = () => {
       ref={controlsRef}
       enableDamping
       dampingFactor={0.06}
-      minPolarAngle={0.05}
+      minPolarAngle={0.18}
       maxPolarAngle={Math.PI * 0.88}
       minDistance={1.0}
       maxDistance={35.0}
