@@ -86,15 +86,24 @@ export const LivingFauna: React.FC = () => {
     return list;
   }, []);
 
+  // Slender gull/swallow arched silhouette rather than coarse black kites
   const birdGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const vertices = new Float32Array([
-      -1.4, 0.1, 0.4,
-      0, 0, -0.8,
-      0, 0, 0.6,
-      1.4, 0.1, 0.4,
-      0, 0, 0.6,
-      0, 0, -0.8,
+      // Left inner & outer wing
+      0, 0, -0.28,
+      -0.42, 0.1, 0.04,
+      0, -0.02, 0.14,
+      -0.42, 0.1, 0.04,
+      -0.88, 0.02, 0.24,
+      0, -0.02, 0.14,
+      // Right inner & outer wing
+      0, 0, -0.28,
+      0, -0.02, 0.14,
+      0.42, 0.1, 0.04,
+      0.42, 0.1, 0.04,
+      0, -0.02, 0.14,
+      0.88, 0.02, 0.24,
     ]);
     geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
     geo.computeVertexNormals();
@@ -224,9 +233,9 @@ export const LivingFauna: React.FC = () => {
       <instancedMesh
         ref={birdsRef}
         args={[birdGeo, undefined, birdCount]}
-        castShadow
+        visible={timeOfDay !== 'night'}
       >
-        <meshBasicMaterial color="#1e2429" side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#4f5c69" side={THREE.DoubleSide} />
       </instancedMesh>
 
       <points ref={firefliesRef}>

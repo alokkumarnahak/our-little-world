@@ -107,14 +107,14 @@ export function getTerrainHeight(x: number, z: number): number {
   // 4. Region-Driven Mountain Escarpment:
   // Keeps valley floor open inside every registered region and automatically opens passes as new regions are added
   const escarpmentDist = getRegionEscarpmentDistance(x, z);
-  const mountainRamp = Math.pow(escarpmentDist / 120.0, 1.95);
+  const mountainRamp = Math.min(1.85, Math.pow(escarpmentDist / 135.0, 1.85));
 
-  // Alpine geological ridges (stratified granite, erosion gullies, sharp horns)
-  const ridgePrimary = ridgeNoise(x * 0.0045 + 24.1, z * 0.0045 + 68.2, 5) * 85.0;
-  const ridgeSecondary = ridgeNoise(x * 0.011 - 14.5, z * 0.011 - 32.7, 4) * 36.0;
-  const gullies = fbm(x * 0.015, z * 0.015, 3) * 12.0;
+  // Alpine geological ridges (broad sculpted granite peaks without razor-sharp vertex needles)
+  const ridgePrimary = ridgeNoise(x * 0.0042 + 24.1, z * 0.0042 + 68.2, 3) * 66.0;
+  const massif = fbm(x * 0.008 - 14.5, z * 0.008 - 32.7, 3) * 28.0;
+  const gullies = fbm(x * 0.014, z * 0.014, 2) * 9.0;
 
-  const alpineMountains = (ridgePrimary + ridgeSecondary + gullies);
+  const alpineMountains = ridgePrimary + massif + gullies;
 
   // Combine terrain elevation layers + any region-specific landform shaping
   let h = 2.6 + meadowBroad + meadowRolls + soilMicro;

@@ -1,14 +1,86 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import { fbm, ridgeNoise, perlin2D } from '../utils/noise';
+import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { TimeOfDay } from '../types';
 
-/**
- * Majestic Alpine Monolith Peaks:
- * Directly inspired by the reference video "the beauty of anime nature" (Anime Luna).
- * Features a towering sharp Matterhorn-style alpine horn in the north-northeast distance,
- * flanked by jagged snow-covered needles and layered mountain ridges with painted rock strata.
- */
+interface HorizonPalette {
+  sunDir: [number, number, number];
+  sunColor: string;
+  skyColor: string;
+  shadowColor: string;
+  rockLight: string;
+  rockDark: string;
+  snowColor: string;
+  fogColor: string;
+}
+
+const HORIZON_PALETTES: Record<TimeOfDay, HorizonPalette> = {
+  dawn: {
+    sunDir: [0.75, 0.25, -0.5],
+    sunColor: '#ffad85',
+    skyColor: '#7a8ab0',
+    shadowColor: '#292e42',
+    rockLight: '#5a5566',
+    rockDark: '#2c2938',
+    snowColor: '#f7dfd9',
+    fogColor: '#deaea0',
+  },
+  morning: {
+    sunDir: [0.5, 0.72, -0.35],
+    sunColor: '#fff5e0',
+    skyColor: '#588ec4',
+    shadowColor: '#22354a',
+    rockLight: '#4e5863',
+    rockDark: '#252c35',
+    snowColor: '#eef6ff',
+    fogColor: '#c3dff4',
+  },
+  noon: {
+    sunDir: [0.35, 0.85, 0.2],
+    sunColor: '#ffffff',
+    skyColor: '#5c94cc',
+    shadowColor: '#243a52',
+    rockLight: '#525b66',
+    rockDark: '#282f38',
+    snowColor: '#f4f9ff',
+    fogColor: '#c8e3f8',
+  },
+  golden_hour: {
+    sunDir: [-0.72, 0.36, -0.45],
+    sunColor: '#ffc278',
+    skyColor: '#8d7994',
+    shadowColor: '#362a3d',
+    rockLight: '#6b5b63',
+    rockDark: '#332830',
+    snowColor: '#ffe7d1',
+    fogColor: '#cf9e95',
+  },
+  sunset: {
+    sunDir: [-0.82, 0.22, -0.38],
+    sunColor: '#ff7d57',
+    skyColor: '#6b4768',
+    shadowColor: '#261a33',
+    rockLight: '#5c4054',
+    rockDark: '#291c2b',
+    snowColor: '#f2b8b3',
+    fogColor: '#9c6276',
+  },
+  night: {
+    sunDir: [-0.45, 0.55, -0.7],
+    sunColor: '#7b9ed4',
+    skyColor: '#162747',
+    shadowColor: '#060c1a',
+    rockLight: '#1c2a42',
+    rockDark: '#0b1222',
+    snowColor: '#4c6794',
+    fogColor: '#091224',
+  },
+};
+
 export const AnimeAlpineHorizon: React.FC = () => {
+  const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const palette = useMemo(() => HORIZON_PALETTES[timeOfDay] || HORIZON_PALETTES.golden_hour, [timeOfDay]);
   // 1. Hero Monolith Peak Geometry (North: x: 30, z: -480, height: 260m)
   const heroPeakGeometry = useMemo(() => {
     // Generate high-detail custom geological mountain mesh
@@ -128,6 +200,15 @@ export const AnimeAlpineHorizon: React.FC = () => {
       `,
     });
   }, []);
+
+  mountainShader.uniforms.uSunDir.value.set(...palette.sunDir).normalize();
+  mountainShader.uniforms.uSunColor.value.set(palette.sunColor);
+  mountainShader.uniforms.uSkyColor.value.set(palette.skyColor);
+  mountainShader.uniforms.uShadowColor.value.set(palette.shadowColor);
+  mountainShader.uniforms.uRockLight.value.set(palette.rockLight);
+  mountainShader.uniforms.uRockDark.value.set(palette.rockDark);
+  mountainShader.uniforms.uSnowColor.value.set(palette.snowColor);
+  mountainShader.uniforms.uFogColor.value.set(palette.fogColor);
 
   return (
     <group position={[35, 12, -490]}>
