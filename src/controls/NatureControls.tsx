@@ -22,6 +22,10 @@ export const NatureControls: React.FC = () => {
   const velocity = useRef(new THREE.Vector3());
   const cameraAngle = useRef(0);
   const initializedView = useRef(false);
+  const wasResting = useRef(false);
+  const lastRestingSpotId = useRef<string | null>(null);
+  const restGlideSettled = useRef(false);
+  const userInteracting = useRef(false);
 
   // Set opening view once on mount so the user sees the river, blossom trees, lake & mountain peak
   useEffect(() => {
@@ -74,17 +78,22 @@ export const NatureControls: React.FC = () => {
     }
 
     if (activeRestingSpot) {
-      // Smoothly transition into the intimate seated couple perspective
+      // Smoothly transition into the intimate seated couple perspective without fighting user look-around once settled
       const spotPos = new THREE.Vector3(...activeRestingSpot.position);
       const lookAtPos = new THREE.Vector3(...activeRestingSpot.lookAt);
 
-      playerPos.current.lerp(spotPos, clampedDelta * 4);
+      if (!wasResting.current || lastRestingSpotId.current !== activeRestingSpot.id) {
+        wasResting.current = true;
+        lastRestingSpotId.current = activeRestingSpot.id;
+        restGlideSettled.current = false;
+      }
+
+      playerPos.current.lerp(spotPos, clampedDelta * 5);
 
       if (controlsRef.current) {
         controlsRef.current.maxDistance = 65.0;
-        controlsRef.current.target.lerp(lookAtPos, clampedDelta * 3);
+        controlsRef.current.maxPolarAngle = Math.PI * 0.88;
 
-        // Dynamically position camera slightly behind the couple looking towards the vista
         const forwardDir = new THREE.Vector3().subVectors(lookAtPos, spotPos);
         forwardDir.y = 0;
         forwardDir.normalize();
@@ -94,10 +103,65 @@ export const NatureControls: React.FC = () => {
           .sub(forwardDir.clone().multiplyScalar(2.6))
           .add(new THREE.Vector3(0, 1.25, 0));
 
-        camera.position.lerp(camOffset, clampedDelta * 3);
+        if (!restGlideSettled.current && !userInteracting.current) {
+          controlsRef.current.target.lerp(lookAtPos, clampedDelta * 3.5);
+          camera.position.lerp(camOffset, clampedDelta * 3.5);
+
+          if (
+            camera.position.distanceTo(camOffset) < 0.05 &&
+            controlsRef.current.target.distanceTo(lookAtPos) < 0.1
+          ) {
+            restGlideSettled.current = true;
+          }
+        }
+
         controlsRef.current.update();
       }
       return;
+    }
+
+    // Preserve forward facing direction smoothly when standing up (prevents OrbitControls maxDistance 180-deg snap)
+    if (wasResting.current && controlsRef.current) {
+      wasResting.current = false;
+      lastRestingSpotId.current = null;
+      restGlideSettled.current = false;
+
+      const viewDir = new THREE.Vector3().subVectors(
+        controlsRef.current.target,
+        camera.position
+      );
+      viewDir.y = 0;
+      if (viewDir.lengthSq() < 1e-4) {
+        viewDir.set(0, 0, -1);
+      } else {
+        viewDir.normalize();
+      }
+
+      const groundAtSpot = getTerrainHeight(playerPos.current.x, playerPos.current.z);
+      const standEyeY = Math.max(playerPos.current.y, Math.max(groundAtSpot, WATER_LEVEL - 0.2) + 1.7);
+      playerPos.current.y = standEyeY;
+
+      controlsRef.current.target.copy(playerPos.current);
+
+      if (cameraMode === 'first_person') {
+        camera.position
+          .copy(playerPos.current)
+          .sub(viewDir.clone().multiplyScalar(0.35));
+      } else {
+        camera.position
+          .copy(playerPos.current)
+          .sub(viewDir.clone().multiplyScalar(4.4))
+          .add(new THREE.Vector3(0, 1.45, 0));
+        const camGround = getTerrainHeight(camera.position.x, camera.position.z);
+        if (camera.position.y < camGround + 1.2) {
+          camera.position.y = camGround + 1.2;
+        }
+      }
+
+      const prevDamping = controlsRef.current.enableDamping;
+      controlsRef.current.enableDamping = false;
+      controlsRef.current.update();
+      controlsRef.current.enableDamping = prevDamping;
     }
 
     if (isMoving) {
@@ -119,6 +183,9 @@ export const NatureControls: React.FC = () => {
     if (controlsRef.current) {
       if (cameraMode === 'panoramic') {
         // Slow cinematic orbit
+        controlsRef.current.minDistance = 2.0;
+        controlsRef.current.maxDistance = 45.0;
+        controlsRef.current.maxPolarAngle = Math.PI / 2 - 0.02;
         cameraAngle.current += clampedDelta * 0.12;
         const radius = 32;
         const pX = playerPos.current.x + Math.cos(cameraAngle.current) * radius;
@@ -128,14 +195,16 @@ export const NatureControls: React.FC = () => {
         camera.position.lerp(new THREE.Vector3(pX, pY, pZ), clampedDelta * 3);
         controlsRef.current.target.lerp(playerPos.current, clampedDelta * 5);
       } else if (cameraMode === 'first_person') {
-        // First person eye level
+        // First person eye level (allow looking upward freely at peaks & lanterns)
         controlsRef.current.target.copy(playerPos.current);
         controlsRef.current.minDistance = 0.1;
         controlsRef.current.maxDistance = 0.8;
+        controlsRef.current.maxPolarAngle = Math.PI * 0.88;
       } else {
         // Third person follow
         controlsRef.current.minDistance = 2.0;
         controlsRef.current.maxDistance = 22.0;
+        controlsRef.current.maxPolarAngle = Math.PI / 2 - 0.02;
         controlsRef.current.target.lerp(playerPos.current, clampedDelta * 8);
 
         const camGround = getTerrainHeight(camera.position.x, camera.position.z);
@@ -154,9 +223,18 @@ export const NatureControls: React.FC = () => {
       enableDamping
       dampingFactor={0.06}
       minPolarAngle={0.05}
-      maxPolarAngle={Math.PI / 2 - 0.01}
+      maxPolarAngle={Math.PI * 0.88}
       minDistance={1.0}
       maxDistance={35.0}
+      onStart={() => {
+        userInteracting.current = true;
+        if (wasResting.current) {
+          restGlideSettled.current = true;
+        }
+      }}
+      onEnd={() => {
+        userInteracting.current = false;
+      }}
     />
   );
 };

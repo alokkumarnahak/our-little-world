@@ -153,7 +153,8 @@ export const ForestGroves: React.FC = () => {
         const b = a + 1;
         const c = a + 2;
         const d = a + 3;
-        indices.push(a, c, b, b, c, d);
+        // Wind CCW from above so vertex normals face skyward (+Y)
+        indices.push(a, b, c, b, d, c);
       }
     }
 
@@ -494,8 +495,8 @@ export const ForestGroves: React.FC = () => {
           receiveShadow
         >
           <meshStandardMaterial
-            color="#324925"
-            roughness={0.75}
+            color="#4d7a39"
+            roughness={0.78}
             side={THREE.DoubleSide}
           />
         </instancedMesh>
