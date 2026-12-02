@@ -98,7 +98,7 @@ export const NatureControls: React.FC = () => {
 
       if (controlsRef.current) {
         controlsRef.current.maxDistance = 65.0;
-        controlsRef.current.maxPolarAngle = Math.PI * 0.88;
+        controlsRef.current.maxPolarAngle = Math.PI * 0.56;
 
         const forwardDir = new THREE.Vector3().subVectors(lookAtPos, spotPos);
         forwardDir.y = 0;
@@ -122,6 +122,14 @@ export const NatureControls: React.FC = () => {
         }
 
         controlsRef.current.update();
+
+        // Never let resting mouse-look/zoom push the camera underground through hills or decks
+        const restCamGround = getTerrainHeight(camera.position.x, camera.position.z);
+        const minRestCamY = Math.max(restCamGround, WATER_LEVEL) + 0.85;
+        if (camera.position.y < minRestCamY) {
+          camera.position.y = minRestCamY;
+          controlsRef.current.update();
+        }
       }
       return;
     }
@@ -200,7 +208,8 @@ export const NatureControls: React.FC = () => {
         const radius = 32;
         const pX = playerPos.current.x + Math.cos(cameraAngle.current) * radius;
         const pZ = playerPos.current.z + Math.sin(cameraAngle.current) * radius;
-        const pY = playerPos.current.y + 10;
+        const pGround = getTerrainHeight(pX, pZ);
+        const pY = Math.max(playerPos.current.y + 10, pGround + 3.0);
 
         camera.position.lerp(new THREE.Vector3(pX, pY, pZ), clampedDelta * 3);
         controlsRef.current.target.lerp(playerPos.current, clampedDelta * 5);
@@ -219,14 +228,17 @@ export const NatureControls: React.FC = () => {
         controlsRef.current.maxDistance = 22.0;
         controlsRef.current.maxPolarAngle = Math.PI / 2 - 0.02;
         controlsRef.current.target.lerp(playerPos.current, clampedDelta * 8);
-
-        const camGround = getTerrainHeight(camera.position.x, camera.position.z);
-        if (camera.position.y < camGround + 1.2) {
-          camera.position.y = camGround + 1.2;
-        }
       }
 
       controlsRef.current.update();
+
+      // Universal ground clearance guard across all free-roam modes so camera never clips below terrain
+      const camGround = getTerrainHeight(camera.position.x, camera.position.z);
+      const minCamY = Math.max(camGround, WATER_LEVEL) + 0.85;
+      if (camera.position.y < minCamY) {
+        camera.position.y = minCamY;
+        controlsRef.current.update();
+      }
     }
   });
 

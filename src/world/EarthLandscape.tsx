@@ -68,7 +68,7 @@ export const EarthLandscape: React.FC = () => {
     const mat = new THREE.MeshStandardMaterial({
       roughness: 0.9,
       metalness: 0.02,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
     });
 
     mat.onBeforeCompile = (shader) => {

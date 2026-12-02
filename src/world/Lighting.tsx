@@ -83,12 +83,13 @@ export const Lighting: React.FC = () => {
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={10}
-        shadow-camera-far={480}
-        shadow-camera-left={-130}
-        shadow-camera-right={130}
-        shadow-camera-top={130}
-        shadow-camera-bottom={-130}
-        shadow-bias={-0.0003}
+        shadow-camera-far={540}
+        shadow-camera-left={-185}
+        shadow-camera-right={185}
+        shadow-camera-top={185}
+        shadow-camera-bottom={-185}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.12}
       />
 
       <hemisphereLight
