@@ -115,25 +115,50 @@ export const ForestGroves: React.FC = () => {
     return { birchFoliageGeo: fGeo, birchTrunkGeo: trunk };
   }, []);
 
-  // 4. Woodland Ferns
+  // 4. Woodland Ferns (gracefully arched multi-segment fronds instead of stiff triangles)
   const fernGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     const positions: number[] = [];
     const indices: number[] = [];
-    for (let f = 0; f < 6; f++) {
-      const angle = (f / 6) * Math.PI * 2;
+    const fronds = 9;
+
+    for (let f = 0; f < fronds; f++) {
+      const angle = (f / fronds) * Math.PI * 2 + (f % 2) * 0.18;
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
-      const offset = f * 4;
+      const perpX = -sinA;
+      const perpZ = cosA;
+      const reach = 0.62 + (f % 3) * 0.12;
+      const archH = 0.26 + (f % 2) * 0.08;
 
-      positions.push(0, 0, 0);
-      positions.push(cosA * 0.45, 0.24, sinA * 0.45);
-      positions.push(cosA * 0.95, 0.14, sinA * 0.95);
-      positions.push(cosA * 0.35, 0.26, sinA * 0.35);
+      const pts: [number, number, number][] = [
+        [0, 0.02, 0, 0.04],
+        [cosA * reach * 0.35, archH * 0.85, sinA * reach * 0.35, 0.085],
+        [cosA * reach * 0.72, archH * 0.95, sinA * reach * 0.72, 0.06],
+        [cosA * reach, 0.06, sinA * reach, 0.008],
+      ].map(([x, y, z]) => [x, y, z] as [number, number, number]);
 
-      indices.push(offset, offset + 1, offset + 2);
+      const widths = [0.035, 0.085, 0.065, 0.006];
+      const base = positions.length / 3;
+
+      for (let s = 0; s < pts.length; s++) {
+        const [px, py, pz] = pts[s];
+        const w = widths[s];
+        positions.push(px - perpX * w, py, pz - perpZ * w);
+        positions.push(px + perpX * w, py, pz + perpZ * w);
+      }
+
+      for (let s = 0; s < pts.length - 1; s++) {
+        const a = base + s * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, c, b, b, c, d);
+      }
     }
+
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
     geo.computeVertexNormals();
     return geo;
   }, []);
@@ -187,7 +212,13 @@ export const ForestGroves: React.FC = () => {
       if (Math.hypot(x - 10, z + 42) < 7.5) return true; // Campfire & camera clearing
       if (Math.hypot(x - 18, z + 33.5) < 5.5) return true; // Dock
       if (Math.hypot(x + 22, z + 50) < 6.8) return true; // Lavender Nook bench & camera clearing
-      if (Math.hypot(x + 18, z - 28) < 4.5) return true; // Panorama Knoll bench
+      if (Math.hypot(x + 18, z - 28) < 9.5) return true; // Panorama Knoll overlook & camera clearing
+      // Open panoramic meadow sightline from Panorama Knoll (-18, 28) east-northeast toward river/lake (18, 12)
+      const vx = 36;
+      const vz = -16;
+      const tProj = Math.max(0, Math.min(1, ((x + 18) * vx + (z - 28) * vz) / (vx * vx + vz * vz)));
+      const perpDist = Math.hypot(x - (-18 + tProj * vx), z - (28 + tProj * vz));
+      if (perpDist < 8.5) return true;
       if (x > -34 && x < -17 && z > -68 && z < -46) return true; // Waterfall sightline
       return false;
     };

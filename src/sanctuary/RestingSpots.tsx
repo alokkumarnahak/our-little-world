@@ -7,6 +7,7 @@ import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
 import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
 import { LakesideCampfire } from './LakesideCampfire';
 import { LavenderRiverNook } from './LavenderRiverNook';
+import { ValleyPanoramaKnoll } from './ValleyPanoramaKnoll';
 
 export const RESTING_SPOTS: RestingSpot[] = [
   {
@@ -37,10 +38,10 @@ export const RESTING_SPOTS: RestingSpot[] = [
   {
     id: 'panorama_knoll',
     name: 'Valley Panorama Knoll',
-    // High rolling meadow knoll at x=-18, z=28 (ground y=4.17) facing northeast across the green valley & sakura groves
-    position: [-18, 4.25, 28],
-    lookAt: [4, 4.8, 6], // Looking northeast across the meadow, footbridge, river, and lake
-    description: 'A scenic knoll bench with a panoramic vista across the green valley, river, and lake.',
+    // Cushioned bench on raised fieldstone & cedar overlook deck at (-18.3, 5.42, 28.1)
+    position: [-18.3, 5.42, 28.1],
+    lookAt: [22.0, 5.3, 14.0], // Panoramic ENE sweep across footbridge, winding river, lake coves & lavender terrace
+    description: 'An elevated fieldstone and cedar overlook deck with a spyglass, warm lanterns, and panoramic valley vistas.',
   },
   SAKURA_HILL_SPOT,
   LAVENDER_TERRACE_SPOT,
@@ -203,49 +204,41 @@ export const RestingSpots: React.FC = () => {
               <meshStandardMaterial color="#3f2e21" roughness={0.92} />
             </mesh>
             {[-6.0, -3.0, 0, 3.0, 6.0].map((xOff, pIdx) => (
-              <mesh key={pIdx} position={[xOff, 0.5, zOff]} castShadow>
-                <boxGeometry args={[0.16, 1.1, 0.16]} />
-                <meshStandardMaterial color="#3a291d" roughness={0.94} />
-              </mesh>
+              <group key={pIdx} position={[xOff, 0.5, zOff]}>
+                <mesh castShadow>
+                  <boxGeometry args={[0.16, 1.1, 0.16]} />
+                  <meshStandardMaterial color="#3a291d" roughness={0.94} />
+                </mesh>
+                {(pIdx === 0 || pIdx === 4) && (
+                  <group position={[0, 0.64, 0]}>
+                    <mesh>
+                      <cylinderGeometry args={[0.06, 0.06, 0.14, 6]} />
+                      <meshStandardMaterial
+                        color="#fff2cf"
+                        emissive="#ffaf42"
+                        emissiveIntensity={1.8}
+                      />
+                    </mesh>
+                    <mesh position={[0, 0.1, 0]}>
+                      <coneGeometry args={[0.11, 0.07, 4]} />
+                      <meshStandardMaterial color="#3b2b1e" roughness={0.85} />
+                    </mesh>
+                  </group>
+                )}
+              </group>
             ))}
           </group>
         ))}
       </group>
 
       {/* ======================================================== */}
-      {/* 5. SCENIC PANORAMA KNOLL BENCH (x:-18, ground y=4.17, z:28) */}
+      {/* 5. SCENIC PANORAMA KNOLL OVERLOOK DECK (x:-18, y=4.17, z:28) */}
       {/* ======================================================== */}
-      {/* Bench faces northeast (rotation 2.45 rad) looking across the entire green valley and peak */}
-      {/* Backrest on -Z side in local space; seat on +Z facing towards the vista */}
-      <group
+      <ValleyPanoramaKnoll
         position={[-18, 4.17, 28]}
-        rotation={[0, 2.45, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          setActiveRestingSpot(RESTING_SPOTS[3]);
-        }}
-      >
-        <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.8, 0.08, 0.55]} />
-          <meshStandardMaterial color="#553e2d" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 0.84, -0.24]} rotation={[0.15, 0, 0]} castShadow>
-          <boxGeometry args={[1.8, 0.45, 0.06]} />
-          <meshStandardMaterial color="#553e2d" roughness={0.86} />
-        </mesh>
-        {[-0.75, 0.75].map((xOff, idx) => (
-          <group key={idx}>
-            <mesh position={[xOff, 0.22, 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.44, 0.08]} />
-              <meshStandardMaterial color="#3a291d" roughness={0.94} />
-            </mesh>
-            <mesh position={[xOff, 0.42, -0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.84, 0.08]} />
-              <meshStandardMaterial color="#3a291d" roughness={0.94} />
-            </mesh>
-          </group>
-        ))}
-      </group>
+        rotationY={1.907}
+        onSelectSpot={() => setActiveRestingSpot(RESTING_SPOTS[3])}
+      />
     </group>
   );
 };
