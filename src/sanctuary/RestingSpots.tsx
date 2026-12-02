@@ -5,6 +5,7 @@ import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { RestingSpot } from '../types';
 import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
 import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
+import { AUTUMN_CREEK_SPOT } from '../world/regions/AutumnMapleRegion';
 import { LakesideCampfire } from './LakesideCampfire';
 import { LavenderRiverNook } from './LavenderRiverNook';
 import { ValleyPanoramaKnoll } from './ValleyPanoramaKnoll';
@@ -45,6 +46,7 @@ export const RESTING_SPOTS: RestingSpot[] = [
   },
   SAKURA_HILL_SPOT,
   LAVENDER_TERRACE_SPOT,
+  AUTUMN_CREEK_SPOT,
 ];
 
 export const RestingSpots: React.FC = () => {

@@ -6,6 +6,7 @@ import { VolumetricGodRays } from './VolumetricGodRays';
 import { Lighting } from './Lighting';
 import { EarthLandscape } from './EarthLandscape';
 import { TransparentRiver } from './TransparentRiver';
+import { RiverbedDetails } from './RiverbedDetails';
 import { NaturalWaterfall } from './NaturalWaterfall';
 import { PhotorealisticGrass } from './PhotorealisticGrass';
 import { ForestGroves } from './ForestGroves';
@@ -16,6 +17,7 @@ import { LivingFauna } from './LivingFauna';
 import { RomanticScenery } from './RomanticScenery';
 import { SakuraHillRegion } from './regions/SakuraHillRegion';
 import { LavenderTerraceRegion } from './regions/LavenderTerraceRegion';
+import { AutumnMapleRegion } from './regions/AutumnMapleRegion';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -64,6 +66,9 @@ export const WorldCanvas: React.FC = () => {
           {/* Crystal-Clear Flowing River & Lake Water */}
           <TransparentRiver />
 
+          {/* Natural Riverbed Cobbles, Stepping Stones & Current Wakes */}
+          <RiverbedDetails />
+
           {/* Cascading Mountain Waterfall, Mist Spray & Gorge */}
           <NaturalWaterfall />
 
@@ -87,6 +92,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Region 3 Expansion: East Sunlit Lavender & Sunset Terraces */}
           <LavenderTerraceRegion />
+
+          {/* Region 4 Expansion: South Autumn Maple & Lantern Creek */}
+          <AutumnMapleRegion />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />

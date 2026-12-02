@@ -624,3 +624,86 @@ export function createSakuraPetalTexture(): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
+
+// 12. Botanical Autumn Japanese Maple (Momiji) Leaf Spray Cutout Texture
+export function createMapleLeafSprayTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 512, 512);
+
+  let seed = 919;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+
+  // Delicate dark maple twigs radiating across card
+  ctx.strokeStyle = '#38241d';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (let b = 0; b < 6; b++) {
+    const a = (b / 6) * Math.PI * 2 + 0.3;
+    ctx.beginPath();
+    ctx.moveTo(256, 280);
+    ctx.quadraticCurveTo(
+      256 + Math.cos(a + 0.25) * 95,
+      260 + Math.sin(a + 0.25) * 85,
+      256 + Math.cos(a) * 185,
+      250 + Math.sin(a) * 175
+    );
+    ctx.stroke();
+  }
+
+  const drawMapleLeaf = (cx: number, cy: number, r: number, rot: number, tone: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    const col =
+      tone > 0.72
+        ? '#f0a63a' // Warm amber-gold
+        : tone > 0.42
+        ? '#dc4f2a' // Burnt scarlet
+        : tone > 0.16
+        ? '#b82822' // Deep crimson
+        : '#f2c45a'; // Sunlit gold tip
+
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    const lobes = 5;
+    for (let i = 0; i < lobes; i++) {
+      const baseAng = -Math.PI / 2 + (i - 2) * 0.54;
+      const lobeLen = r * (i === 2 ? 1.05 : i === 1 || i === 3 ? 0.88 : 0.62);
+      const tipX = Math.cos(baseAng) * lobeLen;
+      const tipY = Math.sin(baseAng) * lobeLen;
+      const leftX = Math.cos(baseAng - 0.19) * lobeLen * 0.46;
+      const leftY = Math.sin(baseAng - 0.19) * lobeLen * 0.46;
+      const rightX = Math.cos(baseAng + 0.19) * lobeLen * 0.46;
+      const rightY = Math.sin(baseAng + 0.19) * lobeLen * 0.46;
+
+      if (i === 0) ctx.moveTo(0, r * 0.2);
+      ctx.lineTo(leftX, leftY);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(rightX, rightY);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  for (let i = 0; i < 48; i++) {
+    const ang = rnd() * Math.PI * 2;
+    const rad = Math.pow(rnd(), 0.62) * 195;
+    const lx = 256 + Math.cos(ang) * rad;
+    const ly = 248 + Math.sin(ang) * rad * 0.9;
+    drawMapleLeaf(lx, ly, 24 + rnd() * 20, rnd() * Math.PI * 2, rnd());
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}

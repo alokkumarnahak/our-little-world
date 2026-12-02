@@ -75,6 +75,20 @@ export const WORLD_REGIONS: WorldRegion[] = [
       return (baseRise + shelf) * weight;
     },
   },
+  {
+    id: 'autumn_maple',
+    name: 'Autumn Maple & Lantern Creek',
+    center: [22, 134],
+    floorRadius: 62,
+    blendRadius: 46,
+    floraTheme: 'autumn_maple',
+    grassProfile: 'manicured',
+    // Keep southern creek banks aligned smoothly with gentle downstream creek slope
+    elevationOffset: (_x: number, z: number, weight: number) => {
+      if (z <= 120) return 0;
+      return -(z - 120) * 0.008 * weight;
+    },
+  },
 ];
 
 /**
@@ -216,6 +230,9 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
 
   // Lavender Terrace Sunset Pergola clearing (132, -16)
   if (Math.hypot(x - 132, z + 16) < 4.8) return true;
+
+  // Autumn Maple Waterside Tea Gazebo clearing (31.5, 134)
+  if (Math.hypot(x - 31.5, z - 134) < 5.0) return true;
 
   return false;
 }

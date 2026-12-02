@@ -1,7 +1,13 @@
 import { fbm, ridgeNoise, perlin2D } from './noise';
 import { getRegionEscarpmentDistance, getRegionElevationOffset } from '../world/regions/regionRegistry';
+import {
+  WATER_LEVEL,
+  getRiverBedCarve,
+  getLakeCarve,
+  getPlungePoolCarve,
+} from './riverMath';
 
-export const WATER_LEVEL = 1.15;
+export { WATER_LEVEL };
 export const VALLEY_SIZE = 600;
 
 // Waterfall crest lip & plunge pool coordinates
@@ -33,48 +39,10 @@ export function getUpperRiverCenterX(z: number): number {
  * - Calm lake basin with gentle shoreline shelves
  */
 export function getTerrainHeight(x: number, z: number): number {
-  // 1. Natural Sinuous River Path:
-  // Starts directly at the waterfall plunge pool at (x: -28.0, z: -66.5),
-  // curves smoothly through the northern gorge and meanders through the valley
-  const tZ = z * 0.016;
-  const valleyRiverPathX = Math.sin(tZ) * 26.0 + Math.cos(tZ * 0.5) * 14.0 - 6.0;
-
-  let riverX = valleyRiverPathX;
-  if (z <= -66.5) {
-    riverX = -28.0;
-  } else if (z < -46.0) {
-    const blend = (z - (-66.5)) / (-46.0 - (-66.5));
-    const smoothBlend = blend * blend * (3.0 - 2.0 * blend);
-    riverX = -28.0 * (1.0 - smoothBlend) + valleyRiverPathX * smoothBlend;
-  }
-  const distToRiver = Math.abs(x - riverX);
-
-  // Lake basin centered near (x: 18, z: -18)
-  const distToLake = Math.hypot(x - 18, z + 18);
-  const lakeInfluence = Math.max(0, 1.0 - distToLake / 46.0);
-  const lakeCarve = Math.pow(lakeInfluence, 2.2) * 3.8;
-
-  // River trench carving: wider at lake, narrower in rapids
-  const riverWidth = 12.0 + Math.sin(z * 0.04) * 3.0;
-  let riverCarve = 0;
-  if (distToRiver < riverWidth && z > -67.0) {
-    const normDist = distToRiver / riverWidth;
-    // Natural cross-section: shallow pebble beach on edges, deeper channel in center
-    const channelProfile = Math.max(0, Math.cos(normDist * Math.PI * 0.5));
-    riverCarve = Math.pow(channelProfile, 1.7) * 3.4;
-  }
-
-  // 1b. Waterfall Plunge Basin & Deep Grotto Pool:
-  // Seated in front of the cliff face (centered at x: -28.0, z: -61.5)
-  // Does not erode behind z = -69.0 so the rocky cliff wall stays crisp and tall
-  const poolDz = (z - (-61.5)) / 7.5;
-  const poolDx = (x - (-28.0)) / 11.0;
-  const normPool = Math.hypot(poolDx, poolDz);
-  let plungePoolCarve = 0;
-  if (normPool < 1.0) {
-    const poolProfile = Math.max(0, Math.cos(normPool * Math.PI * 0.5));
-    plungePoolCarve = Math.pow(poolProfile, 1.45) * 4.5;
-  }
+  // 1. Shared Sinuous River Channel, Heart Lake & Waterfall Plunge Pool
+  const riverCarve = getRiverBedCarve(x, z);
+  const lakeCarve = getLakeCarve(x, z);
+  const plungePoolCarve = getPlungePoolCarve(x, z);
 
   // 2. Waterfall Canyon Gorge & Mountain Cliff (North):
   // Steep rocky granite cliff rising from base z=-68.0 up to crest z=-73.2
