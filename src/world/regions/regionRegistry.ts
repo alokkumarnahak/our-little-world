@@ -6,7 +6,8 @@ export type FloraTheme =
   | 'alpine_lakeside'   // Core Valley: Spruce, silver birch, weeping willow, ferns, water lilies
   | 'sakura_hill'       // Expansion: Painted sakura blossom sprays & soft meadow
   | 'lavender_terrace'  // Expansion: Lavender fields, cypress & golden wildflowers
-  | 'autumn_maple';     // Expansion: Crimson/amber maples & mossy creek boulders
+  | 'autumn_maple'      // Expansion: Crimson/amber maples & mossy creek boulders
+  | 'bamboo_hollow';    // Expansion: Towering emerald bamboo, stone lanterns & fireflies
 
 export interface WorldRegion {
   id: string;
@@ -87,6 +88,23 @@ export const WORLD_REGIONS: WorldRegion[] = [
     elevationOffset: (_x: number, z: number, weight: number) => {
       if (z <= 120) return 0;
       return -(z - 120) * 0.008 * weight;
+    },
+  },
+  {
+    id: 'bamboo_hollow',
+    name: 'Moonlit Firefly & Bamboo Hollow',
+    center: [122, 102],
+    floorRadius: 56,
+    blendRadius: 44,
+    floraTheme: 'bamboo_hollow',
+    grassProfile: 'manicured',
+    // Sheltered mossy bowl with a gentle outer bamboo-grove rim around r = 20..52m
+    elevationOffset: (x: number, z: number, weight: number) => {
+      const dist = Math.hypot(x - 122, z - 102);
+      if (dist <= 18) return 0.45 * weight;
+      const rimT = Math.max(0, Math.min(1, (dist - 18) / 28));
+      const rim = Math.sin(rimT * Math.PI * 0.85) * 2.15;
+      return (0.45 + rim) * weight;
     },
   },
 ];
@@ -233,6 +251,19 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
 
   // Autumn Maple Waterside Tea Gazebo clearing (31.5, 134)
   if (Math.hypot(x - 31.5, z - 134) < 5.0) return true;
+
+  // Bamboo Hollow Moon Deck & Stone Spring clearings
+  if (Math.hypot(x - 127.5, z - 104.5) < 4.2) return true;
+  if (Math.hypot(x - 114.5, z - 98.5) < 5.4) return true;
+
+  // Mossy stone path from Autumn Maple Creek (62, 122) to Bamboo Hollow (122, 102)
+  const bx = 122 - 62;
+  const bz = 102 - 122;
+  const bLenSq = bx * bx + bz * bz;
+  const bProj = Math.max(0, Math.min(1, ((x - 62) * bx + (z - 122) * bz) / bLenSq));
+  const bClosestX = 62 + bProj * bx;
+  const bClosestZ = 122 + bProj * bz + Math.sin(bProj * Math.PI) * 3.5;
+  if (Math.hypot(x - bClosestX, z - bClosestZ) < 1.8) return true;
 
   return false;
 }

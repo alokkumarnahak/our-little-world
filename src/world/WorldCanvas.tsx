@@ -18,6 +18,7 @@ import { RomanticScenery } from './RomanticScenery';
 import { SakuraHillRegion } from './regions/SakuraHillRegion';
 import { LavenderTerraceRegion } from './regions/LavenderTerraceRegion';
 import { AutumnMapleRegion } from './regions/AutumnMapleRegion';
+import { BambooHollowRegion } from './regions/BambooHollowRegion';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -95,6 +96,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Region 4 Expansion: South Autumn Maple & Lantern Creek */}
           <AutumnMapleRegion />
+
+          {/* Region 5 Expansion: South-East Moonlit Firefly & Bamboo Hollow */}
+          <BambooHollowRegion />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />

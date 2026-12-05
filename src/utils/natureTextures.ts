@@ -707,3 +707,100 @@ export function createMapleLeafSprayTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }
+
+/**
+ * Generates an alpha-tested 512x512 painted bamboo leaf spray texture:
+ * slender arching twigs and layered lanceolate bamboo leaves in emerald, jade, and celadon.
+ */
+export function createBambooLeafSprayTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, size, size);
+
+  let seed = 73319;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  ctx.lineCap = 'round';
+  for (let b = 0; b < 9; b++) {
+    const startX = 256 + (rnd() - 0.5) * 40;
+    const startY = 390 + (rnd() - 0.5) * 30;
+    const ang = -Math.PI * 0.5 + (rnd() - 0.5) * 1.9;
+    const len = 135 + rnd() * 145;
+    const endX = startX + Math.cos(ang) * len;
+    const endY = startY + Math.sin(ang) * len;
+    const cpX = (startX + endX) * 0.5 + (rnd() - 0.5) * 36;
+    const cpY = (startY + endY) * 0.5 - 24;
+
+    ctx.strokeStyle = 'rgba(72, 108, 48, 0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+    ctx.stroke();
+  }
+
+  const drawBambooLeaf = (
+    cx: number,
+    cy: number,
+    length: number,
+    width: number,
+    angle: number,
+    tone: number
+  ) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    let fill = '#4d8a3a';
+    if (tone < 0.25) fill = '#33692a';
+    else if (tone < 0.55) fill = '#4d8a3a';
+    else if (tone < 0.82) fill = '#67a64b';
+    else fill = '#87bf5f';
+
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(length * 0.42, -width, length, 0);
+    ctx.quadraticCurveTo(length * 0.42, width, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(175, 220, 120, 0.35)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(length * 0.08, 0);
+    ctx.lineTo(length * 0.85, 0);
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  for (let c = 0; c < 46; c++) {
+    const ang = rnd() * Math.PI * 2;
+    const rad = Math.pow(rnd(), 0.65) * 185;
+    const baseX = 256 + Math.cos(ang) * rad;
+    const baseY = 235 + Math.sin(ang) * rad * 0.88;
+    const baseDir = Math.PI * 0.35 + (rnd() - 0.5) * 1.7;
+    const leafCount = 3 + Math.floor(rnd() * 3);
+
+    for (let l = 0; l < leafCount; l++) {
+      const spread = (l - (leafCount - 1) * 0.5) * 0.34 + (rnd() - 0.5) * 0.14;
+      const len = 58 + rnd() * 44;
+      const wid = 8.5 + rnd() * 4.5;
+      drawBambooLeaf(baseX, baseY, len, wid, baseDir + spread, rnd());
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  return texture;
+}
