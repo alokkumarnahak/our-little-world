@@ -7,7 +7,8 @@ export type FloraTheme =
   | 'sakura_hill'       // Expansion: Painted sakura blossom sprays & soft meadow
   | 'lavender_terrace'  // Expansion: Lavender fields, cypress & golden wildflowers
   | 'autumn_maple'      // Expansion: Crimson/amber maples & mossy creek boulders
-  | 'bamboo_hollow';    // Expansion: Towering emerald bamboo, stone lanterns & fireflies
+  | 'bamboo_hollow'     // Expansion: Towering emerald bamboo, stone lanterns & fireflies
+  | 'coastal_cove';     // Expansion: Turquoise ocean cove, sea stacks & cliffside lighthouse
 
 export interface WorldRegion {
   id: string;
@@ -105,6 +106,29 @@ export const WORLD_REGIONS: WorldRegion[] = [
       const rimT = Math.max(0, Math.min(1, (dist - 18) / 28));
       const rim = Math.sin(rimT * Math.PI * 0.85) * 2.15;
       return (0.45 + rim) * weight;
+    },
+  },
+  {
+    id: 'coastal_cove',
+    name: 'Turquoise Coastal Cove & Sea Stacks',
+    center: [-118, 134],
+    floorRadius: 60,
+    blendRadius: 44,
+    floraTheme: 'coastal_cove',
+    grassProfile: 'manicured',
+    // Carves a deep turquoise cove basin to the SW while raising a rocky lighthouse bluff to the NW
+    elevationOffset: (x: number, z: number, weight: number) => {
+      // Deepen bay basin centered at (-122, 152) below WATER_LEVEL (1.15m)
+      const bayDist = Math.hypot(x - (-122), z - 152);
+      const bayT = Math.max(0, 1.0 - bayDist / 42.0);
+      const bayCarve = -(bayT * bayT * (3.0 - 2.0 * bayT)) * 5.2;
+
+      // Raise rocky lighthouse headland at (-144, 116)
+      const bluffDist = Math.hypot(x - (-144), z - 116);
+      const bluffT = Math.max(0, 1.0 - bluffDist / 22.0);
+      const bluffRise = (bluffT * bluffT * (3.0 - 2.0 * bluffT)) * 4.8;
+
+      return (bayCarve + bluffRise) * weight;
     },
   },
 ];
@@ -255,6 +279,10 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
   // Bamboo Hollow Moon Deck & Stone Spring clearings
   if (Math.hypot(x - 127.5, z - 104.5) < 4.2) return true;
   if (Math.hypot(x - 114.5, z - 98.5) < 5.4) return true;
+
+  // Coastal Cove Pier & Lighthouse Headland clearings
+  if (Math.hypot(x - (-110), z - 128) < 6.5) return true;
+  if (Math.hypot(x - (-144), z - 116) < 6.0) return true;
 
   // Mossy stone path from Autumn Maple Creek (62, 122) to Bamboo Hollow (122, 102)
   const bx = 122 - 62;

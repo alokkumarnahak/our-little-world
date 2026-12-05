@@ -7,6 +7,7 @@ import { SAKURA_HILL_SPOT } from '../world/regions/SakuraHillRegion';
 import { LAVENDER_TERRACE_SPOT } from '../world/regions/LavenderTerraceRegion';
 import { AUTUMN_CREEK_SPOT } from '../world/regions/AutumnMapleRegion';
 import { BAMBOO_HOLLOW_SPOT } from '../world/regions/BambooHollowRegion';
+import { COASTAL_COVE_SPOT } from '../world/regions/CoastalCoveRegion';
 import { LakesideCampfire } from './LakesideCampfire';
 import { LavenderRiverNook } from './LavenderRiverNook';
 import { ValleyPanoramaKnoll } from './ValleyPanoramaKnoll';
@@ -49,6 +50,7 @@ export const RESTING_SPOTS: RestingSpot[] = [
   LAVENDER_TERRACE_SPOT,
   AUTUMN_CREEK_SPOT,
   BAMBOO_HOLLOW_SPOT,
+  COASTAL_COVE_SPOT,
 ];
 
 export const RestingSpots: React.FC = () => {

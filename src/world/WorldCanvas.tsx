@@ -19,6 +19,7 @@ import { SakuraHillRegion } from './regions/SakuraHillRegion';
 import { LavenderTerraceRegion } from './regions/LavenderTerraceRegion';
 import { AutumnMapleRegion } from './regions/AutumnMapleRegion';
 import { BambooHollowRegion } from './regions/BambooHollowRegion';
+import { CoastalCoveRegion } from './regions/CoastalCoveRegion';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { NatureControls } from '../controls/NatureControls';
@@ -99,6 +100,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Region 5 Expansion: South-East Moonlit Firefly & Bamboo Hollow */}
           <BambooHollowRegion />
+
+          {/* Region 6 Expansion: South-West Turquoise Coastal Cove & Sea Stacks */}
+          <CoastalCoveRegion />
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />
