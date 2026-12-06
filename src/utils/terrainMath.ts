@@ -2,7 +2,7 @@ import { fbm, ridgeNoise, perlin2D } from './noise';
 import { getRegionEscarpmentDistance, getRegionElevationOffset } from '../world/regions/regionRegistry';
 import {
   WATER_LEVEL,
-  getRiverBedCarve,
+  applyRiverChannelCarve,
   getLakeCarve,
   getPlungePoolCarve,
 } from './riverMath';
@@ -39,8 +39,7 @@ export function getUpperRiverCenterX(z: number): number {
  * - Calm lake basin with gentle shoreline shelves
  */
 export function getTerrainHeight(x: number, z: number): number {
-  // 1. Shared Sinuous River Channel, Heart Lake & Waterfall Plunge Pool
-  const riverCarve = getRiverBedCarve(x, z);
+  // 1. Shared Heart Lake & Waterfall Plunge Pool
   const lakeCarve = getLakeCarve(x, z);
   const plungePoolCarve = getPlungePoolCarve(x, z);
 
@@ -90,8 +89,9 @@ export function getTerrainHeight(x: number, z: number): number {
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
 
-  // Subtract river, lake, plunge pool and upper river depressions
-  h -= (riverCarve + lakeCarve + upperRiverCarve + plungePoolCarve);
+  // Subtract lake, plunge pool and upper river depressions, then carve continuous river channel
+  h -= (lakeCarve + upperRiverCarve + plungePoolCarve);
+  h = applyRiverChannelCarve(h, x, z);
 
   return h;
 }
