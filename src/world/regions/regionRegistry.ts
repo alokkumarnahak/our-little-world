@@ -99,13 +99,13 @@ export const WORLD_REGIONS: WorldRegion[] = [
     blendRadius: 44,
     floraTheme: 'bamboo_hollow',
     grassProfile: 'manicured',
-    // Sheltered mossy bowl with a gentle outer bamboo-grove rim around r = 20..52m
+    // Sheltered mossy hollow lifted cleanly above shoreline silt band (>2.5m) with a gentle bamboo-grove rim
     elevationOffset: (x: number, z: number, weight: number) => {
       const dist = Math.hypot(x - 122, z - 102);
-      if (dist <= 18) return 0.45 * weight;
+      if (dist <= 18) return 1.65 * weight;
       const rimT = Math.max(0, Math.min(1, (dist - 18) / 28));
-      const rim = Math.sin(rimT * Math.PI * 0.85) * 2.15;
-      return (0.45 + rim) * weight;
+      const rim = Math.sin(rimT * Math.PI * 0.85) * 1.95;
+      return (1.65 + rim) * weight;
     },
   },
   {

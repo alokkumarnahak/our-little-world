@@ -11,7 +11,7 @@ import { RestingSpot } from '../../types';
 
 const DECK_X = 127.5;
 const DECK_Z = 104.5;
-// Local +Z faces directly toward the Stone Spring Basin (-13.0, -6.0)
+// Local +Z faces directly toward the Natural Forest Spring Pond (-13.0, -6.0)
 const DECK_ROT_Y = Math.atan2(-13.0, -6.0);
 const DECK_GROUND_Y = getTerrainHeight(DECK_X, DECK_Z);
 
@@ -19,26 +19,26 @@ const SPRING_X = 114.5;
 const SPRING_Z = 98.5;
 const SPRING_GROUND_Y = getTerrainHeight(SPRING_X, SPRING_Z);
 
-// Bench sits slightly back on the moon deck, facing directly WNW across the stone spring & bamboo cathedral
-const BENCH_WORLD_X = DECK_X + Math.sin(DECK_ROT_Y) * -0.55;
-const BENCH_WORLD_Z = DECK_Z + Math.cos(DECK_ROT_Y) * -0.55;
+// Bench sits slightly back on the cedar engawa veranda, looking WNW across the rock-lined spring & bamboo grove
+const BENCH_WORLD_X = DECK_X + Math.sin(DECK_ROT_Y) * -0.65;
+const BENCH_WORLD_Z = DECK_Z + Math.cos(DECK_ROT_Y) * -0.65;
 
 export const BAMBOO_HOLLOW_SPOT: RestingSpot = {
   id: 'bamboo_moon_deck',
   name: 'Bamboo Hollow Moon Deck',
-  position: [BENCH_WORLD_X, DECK_GROUND_Y + 1.34, BENCH_WORLD_Z],
-  lookAt: [SPRING_X - 1.8, SPRING_GROUND_Y + 0.35, SPRING_Z - 0.6],
+  position: [BENCH_WORLD_X, DECK_GROUND_Y + 1.52, BENCH_WORLD_Z],
+  lookAt: [SPRING_X - 0.8, SPRING_GROUND_Y + 0.15, SPRING_Z - 0.3],
   description:
-    'A secluded cedar and bamboo tea pavilion beside a stone spring basin, framed by dense emerald bamboo groves and drifting fireflies.',
+    'A serene cedar and bamboo engawa veranda beside a boulder-lined forest spring, framed by dense emerald bamboo and fireflies.',
 };
 
 /**
  * Region 5 Expansion: South-East Moonlit Firefly & Bamboo Hollow (`center: [122, 102]`)
- * - 168 segmented emerald bamboo culms with swaying feathered leaf-spray canopies
- * - Mossy flagstone trail connecting from Autumn Maple Creek (62, 122) into the hollow
- * - 9 carved granite toro stone lanterns with warm amber paper-screen glow
- * - Raised stone spring basin with bamboo water spout & reflective water surface
- * - Cedar & bamboo moon-viewing deck with tea tray and 200 drifting fireflies
+ * - 440 clustered emerald bamboo culms with 3-tier swaying feathered leaf-spray canopies
+ * - Natural boulder-lined forest spring pond with lily pads, lotus blooms & bamboo water spout
+ * - Clusters of arching forest ferns & weathered river stones nestled in lush emerald turf
+ * - Open-slatted cedar engawa veranda with bamboo pergola rafters, lattice andon & oval chochin lanterns
+ * - 260 drifting golden-green fireflies & 9 carved granite toro stone lanterns
  */
 export const BambooHollowRegion: React.FC = () => {
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
@@ -52,10 +52,9 @@ export const BambooHollowRegion: React.FC = () => {
   const bambooSprayTex = useMemo(() => createBambooLeafSprayTexture(), []);
   const glowTex = useMemo(() => createSoftGlowParticleTexture(), []);
 
-  // 1. Segmented Bamboo Culm Geometry + Canopy Spray Cluster Geometry + 168 Culm Transforms
+  // 1. Segmented Bamboo Culm Geometry + Canopy Spray Cluster Geometry + 440 Clustered Culms
   const { culmGeo, sprayClusterGeo, culmMatrices, culmColors, sprayMatrices, sprayColors } =
     useMemo(() => {
-      // Build a 1m unit-height segmented bamboo culm with 6 subtle internode rings
       const cPos: number[] = [];
       const cNorm: number[] = [];
       const cIdx: number[] = [];
@@ -93,7 +92,6 @@ export const BambooHollowRegion: React.FC = () => {
         const t1 = 1.0 - (s + 1) * 0.08;
         appendCylinder(y0, y1, 0.085 * t0, 0.082 * t1, 7);
         if (s > 0) {
-          // Subtle raised bamboo node ring
           appendCylinder(y0 - 0.008, y0 + 0.008, 0.095 * t0, 0.095 * t0, 7);
         }
       }
@@ -103,7 +101,6 @@ export const BambooHollowRegion: React.FC = () => {
       builtCulmGeo.setAttribute('normal', new THREE.Float32BufferAttribute(cNorm, 3));
       builtCulmGeo.setIndex(cIdx);
 
-      // Crossed double-card bamboo leaf spray cluster
       const sPos: number[] = [];
       const sNorm: number[] = [];
       const sUv: number[] = [];
@@ -141,7 +138,6 @@ export const BambooHollowRegion: React.FC = () => {
       builtSprayGeo.setAttribute('uv', new THREE.Float32BufferAttribute(sUv, 2));
       builtSprayGeo.setIndex(sIdx);
 
-      // Deterministic PRNG for 168 bamboo culms in natural clumps around the hollow
       let seed = 88421;
       const rnd = () => {
         seed = (seed * 16807) % 2147483647;
@@ -156,6 +152,20 @@ export const BambooHollowRegion: React.FC = () => {
         const cx = 62 + proj * bx;
         const cz = 122 + proj * bz + Math.sin(proj * Math.PI) * 3.5;
         return Math.hypot(px - cx, pz - cz) < 2.6;
+      };
+
+      const isInSightCorridor = (px: number, pz: number) => {
+        const vx = SPRING_X - DECK_X;
+        const vz = SPRING_Z - DECK_Z;
+        const vLen = Math.hypot(vx, vz);
+        const ux = vx / vLen;
+        const uz = vz / vLen;
+        const dx = px - DECK_X;
+        const dz = pz - DECK_Z;
+        const along = dx * ux + dz * uz;
+        if (along < 0 || along > 42) return false;
+        const perp = Math.abs(dx * -uz + dz * ux);
+        return perp < 4.2 + along * 0.08;
       };
 
       const culmMats: THREE.Matrix4[] = [];
@@ -177,25 +187,9 @@ export const BambooHollowRegion: React.FC = () => {
         new THREE.Color('#5fa34b'),
       ];
 
-      // Keep a narrow scenic sightline from the Moon Deck across the Spring Basin toward WNW peaks
-      const isInSightCorridor = (px: number, pz: number) => {
-        const vx = SPRING_X - DECK_X;
-        const vz = SPRING_Z - DECK_Z;
-        const vLen = Math.hypot(vx, vz);
-        const ux = vx / vLen;
-        const uz = vz / vLen;
-        const dx = px - DECK_X;
-        const dz = pz - DECK_Z;
-        const along = dx * ux + dz * uz;
-        if (along < 0 || along > 42) return false;
-        const perp = Math.abs(dx * -uz + dz * ux);
-        return perp < 4.2 + along * 0.08;
-      };
-
       const dummy = new THREE.Object3D();
       let clumpAttempts = 0;
 
-      // Spawn ~110 natural bamboo clumps of 3-5 stalks (~440 culms total)
       while (culmMats.length < 440 && clumpAttempts < 900) {
         clumpAttempts++;
         const angle = rnd() * Math.PI * 2;
@@ -230,7 +224,6 @@ export const BambooHollowRegion: React.FC = () => {
           culmMats.push(dummy.matrix.clone());
           culmCols.push(culmPalette[Math.floor(rnd() * culmPalette.length)]);
 
-          // 3 multi-tier canopy leaf sprays per culm (mid-upper lush cathedral)
           const sprayFracs = [0.56, 0.76, 0.93];
           for (let s = 0; s < sprayFracs.length; s++) {
             const frac = sprayFracs[s] + (rnd() - 0.5) * 0.06;
@@ -320,11 +313,11 @@ export const BambooHollowRegion: React.FC = () => {
       [84, 116.8, true],
       [98, 112.2, false],
       [110, 107.0, true],
-      [111.0, 102.5, false],
-      [119.5, 95.5, true],
+      [110.2, 102.2, false],
+      [119.5, 95.2, true],
       [123.5, 107.8, false],
       [130.5, 99.0, false],
-      [115.5, 91.8, false],
+      [115.5, 91.5, false],
     ];
     return coords.map(([x, z, hasLight]) => ({
       x,
@@ -334,51 +327,64 @@ export const BambooHollowRegion: React.FC = () => {
     }));
   }, []);
 
-  // 4. Velvety Moss Hummocks & Mossy Granite Boulders around Spring & Bamboo Bases
-  const { mossHummocks, mossyBoulders } = useMemo(() => {
-    const hummocks: Array<{ x: number; y: number; z: number; rx: number; ry: number; rz: number; color: string }> = [];
-    const boulders: Array<{ x: number; y: number; z: number; s: number; rotY: number }> = [];
+  // 4. Natural Boulder-Lined Forest Spring Ring & Arching Forest Ferns (no plastic spheres or concrete tubs)
+  const { springRimRocks, forestFerns } = useMemo(() => {
+    const rocks: Array<{
+      x: number;
+      y: number;
+      z: number;
+      sx: number;
+      sy: number;
+      sz: number;
+      rotY: number;
+      color: string;
+      hasMoss: boolean;
+    }> = [];
+    const ferns: Array<{ x: number; y: number; z: number; scale: number; rotY: number }> = [];
+
     let seed = 91823;
     const rnd = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    const mossPalette = ['#38662e', '#447838', '#2e5926', '#4f8540'];
+    const rockColors = ['#585e56', '#656c63', '#4b5149', '#6e746b'];
 
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + rnd() * 0.3;
-      const rad = 5.4 + rnd() * 7.5;
-      const x = SPRING_X + Math.cos(ang) * rad;
-      const z = SPRING_Z + Math.sin(ang) * rad;
-      if (Math.hypot(x - DECK_X, z - DECK_Z) < 4.5) continue;
-      const y = getTerrainHeight(x, z);
-      hummocks.push({
+    // 26 irregular overlapping boulders forming the natural spring shore
+    for (let i = 0; i < 26; i++) {
+      const ang = (i / 26) * Math.PI * 2 + (rnd() - 0.5) * 0.14;
+      const rad = 4.15 + (rnd() - 0.5) * 0.55;
+      const x = Math.cos(ang) * rad;
+      const z = Math.sin(ang) * rad;
+      rocks.push({
         x,
-        y: y - 0.12,
+        y: 0.14 + rnd() * 0.12,
         z,
-        rx: 1.2 + rnd() * 1.4,
-        ry: 0.28 + rnd() * 0.18,
-        rz: 1.1 + rnd() * 1.3,
-        color: mossPalette[i % mossPalette.length],
+        sx: 0.62 + rnd() * 0.55,
+        sy: 0.34 + rnd() * 0.28,
+        sz: 0.58 + rnd() * 0.48,
+        rotY: rnd() * Math.PI * 2,
+        color: rockColors[i % rockColors.length],
+        hasMoss: rnd() > 0.38,
       });
     }
 
-    for (let i = 0; i < 12; i++) {
-      const ang = (i / 12) * Math.PI * 2 + 0.25;
-      const rad = 4.9 + rnd() * 1.8;
+    // 28 natural forest fern clumps nestled around the spring boulders & deck perimeter
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + rnd() * 0.22;
+      const rad = 5.1 + rnd() * 6.5;
       const x = SPRING_X + Math.cos(ang) * rad;
       const z = SPRING_Z + Math.sin(ang) * rad;
-      if (Math.hypot(x - DECK_X, z - DECK_Z) < 4.2) continue;
-      boulders.push({
+      if (Math.hypot(x - DECK_X, z - DECK_Z) < 3.8) continue;
+      ferns.push({
         x,
-        y: getTerrainHeight(x, z) - 0.08,
+        y: getTerrainHeight(x, z),
         z,
-        s: 0.42 + rnd() * 0.48,
+        scale: 0.72 + rnd() * 0.55,
         rotY: rnd() * Math.PI * 2,
       });
     }
 
-    return { mossHummocks: hummocks, mossyBoulders: boulders };
+    return { springRimRocks: rocks, forestFerns: ferns };
   }, []);
 
   // 5. 260 Drifting Golden-Green Fireflies
@@ -409,7 +415,6 @@ export const BambooHollowRegion: React.FC = () => {
     return { geo, basePositions, phases, count };
   }, []);
 
-  // Subtle sway & firefly drift
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
 
@@ -418,7 +423,7 @@ export const BambooHollowRegion: React.FC = () => {
     }
 
     if (waterMatRef.current) {
-      waterMatRef.current.roughness = 0.08 + Math.sin(t * 1.4) * 0.02;
+      waterMatRef.current.roughness = 0.07 + Math.sin(t * 1.4) * 0.02;
     }
 
     if (firefliesRef.current) {
@@ -503,22 +508,18 @@ export const BambooHollowRegion: React.FC = () => {
       {/* Carved Granite Toro Stone Lanterns */}
       {stoneLanterns.map((l, idx) => (
         <group key={`toro-${idx}`} position={[l.x, l.y, l.z]}>
-          {/* Base Pedestal */}
           <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.24, 0.32, 0.32, 6]} />
             <meshStandardMaterial color="#686d66" roughness={0.9} />
           </mesh>
-          {/* Pillar */}
           <mesh position={[0, 0.58, 0]} castShadow>
             <cylinderGeometry args={[0.11, 0.14, 0.56, 6]} />
             <meshStandardMaterial color="#70756e" roughness={0.88} />
           </mesh>
-          {/* Firebox Platform */}
           <mesh position={[0, 0.9, 0]} castShadow>
             <cylinderGeometry args={[0.25, 0.18, 0.1, 6]} />
             <meshStandardMaterial color="#656a63" roughness={0.9} />
           </mesh>
-          {/* Glowing Shoji Firebox */}
           <mesh position={[0, 1.07, 0]}>
             <boxGeometry args={[0.24, 0.24, 0.24]} />
             <meshStandardMaterial
@@ -528,7 +529,6 @@ export const BambooHollowRegion: React.FC = () => {
               roughness={0.4}
             />
           </mesh>
-          {/* Pagoda Roof */}
           <mesh position={[0, 1.28, 0]} castShadow>
             <coneGeometry args={[0.36, 0.22, 6]} />
             <meshStandardMaterial color="#585e56" roughness={0.9} />
@@ -545,52 +545,102 @@ export const BambooHollowRegion: React.FC = () => {
         </group>
       ))}
 
-      {/* Raised Stone Spring Basin & Bamboo Water Spout (Shishi-odoshi) */}
-      <group position={[SPRING_X, SPRING_GROUND_Y + 0.18, SPRING_Z]}>
-        {/* Grounded Open-Top Granite Basin Wall (sunk into slope) */}
-        <mesh position={[0, -0.02, 0]} receiveShadow castShadow>
-          <cylinderGeometry args={[4.68, 4.92, 0.72, 24, 1, true]} />
-          <meshStandardMaterial color="#585f57" roughness={0.94} side={THREE.DoubleSide} />
+      {/* Arching Emerald Forest Ferns */}
+      {forestFerns.map((f, idx) => (
+        <group
+          key={`forest-fern-${idx}`}
+          position={[f.x, f.y, f.z]}
+          rotation={[0, f.rotY, 0]}
+          scale={f.scale}
+        >
+          {[0, 1, 2, 3, 4, 5].map((frond) => {
+            const ang = (frond / 6) * Math.PI * 2;
+            return (
+              <mesh
+                key={`frond-${frond}`}
+                position={[Math.cos(ang) * 0.28, 0.14, Math.sin(ang) * 0.28]}
+                rotation={[-1.08, -ang + Math.PI / 2, 0]}
+                castShadow
+              >
+                <planeGeometry args={[0.22, 0.72]} />
+                <meshStandardMaterial
+                  color={frond % 2 === 0 ? '#3d7033' : '#4d853f'}
+                  roughness={0.86}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+            );
+          })}
+        </group>
+      ))}
+
+      {/* Natural Boulder-Lined Forest Spring Pond & Bamboo Water Spout */}
+      <group position={[SPRING_X, SPRING_GROUND_Y, SPRING_Z]}>
+        {/* Dark Pebble Pond Bed */}
+        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[4.45, 28]} />
+          <meshStandardMaterial color="#212d26" roughness={0.96} />
         </mesh>
-        {/* Flat Carved Granite Coping Lip */}
-        <mesh position={[0, 0.34, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow castShadow>
-          <ringGeometry args={[4.15, 4.72, 24]} />
-          <meshStandardMaterial color="#687066" roughness={0.9} />
-        </mesh>
-        {/* Dark Pebble Basin Floor */}
-        <mesh position={[0, 0.24, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[4.2, 28]} />
-          <meshStandardMaterial color="#233029" roughness={0.95} />
-        </mesh>
-        {/* Calm Reflective Spring Water */}
-        <mesh position={[0, 0.29, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[4.18, 32]} />
+        {/* Calm Reflective Forest Spring Water */}
+        <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[4.38, 32]} />
           <meshStandardMaterial
             ref={waterMatRef}
-            color="#1e4d4a"
-            roughness={0.08}
-            metalness={0.35}
+            color="#1b4642"
+            roughness={0.07}
+            metalness={0.38}
             transparent
-            opacity={0.88}
+            opacity={0.9}
           />
         </mesh>
-        {/* Decorative Water Lily Pads */}
-        {[
-          [-1.3, -0.9, 0.36],
-          [1.5, 1.1, 0.3],
-          [-0.6, 1.8, 0.33],
-        ].map(([lx, lz, lr], i) => (
-          <mesh
-            key={`spring-lily-${i}`}
-            position={[lx, 0.305, lz]}
-            rotation={[-Math.PI / 2, 0, i * 1.4]}
+
+        {/* 26 Irregular Overlapping Granite & Mossy Rim Boulders */}
+        {springRimRocks.map((r, idx) => (
+          <group
+            key={`spring-rock-${idx}`}
+            position={[r.x, r.y, r.z]}
+            rotation={[0, r.rotY, 0]}
           >
-            <circleGeometry args={[lr, 14]} />
-            <meshStandardMaterial color="#3c7341" roughness={0.7} />
-          </mesh>
+            <mesh scale={[r.sx, r.sy, r.sz]} castShadow receiveShadow>
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color={r.color} roughness={0.94} flatShading />
+            </mesh>
+            {r.hasMoss && (
+              <mesh
+                position={[0, r.sy * 0.62, 0]}
+                scale={[r.sx * 0.72, r.sy * 0.35, r.sz * 0.72]}
+                receiveShadow
+              >
+                <dodecahedronGeometry args={[0.92, 0]} />
+                <meshStandardMaterial color="#3b6b32" roughness={0.95} />
+              </mesh>
+            )}
+          </group>
         ))}
-        {/* Bamboo Water Spout (Kakei) on NW Rim */}
-        <group position={[-3.9, 0.52, -1.8]} rotation={[0, 0.45, 0]}>
+
+        {/* Decorative Water Lily Pads & Delicate Lotus Blooms */}
+        {[
+          [-1.35, -0.85, 0.38, true],
+          [1.55, 1.05, 0.32, false],
+          [-0.55, 1.75, 0.35, true],
+          [0.85, -1.65, 0.28, false],
+        ].map(([lx, lz, lr, hasBloom], i) => (
+          <group key={`spring-lily-${i}`} position={[lx as number, 0.215, lz as number]}>
+            <mesh rotation={[-Math.PI / 2, 0, i * 1.4]}>
+              <circleGeometry args={[lr as number, 14]} />
+              <meshStandardMaterial color="#3c7341" roughness={0.7} />
+            </mesh>
+            {hasBloom && (
+              <mesh position={[0, 0.05, 0]}>
+                <dodecahedronGeometry args={[0.1, 0]} />
+                <meshStandardMaterial color="#f9e6ea" roughness={0.5} />
+              </mesh>
+            )}
+          </group>
+        ))}
+
+        {/* Bamboo Water Spout (Kakei) tucked on NW Boulders */}
+        <group position={[-3.75, 0.42, -1.75]} rotation={[0, 0.45, 0]}>
           <mesh position={[0, 0.15, 0]} castShadow>
             <cylinderGeometry args={[0.06, 0.07, 0.85, 8]} />
             <meshStandardMaterial color="#568240" roughness={0.6} />
@@ -602,34 +652,7 @@ export const BambooHollowRegion: React.FC = () => {
         </group>
       </group>
 
-      {/* Velvety Emerald Moss Hummocks */}
-      {mossHummocks.map((m, idx) => (
-        <mesh
-          key={`moss-mound-${idx}`}
-          position={[m.x, m.y, m.z]}
-          scale={[m.rx, m.ry, m.rz]}
-          receiveShadow
-        >
-          <sphereGeometry args={[1, 12, 8]} />
-          <meshStandardMaterial color={m.color} roughness={0.96} />
-        </mesh>
-      ))}
-
-      {/* Mossy Granite Boulders around Spring Rim */}
-      {mossyBoulders.map((b, idx) => (
-        <group key={`moss-boulder-${idx}`} position={[b.x, b.y, b.z]} rotation={[0, b.rotY, 0]} scale={b.s}>
-          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[0.75, 0]} />
-            <meshStandardMaterial color="#585f57" roughness={0.94} flatShading />
-          </mesh>
-          <mesh position={[0.05, 0.52, 0]} scale={[0.85, 0.38, 0.82]} receiveShadow>
-            <dodecahedronGeometry args={[0.62, 0]} />
-            <meshStandardMaterial color="#3d6e34" roughness={0.94} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Secluded Cedar & Bamboo Moon-Viewing Deck (Resting Spot) */}
+      {/* Open-Slatted Cedar & Bamboo Engawa Tea Veranda (Resting Spot) */}
       <group
         position={[DECK_X, DECK_GROUND_Y, DECK_Z]}
         rotation={[0, DECK_ROT_Y, 0]}
@@ -638,117 +661,176 @@ export const BambooHollowRegion: React.FC = () => {
           setActiveRestingSpot(BAMBOO_HOLLOW_SPOT);
         }}
       >
-        {/* Granite Plinth Foundation */}
-        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-          <boxGeometry args={[5.4, 0.42, 4.0]} />
-          <meshStandardMaterial color="#555b53" roughness={0.94} />
-        </mesh>
-        {/* Charred Cedar (Yakisugi) Timber Deck */}
-        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
-          <boxGeometry args={[5.1, 0.14, 3.7]} />
-          <meshStandardMaterial color="#3d2c22" roughness={0.84} />
-        </mesh>
-
-        {/* 4 Cedar Pavilion Corner Posts & Open Tea-House Roof Eaves */}
+        {/* Natural Fieldstone Corner Pier Footings */}
         {[
-          [-2.35, -1.65],
-          [2.35, -1.65],
-          [-2.35, 1.65],
-          [2.35, 1.65],
-        ].map(([px, pz], i) => (
-          <mesh key={`pavilion-post-${i}`} position={[px, 1.62, pz]} castShadow>
-            <cylinderGeometry args={[0.075, 0.085, 2.45, 8]} />
-            <meshStandardMaterial color="#3b281d" roughness={0.86} />
+          [-2.3, -1.6],
+          [2.3, -1.6],
+          [-2.3, 1.6],
+          [2.3, 1.6],
+          [0, -1.6],
+          [0, 1.6],
+        ].map(([fx, fz], i) => (
+          <mesh key={`deck-footing-${i}`} position={[fx, 0.08, fz]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.22, 0.28, 0.48, 7]} />
+            <meshStandardMaterial color="#5c6259" roughness={0.94} />
           </mesh>
         ))}
-        {/* Pitched Dark Cedar Pavilion Roof */}
-        <mesh position={[0, 3.08, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
-          <coneGeometry args={[4.1, 0.95, 4]} />
-          <meshStandardMaterial color="#2f2119" roughness={0.88} />
+
+        {/* Cedar Sub-Frame Beams */}
+        <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.95, 0.1, 3.5]} />
+          <meshStandardMaterial color="#422d20" roughness={0.88} />
         </mesh>
-        {/* Hanging Chochin Paper Lantern under Front Eave */}
-        <group position={[-1.55, 2.52, 1.45]}>
+
+        {/* 12 Individual Weathered Cedar Deck Planks */}
+        {Array.from({ length: 12 }, (_, i) => {
+          const pz = -1.65 + i * 0.3;
+          const shade = i % 3 === 0 ? '#6e4c35' : i % 3 === 1 ? '#63432e' : '#77533b';
+          return (
+            <mesh key={`deck-plank-${i}`} position={[0, 0.36, pz]} castShadow receiveShadow>
+              <boxGeometry args={[5.05, 0.06, 0.27]} />
+              <meshStandardMaterial color={shade} roughness={0.82} />
+            </mesh>
+          );
+        })}
+
+        {/* Natural Stepping Stone Entry on Rear/Side */}
+        <mesh position={[-2.9, 0.14, 0.2]} scale={[1.1, 0.35, 0.85]} receiveShadow castShadow>
+          <dodecahedronGeometry args={[0.52, 0]} />
+          <meshStandardMaterial color="#61675e" roughness={0.93} flatShading />
+        </mesh>
+
+        {/* 4 Round Cedar Pergola Posts */}
+        {[
+          [-2.3, -1.6],
+          [2.3, -1.6],
+          [-2.3, 1.6],
+          [2.3, 1.6],
+        ].map(([px, pz], i) => (
+          <mesh key={`pavilion-post-${i}`} position={[px, 1.66, pz]} castShadow>
+            <cylinderGeometry args={[0.07, 0.082, 2.7, 9]} />
+            <meshStandardMaterial color="#4f3626" roughness={0.84} />
+          </mesh>
+        ))}
+
+        {/* Open Cedar & Bamboo Pergola Eaves (filters dappled sunlight & moonlight) */}
+        {[-1.6, 1.6].map((bz, i) => (
+          <mesh key={`eave-beam-${i}`} position={[0, 2.95, bz]} castShadow>
+            <boxGeometry args={[5.2, 0.11, 0.14]} />
+            <meshStandardMaterial color="#4a3223" roughness={0.85} />
+          </mesh>
+        ))}
+        {Array.from({ length: 9 }, (_, i) => {
+          const rx = -2.2 + i * 0.55;
+          return (
+            <mesh
+              key={`bamboo-rafter-${i}`}
+              position={[rx, 3.04, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              castShadow
+            >
+              <cylinderGeometry args={[0.038, 0.042, 3.85, 7]} />
+              <meshStandardMaterial color="#648f48" roughness={0.62} />
+            </mesh>
+          );
+        })}
+
+        {/* Ribbed Oval Chochin Paper Lantern under Front-Right Eave */}
+        <group position={[1.85, 2.65, 1.55]}>
           <mesh position={[0, 0.22, 0]}>
-            <cylinderGeometry args={[0.015, 0.015, 0.44, 6]} />
+            <cylinderGeometry args={[0.012, 0.012, 0.35, 6]} />
             <meshStandardMaterial color="#2a1d15" />
           </mesh>
-          <mesh position={[0, 0, 0]}>
-            <cylinderGeometry args={[0.16, 0.14, 0.34, 12]} />
+          <mesh scale={[1, 1.38, 1]}>
+            <sphereGeometry args={[0.15, 14, 12]} />
             <meshStandardMaterial
-              color="#fff3d1"
+              color="#fff4d6"
               emissive="#ffae42"
               emissiveIntensity={lanternGlow}
-              roughness={0.4}
+              roughness={0.45}
             />
+          </mesh>
+          <mesh position={[0, 0.19, 0]}>
+            <cylinderGeometry args={[0.08, 0.08, 0.035, 10]} />
+            <meshStandardMaterial color="#2e2017" />
+          </mesh>
+          <mesh position={[0, -0.19, 0]}>
+            <cylinderGeometry args={[0.08, 0.08, 0.035, 10]} />
+            <meshStandardMaterial color="#2e2017" />
           </mesh>
         </group>
 
-        {/* Low Bamboo Back Rail */}
-        <mesh position={[0, 1.18, -1.65]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.045, 0.045, 4.85, 8]} />
-          <meshStandardMaterial color="#628f48" roughness={0.58} />
-        </mesh>
-
         {/* Low Cedar Tea Bench */}
-        <group position={[0, 0.47, -0.45]}>
+        <group position={[0, 0.39, -0.65]}>
           <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
-            <boxGeometry args={[2.35, 0.09, 0.72]} />
-            <meshStandardMaterial color="#4e3629" roughness={0.8} />
+            <boxGeometry args={[2.35, 0.08, 0.72]} />
+            <meshStandardMaterial color="#5c3f2d" roughness={0.8} />
           </mesh>
           {[-0.95, 0.95].map((lx, i) => (
             <mesh key={`bench-leg-${i}`} position={[lx, 0.17, 0]} castShadow>
-              <boxGeometry args={[0.14, 0.34, 0.6]} />
-              <meshStandardMaterial color="#3b281d" roughness={0.85} />
+              <boxGeometry args={[0.13, 0.34, 0.58]} />
+              <meshStandardMaterial color="#452f21" roughness={0.86} />
             </mesh>
           ))}
-          {/* Woven Moss-Green Cushions */}
-          <mesh position={[-0.52, 0.43, 0]} castShadow>
-            <boxGeometry args={[0.88, 0.09, 0.62]} />
+          <mesh position={[-0.52, 0.42, 0]} castShadow>
+            <boxGeometry args={[0.88, 0.08, 0.62]} />
             <meshStandardMaterial color="#5b7a53" roughness={0.92} />
           </mesh>
-          <mesh position={[0.52, 0.43, 0]} castShadow>
-            <boxGeometry args={[0.88, 0.09, 0.62]} />
+          <mesh position={[0.52, 0.42, 0]} castShadow>
+            <boxGeometry args={[0.88, 0.08, 0.62]} />
             <meshStandardMaterial color="#67875e" roughness={0.92} />
           </mesh>
-          {/* Folded Cream Throw */}
-          <mesh position={[0.68, 0.49, 0.06]} rotation={[0, 0.18, 0]} castShadow>
-            <boxGeometry args={[0.56, 0.05, 0.44]} />
+          <mesh position={[0.68, 0.47, 0.06]} rotation={[0, 0.18, 0]} castShadow>
+            <boxGeometry args={[0.56, 0.045, 0.44]} />
             <meshStandardMaterial color="#e8decb" roughness={0.95} />
           </mesh>
         </group>
 
         {/* Low Matcha Tea Table & Ceramic Teapot */}
-        <group position={[1.48, 0.47, 0.45]}>
+        <group position={[1.48, 0.39, 0.35]}>
           <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.78, 0.07, 0.58]} />
-            <meshStandardMaterial color="#4a3327" roughness={0.82} />
+            <boxGeometry args={[0.78, 0.06, 0.58]} />
+            <meshStandardMaterial color="#543929" roughness={0.82} />
           </mesh>
           <mesh position={[0, 0.12, 0]} castShadow>
-            <boxGeometry args={[0.62, 0.24, 0.44]} />
-            <meshStandardMaterial color="#38261c" roughness={0.86} />
+            <boxGeometry args={[0.6, 0.24, 0.42]} />
+            <meshStandardMaterial color="#3d291e" roughness={0.86} />
           </mesh>
-          {/* Teapot */}
-          <mesh position={[-0.12, 0.35, -0.04]} castShadow>
+          <mesh position={[-0.12, 0.34, -0.04]} castShadow>
             <sphereGeometry args={[0.1, 14, 12]} />
             <meshStandardMaterial color="#2c3531" roughness={0.38} />
           </mesh>
-          {/* Two Ceramic Cups */}
           {[-0.08, 0.16].map((cx, i) => (
-            <mesh key={`cup-${i}`} position={[cx, 0.32, 0.14]} castShadow>
+            <mesh key={`cup-${i}`} position={[cx, 0.31, 0.14]} castShadow>
               <cylinderGeometry args={[0.045, 0.038, 0.08, 12]} />
               <meshStandardMaterial color="#dfe6d5" roughness={0.45} />
             </mesh>
           ))}
         </group>
 
-        {/* Warm Paper Floor Andon Lantern on Deck */}
-        <group position={[-1.95, 0.47, 0.95]}>
-          <mesh position={[0, 0.05, 0]} castShadow>
-            <boxGeometry args={[0.32, 0.08, 0.32]} />
+        {/* Wood-Lattice Framed Andon Floor Lantern on Deck Corner */}
+        <group position={[-1.95, 0.39, 1.1]}>
+          <mesh position={[0, 0.04, 0]} castShadow>
+            <boxGeometry args={[0.32, 0.07, 0.32]} />
             <meshStandardMaterial color="#3a271d" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 0.34, 0]}>
-            <boxGeometry args={[0.24, 0.5, 0.24]} />
+          <mesh position={[0, 0.54, 0]} castShadow>
+            <boxGeometry args={[0.3, 0.04, 0.3]} />
+            <meshStandardMaterial color="#3a271d" roughness={0.85} />
+          </mesh>
+          {[
+            [-0.12, -0.12],
+            [0.12, -0.12],
+            [-0.12, 0.12],
+            [0.12, 0.12],
+          ].map(([rx, rz], i) => (
+            <mesh key={`andon-rib-${i}`} position={[rx, 0.29, rz]}>
+              <boxGeometry args={[0.025, 0.48, 0.025]} />
+              <meshStandardMaterial color="#3a271d" roughness={0.85} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.29, 0]}>
+            <boxGeometry args={[0.21, 0.44, 0.21]} />
             <meshStandardMaterial
               color="#fff3d1"
               emissive="#ffae42"
@@ -758,7 +840,7 @@ export const BambooHollowRegion: React.FC = () => {
           </mesh>
           {isLanternLit && (
             <pointLight
-              position={[0, 0.4, 0]}
+              position={[0, 0.36, 0]}
               color="#ffc575"
               intensity={timeOfDay === 'night' ? 2.6 : 1.5}
               distance={10}
@@ -768,7 +850,7 @@ export const BambooHollowRegion: React.FC = () => {
         </group>
       </group>
 
-      {/* 200 Drifting Golden-Green Fireflies */}
+      {/* 260 Drifting Golden-Green Fireflies */}
       <points ref={firefliesRef} geometry={fireflyData.geo}>
         <pointsMaterial
           map={glowTex}
