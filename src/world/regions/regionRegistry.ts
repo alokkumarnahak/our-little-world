@@ -1,4 +1,5 @@
 import { RestingSpot } from '../../types';
+import { getRiverCenterX } from '../../utils/riverMath';
 
 export type GrassProfile = 'manicured' | 'meadow' | 'alpine' | 'excluded';
 
@@ -292,6 +293,36 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
   const bClosestX = 62 + bProj * bx;
   const bClosestZ = 122 + bProj * bz + Math.sin(bProj * Math.PI) * 3.5;
   if (Math.hypot(x - bClosestX, z - bClosestZ) < 1.8) return true;
+
+  // Southern Maple Creek Footbridge deck (z = 108)
+  const southBridgeX = getRiverCenterX(108);
+  if (Math.abs(x - southBridgeX) < 7.6 && Math.abs(z - 108) < 2.2) return true;
+
+  // Maple Bridge east end (southBridgeX + 6.5, 108) to Bamboo Trail start (62, 122)
+  const mbStartX = southBridgeX + 6.5;
+  const mbDx = 62 - mbStartX;
+  const mbDz = 122 - 108;
+  const mbLenSq = mbDx * mbDx + mbDz * mbDz;
+  const mbProj = Math.max(0, Math.min(1, ((x - mbStartX) * mbDx + (z - 108) * mbDz) / mbLenSq));
+  if (Math.hypot(x - (mbStartX + mbProj * mbDx), z - (108 + mbProj * mbDz)) < 1.7) return true;
+
+  // Sakura Blossom Hill (-126, 46) to Coastal Cove Pier (-110.5, 123.5) bluff path
+  const scDx = -110.5 - (-126);
+  const scDz = 123.5 - 46;
+  const scLenSq = scDx * scDx + scDz * scDz;
+  const scProj = Math.max(0, Math.min(1, ((x - (-126)) * scDx + (z - 46) * scDz) / scLenSq));
+  const scCurveX = -126 + scProj * scDx - Math.sin(scProj * Math.PI) * 5.5;
+  const scCurveZ = 46 + scProj * scDz;
+  if (Math.hypot(x - scCurveX, z - scCurveZ) < 1.8) return true;
+
+  // Lavender Terrace (128, -4) to Bamboo Hollow (124, 86) eastern ridge path
+  const lbDx = 124 - 128;
+  const lbDz = 86 - (-4);
+  const lbLenSq = lbDx * lbDx + lbDz * lbDz;
+  const lbProj = Math.max(0, Math.min(1, ((x - 128) * lbDx + (z - (-4)) * lbDz) / lbLenSq));
+  const lbCurveX = 128 + lbProj * lbDx + Math.sin(lbProj * Math.PI) * 4.5;
+  const lbCurveZ = -4 + lbProj * lbDz;
+  if (Math.hypot(x - lbCurveX, z - lbCurveZ) < 1.8) return true;
 
   return false;
 }

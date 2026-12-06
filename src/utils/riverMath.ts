@@ -34,7 +34,8 @@ export function getRiverHalfWidth(z: number): number {
   const base = 4.9 + Math.sin(z * 0.045) * 0.6;
   const bridgePinch = Math.exp(-Math.pow((z - 32.0) / 14.0, 2)) * 0.65;
   const crossingPinch = Math.exp(-Math.pow((z - 56.0) / 10.0, 2)) * 0.75;
-  return Math.max(3.8, base - bridgePinch - crossingPinch);
+  const southBridgePinch = Math.exp(-Math.pow((z - 108.0) / 12.0, 2)) * 0.65;
+  return Math.max(3.8, base - bridgePinch - crossingPinch - southBridgePinch);
 }
 
 /** Normalized 2D downstream flow tangent (fx, fz) at coordinate Z. */
