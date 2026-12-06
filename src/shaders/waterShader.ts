@@ -145,25 +145,26 @@ export const WaterShader = {
       vec3 waterColor = mix(uShallowColor, uDeepColor, smoothstep(0.18, 2.0, vWaterDepth));
       vec3 throughWater = mix(riverbed, waterColor, absorption);
 
-      // 4. Schlick Fresnel Sky Reflection & Sunlight Specular Sparkle
-      float R0 = 0.022;
+      // 4. Schlick Fresnel Sky Reflection & Crisp Sunlight Specular Path
+      float R0 = 0.032;
       float cosTheta = max(dot(viewDir, normal), 0.0);
-      float fresnel = R0 + (1.0 - R0) * pow(1.0 - cosTheta, 4.8);
+      float fresnel = R0 + (1.0 - R0) * pow(1.0 - cosTheta, 4.2);
 
       vec3 halfVec = normalize(uSunDirection + viewDir);
       float NdotH = max(dot(normal, halfVec), 0.0);
-      float specular = pow(NdotH, 240.0) * 4.5;
-      float shimmer = pow(NdotH, 36.0) * 0.42;
+      float specular = pow(NdotH, 180.0) * 5.2;
+      float shimmer = pow(NdotH, 32.0) * 0.55;
 
-      vec3 reflection = mix(uSkyColor, uSunColor, 0.34);
-      vec3 finalSurface = mix(throughWater, reflection, fresnel);
+      vec3 horizonGlow = mix(uSkyColor, uSunColor, 0.44);
+      vec3 reflection = mix(uSkyColor * 1.05, horizonGlow, smoothstep(0.15, 0.85, fresnel));
+      vec3 finalSurface = mix(throughWater, reflection, clamp(fresnel * 1.12, 0.0, 0.92));
       finalSurface += uSunColor * (specular + shimmer);
 
-      // 5. Subtle Riffle Current Foam Threads in Narrow Stream Sections (no milky bank stripe)
-      float isStream = smoothstep(0.5, 1.1, vFlowSpeed);
-      float streakCoord = noise(vec2(vStreamArc * 0.35 - uTime * vFlowSpeed * 1.35, vCrossCoord * 1.7));
-      float centerRiffle = smoothstep(0.18, 0.9, vWaterDepth) * (1.0 - smoothstep(1.3, 2.2, vWaterDepth));
-      float riffleFoam = smoothstep(0.7, 0.92, streakCoord) * isStream * centerRiffle * 0.32;
+      // 5. Subtle Whitewater Riffle Current Threads in Narrow & Shallow Stream Sections
+      float isStream = smoothstep(0.45, 1.05, vFlowSpeed);
+      float streakCoord = noise(vec2(vStreamArc * 0.42 - uTime * vFlowSpeed * 1.45, vCrossCoord * 1.85));
+      float centerRiffle = smoothstep(0.14, 0.85, vWaterDepth) * (1.0 - smoothstep(1.25, 2.2, vWaterDepth));
+      float riffleFoam = smoothstep(0.66, 0.9, streakCoord) * isStream * centerRiffle * 0.38;
       finalSurface = mix(finalSurface, uFoamColor, riffleFoam);
 
       // 6. Feathered Transparent Shoreline Margin revealing wet gravel cleanly

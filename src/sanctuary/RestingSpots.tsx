@@ -216,19 +216,28 @@ export const RestingSpots: React.FC = () => {
                   <meshStandardMaterial color="#3a291d" roughness={0.94} />
                 </mesh>
                 {(pIdx === 0 || pIdx === 4) && (
-                  <group position={[0, 0.64, 0]}>
+                  <group position={[0, 0.7, 0]}>
                     <mesh>
-                      <cylinderGeometry args={[0.06, 0.06, 0.14, 6]} />
+                      <cylinderGeometry args={[0.1, 0.09, 0.22, 6]} />
                       <meshStandardMaterial
                         color="#fff2cf"
                         emissive="#ffaf42"
-                        emissiveIntensity={1.8}
+                        emissiveIntensity={2.2}
                       />
                     </mesh>
-                    <mesh position={[0, 0.1, 0]}>
-                      <coneGeometry args={[0.11, 0.07, 4]} />
+                    <mesh position={[0, 0.14, 0]}>
+                      <coneGeometry args={[0.15, 0.09, 4]} />
                       <meshStandardMaterial color="#3b2b1e" roughness={0.85} />
                     </mesh>
+                    {zOff > 0 && (
+                      <pointLight
+                        position={[0, 0.02, 0]}
+                        color="#ffb85c"
+                        intensity={1.6}
+                        distance={11}
+                        decay={1.8}
+                      />
+                    )}
                   </group>
                 )}
               </group>

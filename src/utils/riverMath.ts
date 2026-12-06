@@ -54,20 +54,37 @@ export function getRiverSurfaceY(z: number): number {
   return WATER_LEVEL - (z - 120.0) * 0.008;
 }
 
-/** Carved riverbed depth below surrounding meadow baseline at (x, z). */
+/**
+ * Carved riverbed depth below surrounding meadow baseline at (x, z).
+ * Features asymmetric meandering geometry: gentle gravel point bars on inside bends
+ * and steeper cut-banks on outside bends (kept symmetric at bridges & crossings).
+ */
 export function getRiverBedCarve(x: number, z: number): number {
   if (z <= -67.0) return 0;
 
   const riverX = getRiverCenterX(z);
-  const distToRiver = Math.abs(x - riverX);
+  const dx = x - riverX;
+  const distToRiver = Math.abs(dx);
   const halfWidth = getRiverHalfWidth(z);
 
-  if (distToRiver >= halfWidth) return 0;
+  // Curvature determines inside point-bar vs outside cut-bank
+  const d2x = getRiverCenterX(z + 4.0) - 2.0 * riverX + getRiverCenterX(z - 4.0);
+  const bridgeCalm = 1.0 - Math.exp(-Math.pow((z - 32.0) / 8.0, 2));
+  const crossingCalm = 1.0 - Math.exp(-Math.pow((z - 56.0) / 6.0, 2));
+  const bendBias = Math.tanh(d2x * 1.45) * bridgeCalm * crossingCalm;
 
-  const normDist = distToRiver / halfWidth;
-  // Shallow gravel shelf on outer 25%, clear sculpted center channel
+  const isInsideBend = dx * bendBias > 0;
+  const absBias = Math.abs(bendBias);
+  const effectiveHalfW = isInsideBend
+    ? halfWidth * (1.0 + 0.22 * absBias)
+    : halfWidth * (1.0 - 0.08 * absBias);
+
+  if (distToRiver >= effectiveHalfW) return 0;
+
+  const normDist = distToRiver / effectiveHalfW;
   const channelProfile = Math.max(0, Math.cos(normDist * Math.PI * 0.5));
-  return Math.pow(channelProfile, 1.65) * 2.45;
+  const slopePow = isInsideBend ? 1.95 : 1.45;
+  return Math.pow(channelProfile, slopePow) * 2.45;
 }
 
 /** Carved Heart Lake basin depression centered near (18, -18). */
