@@ -14,20 +14,21 @@ const LIGHTHOUSE_Y = getTerrainHeight(LIGHTHOUSE_X, LIGHTHOUSE_Z);
 
 const PIER_X = -110.5;
 const PIER_Z = 128.5;
-const PIER_ROT_Y = -2.42; // Faces SW across the turquoise bay, sea stacks & lighthouse
+// Local +Z extends SSW out into the turquoise bay; bench faces local +Z toward bay, sea stacks & lighthouse
+const PIER_ROT_Y = Math.atan2(BAY_X - PIER_X, BAY_Z - PIER_Z);
 const PIER_Y = WATER_LEVEL + 0.78;
 
-const BENCH_LOCAL_Z = -0.35;
+const BENCH_LOCAL_Z = 0.85;
 const BENCH_WORLD_X = PIER_X + Math.sin(PIER_ROT_Y) * BENCH_LOCAL_Z;
 const BENCH_WORLD_Z = PIER_Z + Math.cos(PIER_ROT_Y) * BENCH_LOCAL_Z;
 
 export const COASTAL_COVE_SPOT: RestingSpot = {
   id: 'coastal_cove_pier',
   name: 'Turquoise Cove Pier',
-  position: [BENCH_WORLD_X, PIER_Y + 0.92, BENCH_WORLD_Z],
-  lookAt: [-129.0, 2.35, 149.0],
+  position: [BENCH_WORLD_X, PIER_Y + 1.18, BENCH_WORLD_Z],
+  lookAt: [-133.5, 3.2, 142.0],
   description:
-    'A weathered cedar pier overlooking a turquoise coastal cove, granite sea stacks, and a cliffside lighthouse.',
+    'A weathered cedar pier with a moored rowboat, brass dock lanterns, and panoramic views of the turquoise cove, sea stacks, and lighthouse.',
 };
 
 /**
@@ -44,6 +45,7 @@ export const CoastalCoveRegion: React.FC = () => {
 
   const beaconRef = useRef<THREE.Group>(null);
   const gullsRef = useRef<THREE.Group>(null);
+  const boatRef = useRef<THREE.Group>(null);
 
   // 1. Custom Turquoise Cove Water Mesh with Vertex Depth Attribute
   const waterGeo = useMemo(() => {
@@ -201,6 +203,12 @@ export const CoastalCoveRegion: React.FC = () => {
       beaconRef.current.rotation.y = t * 0.65;
     }
 
+    if (boatRef.current) {
+      boatRef.current.position.y = WATER_LEVEL + 0.06 + Math.sin(t * 1.3) * 0.04;
+      boatRef.current.rotation.z = Math.sin(t * 1.1) * 0.035;
+      boatRef.current.rotation.x = Math.cos(t * 0.9) * 0.025;
+    }
+
     if (gullsRef.current) {
       gullsRef.current.children.forEach((child, idx) => {
         const g = gullSeeds[idx];
@@ -355,9 +363,9 @@ export const CoastalCoveRegion: React.FC = () => {
           </mesh>
         ))}
 
-        {/* Two Warm Brass Dock Lanterns at Water-Facing End */}
+        {/* Two Warm Brass Dock Lanterns at Water-Facing End (local +Z) */}
         {[-1.35, 1.35].map((lx, i) => (
-          <group key={`pier-lantern-${i}`} position={[lx, 0.5, -3.35]}>
+          <group key={`pier-lantern-${i}`} position={[lx, 0.5, 3.45]}>
             <mesh position={[0, -0.2, 0]} castShadow>
               <cylinderGeometry args={[0.07, 0.08, 0.55, 8]} />
               <meshStandardMaterial color="#3c2b20" roughness={0.85} />
@@ -381,6 +389,34 @@ export const CoastalCoveRegion: React.FC = () => {
             )}
           </group>
         ))}
+
+        {/* Mooring Bollards & Rope Side Rails */}
+        {[-1.5, 1.5].map((rx, sideIdx) => (
+          <group key={`pier-rail-${sideIdx}`}>
+            {[-2.2, 0.2, 2.5].map((rz, j) => (
+              <mesh key={`bollard-${sideIdx}-${j}`} position={[rx, 0.36, rz]} castShadow>
+                <cylinderGeometry args={[0.075, 0.085, 0.65, 8]} />
+                <meshStandardMaterial color="#473426" roughness={0.9} />
+              </mesh>
+            ))}
+            <mesh position={[rx, 0.55, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.025, 0.025, 4.8, 6]} />
+              <meshStandardMaterial color="#b59d78" roughness={0.95} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Brass Coastal Spyglass on Front-Right Pier Corner */}
+        <group position={[1.15, 0.08, 2.75]} rotation={[0, -0.25, 0]}>
+          <mesh position={[0, 0.48, 0]} castShadow>
+            <cylinderGeometry args={[0.03, 0.05, 0.96, 8]} />
+            <meshStandardMaterial color="#3d2c20" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.98, 0.05]} rotation={[Math.PI / 2 - 0.12, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.045, 0.065, 0.55, 10]} />
+            <meshStandardMaterial color="#c99b49" roughness={0.32} metalness={0.78} />
+          </mesh>
+        </group>
 
         {/* Cushioned Cedar Pier Bench */}
         <group position={[0, 0.08, BENCH_LOCAL_Z]}>
@@ -413,6 +449,43 @@ export const CoastalCoveRegion: React.FC = () => {
           </mesh>
         </group>
       </group>
+
+      {/* Gently Bobbing Wooden Rowboat Moored Beside the Pier */}
+      <group ref={boatRef} position={[-115.2, WATER_LEVEL + 0.06, 133.2]} rotation={[0, -0.35, 0]}>
+        <mesh position={[0, 0.18, 0]} scale={[1.0, 0.55, 2.2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.72, 0.48, 0.72, 10]} />
+          <meshStandardMaterial color="#6e4b34" roughness={0.86} />
+        </mesh>
+        <mesh position={[0, 0.36, 0]} scale={[0.88, 0.2, 2.0]}>
+          <cylinderGeometry args={[0.65, 0.42, 0.4, 10]} />
+          <meshStandardMaterial color="#422c1e" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.4, 0]} castShadow>
+          <boxGeometry args={[1.15, 0.06, 0.28]} />
+          <meshStandardMaterial color="#875f43" roughness={0.82} />
+        </mesh>
+      </group>
+
+      {/* Coastal Shore Boulders & Driftwood along the Sandy Crescent */}
+      {[
+        [-105.5, 127.0, 0.85],
+        [-117.5, 124.2, 0.95],
+        [-127.0, 123.5, 1.1],
+        [-103.0, 134.5, 0.75],
+        [-134.0, 128.0, 1.05],
+      ].map(([bx, bz, bs], idx) => (
+        <mesh
+          key={`shore-boulder-${idx}`}
+          position={[bx, getTerrainHeight(bx, bz) + 0.1, bz]}
+          scale={[bs * 1.2, bs * 0.7, bs]}
+          rotation={[0, idx * 1.3, 0]}
+          castShadow
+          receiveShadow
+        >
+          <dodecahedronGeometry args={[0.75, 0]} />
+          <meshStandardMaterial color="#5c625d" roughness={0.94} flatShading />
+        </mesh>
+      ))}
 
       {/* Wind-Sculpted Coastal Pines */}
       {coastalPines.map((p, idx) => (
