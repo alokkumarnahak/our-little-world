@@ -34,7 +34,7 @@ export function getRiverHalfWidth(z: number): number {
   const base = 4.9 + Math.sin(z * 0.045) * 0.6;
   const bridgePinch = Math.exp(-Math.pow((z - 32.0) / 14.0, 2)) * 0.65;
   const crossingPinch = Math.exp(-Math.pow((z - 56.0) / 10.0, 2)) * 0.75;
-  const southBridgePinch = Math.exp(-Math.pow((z - 108.0) / 12.0, 2)) * 0.65;
+  const southBridgePinch = Math.exp(-Math.pow((z - 165.0) / 12.0, 2)) * 0.65;
   return Math.max(3.8, base - bridgePinch - crossingPinch - southBridgePinch);
 }
 
@@ -73,7 +73,7 @@ export function applyRiverChannelCarve(baseH: number, x: number, z: number): num
   const d2x = getRiverCenterX(z + 4.0) - 2.0 * riverX + getRiverCenterX(z - 4.0);
   const bridgeCalm = 1.0 - Math.exp(-Math.pow((z - 32.0) / 8.0, 2));
   const crossingCalm = 1.0 - Math.exp(-Math.pow((z - 56.0) / 6.0, 2));
-  const southBridgeCalm = 1.0 - Math.exp(-Math.pow((z - 108.0) / 8.0, 2));
+  const southBridgeCalm = 1.0 - Math.exp(-Math.pow((z - 165.0) / 8.0, 2));
   const bendBias = Math.tanh(d2x * 1.45) * bridgeCalm * crossingCalm * southBridgeCalm;
 
   const isInsideBend = dx * bendBias > 0;

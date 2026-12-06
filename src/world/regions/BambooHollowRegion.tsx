@@ -8,15 +8,17 @@ import {
 } from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
+import { REGION_CENTERS } from './regionRegistry';
 
-const DECK_X = 127.5;
-const DECK_Z = 104.5;
+const [BAMBOO_CX, BAMBOO_CZ] = REGION_CENTERS.bamboo;
+const DECK_X = BAMBOO_CX + 5.5;
+const DECK_Z = BAMBOO_CZ + 2.5;
 // Local +Z faces directly toward the Natural Forest Spring Pond (-13.0, -6.0)
 const DECK_ROT_Y = Math.atan2(-13.0, -6.0);
 const DECK_GROUND_Y = getTerrainHeight(DECK_X, DECK_Z);
 
-const SPRING_X = 114.5;
-const SPRING_Z = 98.5;
+const SPRING_X = BAMBOO_CX - 7.5;
+const SPRING_Z = BAMBOO_CZ - 3.5;
 const SPRING_GROUND_Y = getTerrainHeight(SPRING_X, SPRING_Z);
 
 // Bench sits slightly back on the cedar engawa veranda, looking WNW across the rock-lined spring & bamboo grove
@@ -144,13 +146,15 @@ export const BambooHollowRegion: React.FC = () => {
         return (seed - 1) / 2147483646;
       };
 
+      const trailStartX = BAMBOO_CX - 60;
+      const trailStartZ = BAMBOO_CZ + 20;
       const isBlockedByTrail = (px: number, pz: number) => {
-        const bx = 122 - 62;
-        const bz = 102 - 122;
+        const bx = BAMBOO_CX - trailStartX;
+        const bz = BAMBOO_CZ - trailStartZ;
         const lenSq = bx * bx + bz * bz;
-        const proj = Math.max(0, Math.min(1, ((px - 62) * bx + (pz - 122) * bz) / lenSq));
-        const cx = 62 + proj * bx;
-        const cz = 122 + proj * bz + Math.sin(proj * Math.PI) * 3.5;
+        const proj = Math.max(0, Math.min(1, ((px - trailStartX) * bx + (pz - trailStartZ) * bz) / lenSq));
+        const cx = trailStartX + proj * bx;
+        const cz = trailStartZ + proj * bz + Math.sin(proj * Math.PI) * 3.5;
         return Math.hypot(px - cx, pz - cz) < 2.6;
       };
 
@@ -190,12 +194,12 @@ export const BambooHollowRegion: React.FC = () => {
       const dummy = new THREE.Object3D();
       let clumpAttempts = 0;
 
-      while (culmMats.length < 440 && clumpAttempts < 900) {
+      while (culmMats.length < 620 && clumpAttempts < 1400) {
         clumpAttempts++;
         const angle = rnd() * Math.PI * 2;
-        const radius = 9.0 + Math.pow(rnd(), 0.72) * 39.0;
-        const cx = 122 + Math.cos(angle) * radius;
-        const cz = 102 + Math.sin(angle) * radius;
+        const radius = 9.0 + Math.pow(rnd(), 0.72) * 65.0;
+        const cx = BAMBOO_CX + Math.cos(angle) * radius;
+        const cz = BAMBOO_CZ + Math.sin(angle) * radius;
 
         if (Math.hypot(cx - SPRING_X, cz - SPRING_Z) < 6.4) continue;
         if (Math.hypot(cx - DECK_X, cz - DECK_Z) < 5.4) continue;
@@ -203,7 +207,7 @@ export const BambooHollowRegion: React.FC = () => {
         if (isInSightCorridor(cx, cz)) continue;
 
         const stalksInClump = 3 + Math.floor(rnd() * 3);
-        for (let k = 0; k < stalksInClump && culmMats.length < 440; k++) {
+        for (let k = 0; k < stalksInClump && culmMats.length < 620; k++) {
           const x = cx + (rnd() - 0.5) * 1.45;
           const z = cz + (rnd() - 0.5) * 1.45;
           if (Math.hypot(x - SPRING_X, z - SPRING_Z) < 6.0) continue;
@@ -284,10 +288,12 @@ export const BambooHollowRegion: React.FC = () => {
       sz: number;
     }> = [];
     const count = 34;
+    const tStartX = BAMBOO_CX - 60;
+    const tStartZ = BAMBOO_CZ + 20;
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1);
-      const x = 62 + (122 - 62) * t;
-      const z = 122 + (102 - 122) * t + Math.sin(t * Math.PI) * 3.5 + (i % 2 === 0 ? 0.22 : -0.22);
+      const x = tStartX + (BAMBOO_CX - tStartX) * t;
+      const z = tStartZ + (BAMBOO_CZ - tStartZ) * t + Math.sin(t * Math.PI) * 3.5 + (i % 2 === 0 ? 0.22 : -0.22);
       if (Math.hypot(x - SPRING_X, z - SPRING_Z) < 5.0) continue;
       if (Math.hypot(x - DECK_X, z - DECK_Z) < 3.4) continue;
       const y = getTerrainHeight(x, z);
@@ -306,25 +312,29 @@ export const BambooHollowRegion: React.FC = () => {
     return stones;
   }, []);
 
-  // 3. Nine Carved Granite Toro Stone Lanterns
+  // 3. Nine Carved Granite Toro Stone Lanterns (relative to BAMBOO_CX, BAMBOO_CZ)
   const stoneLanterns = useMemo(() => {
-    const coords: Array<[number, number, boolean]> = [
-      [70, 120.5, false],
-      [84, 116.8, true],
-      [98, 112.2, false],
-      [110, 107.0, true],
-      [110.2, 102.2, false],
-      [119.5, 95.2, true],
-      [123.5, 107.8, false],
-      [130.5, 99.0, false],
-      [115.5, 91.5, false],
+    const offsets: Array<[number, number, boolean]> = [
+      [-52, 18.5, false],
+      [-38, 14.8, true],
+      [-24, 10.2, false],
+      [-12, 5.0, true],
+      [-11.8, 0.2, false],
+      [-2.5, -6.8, true],
+      [1.5, 5.8, false],
+      [8.5, -3.0, false],
+      [-6.5, -10.5, false],
     ];
-    return coords.map(([x, z, hasLight]) => ({
-      x,
-      y: getTerrainHeight(x, z),
-      z,
-      hasLight,
-    }));
+    return offsets.map(([dx, dz, hasLight]) => {
+      const x = BAMBOO_CX + dx;
+      const z = BAMBOO_CZ + dz;
+      return {
+        x,
+        y: getTerrainHeight(x, z),
+        z,
+        hasLight,
+      };
+    });
   }, []);
 
   // 4. Natural Boulder-Lined Forest Spring Ring & Arching Forest Ferns (no plastic spheres or concrete tubs)
@@ -400,9 +410,9 @@ export const BambooHollowRegion: React.FC = () => {
 
     for (let i = 0; i < count; i++) {
       const ang = rnd() * Math.PI * 2;
-      const rad = 2.0 + Math.pow(rnd(), 0.75) * 38.0;
-      const x = 122 + Math.cos(ang) * rad;
-      const z = 102 + Math.sin(ang) * rad;
+      const rad = 2.0 + Math.pow(rnd(), 0.75) * 62.0;
+      const x = BAMBOO_CX + Math.cos(ang) * rad;
+      const z = BAMBOO_CZ + Math.sin(ang) * rad;
       const groundY = getTerrainHeight(x, z);
       basePositions[i * 3] = x;
       basePositions[i * 3 + 1] = groundY + 0.75 + rnd() * 4.2;

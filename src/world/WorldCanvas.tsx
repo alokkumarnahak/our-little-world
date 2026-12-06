@@ -19,7 +19,6 @@ import { SakuraHillRegion } from './regions/SakuraHillRegion';
 import { LavenderTerraceRegion } from './regions/LavenderTerraceRegion';
 import { AutumnMapleRegion } from './regions/AutumnMapleRegion';
 import { BambooHollowRegion } from './regions/BambooHollowRegion';
-import { CoastalCoveRegion } from './regions/CoastalCoveRegion';
 import { SanctuaryTrailsAndBridges } from './SanctuaryTrailsAndBridges';
 import { ValleyCopsesAndOutcrops } from './ValleyCopsesAndOutcrops';
 import { RestingSpots } from '../sanctuary/RestingSpots';
@@ -103,10 +102,7 @@ export const WorldCanvas: React.FC = () => {
           {/* Region 5 Expansion: South-East Moonlit Firefly & Bamboo Hollow */}
           <BambooHollowRegion />
 
-          {/* Region 6 Expansion: South-West Turquoise Coastal Cove & Sea Stacks */}
-          <CoastalCoveRegion />
-
-          {/* Unified 6-Region Trail Network & Southern Maple Creek Footbridge */}
+          {/* Unified Trail Network & Southern Maple Creek Footbridge */}
           <SanctuaryTrailsAndBridges />
 
           {/* Valley Micro-Topography: Meadow Copses, Granite Outcrops & Wildflowers */}

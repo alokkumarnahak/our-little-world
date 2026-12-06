@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { getTerrainHeight, getTerrainNormal } from '../utils/terrainMath';
 import { getRiverCenterX, getRiverSurfaceY, getRiverTangent } from '../utils/riverMath';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { REGION_CENTERS } from './regions/regionRegistry';
 
 /**
  * Phase 2 — Unified Trail & Bridge Network:
@@ -17,9 +18,9 @@ export const SanctuaryTrailsAndBridges: React.FC = () => {
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
   const stonesRef = useRef<THREE.InstancedMesh>(null);
 
-  // 1. Southern Maple Creek Footbridge geometry & transform
+  // 1. Southern Maple Creek Footbridge geometry & transform (z = 165)
   const bridge = useMemo(() => {
-    const z = 108;
+    const z = 165;
     const x = getRiverCenterX(z);
     const [tx, tz] = getRiverTangent(z);
     const rotY = Math.atan2(tx, tz);
@@ -30,7 +31,7 @@ export const SanctuaryTrailsAndBridges: React.FC = () => {
     return { x, y: deckY, z, rotY };
   }, []);
 
-  // 2. Instanced Flagstones for the 3 Connecting Trails
+  // 2. Instanced Flagstones for Connecting Trails between separated regions
   const { stoneMatrices, stoneColors } = useMemo(() => {
     const mats: THREE.Matrix4[] = [];
     const cols: THREE.Color[] = [];
@@ -53,28 +54,25 @@ export const SanctuaryTrailsAndBridges: React.FC = () => {
       cols.push(shades[idx % shades.length]);
     };
 
-    // Trail A: Maple Bridge East -> Bamboo Trail Start (62, 122)
+    const [bxCenter, bzCenter] = REGION_CENTERS.bamboo;
+    const [lxCenter, lzCenter] = REGION_CENTERS.lavender;
+
+    // Trail A: Maple Bridge East -> Bamboo Trail Start (bxCenter - 60, bzCenter + 20)
     const mbStartX = bridge.x + 6.5;
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21;
-      const x = mbStartX + (62 - mbStartX) * t;
-      const z = 108 + (122 - 108) * t + (i % 2 === 0 ? 0.2 : -0.2);
+    const mbEndX = bxCenter - 60;
+    const mbEndZ = bzCenter + 20;
+    for (let i = 0; i < 42; i++) {
+      const t = i / 41;
+      const x = mbStartX + (mbEndX - mbStartX) * t;
+      const z = 165 + (mbEndZ - 165) * t + (i % 2 === 0 ? 0.2 : -0.2);
       addStone(x, z, i);
     }
 
-    // Trail B: Sakura Blossom Hill (-126, 46) -> Turquoise Coastal Cove (-110.5, 123.5)
-    for (let i = 0; i < 44; i++) {
-      const t = i / 43;
-      const x = -126 + (-110.5 - -126) * t - Math.sin(t * Math.PI) * 5.5 + (i % 2 === 0 ? 0.22 : -0.22);
-      const z = 46 + (123.5 - 46) * t;
-      addStone(x, z, i + 100);
-    }
-
-    // Trail C: Lavender Terrace (128, -4) -> Bamboo Hollow (124, 86)
-    for (let i = 0; i < 48; i++) {
-      const t = i / 47;
-      const x = 128 + (124 - 128) * t + Math.sin(t * Math.PI) * 4.5 + (i % 2 === 0 ? 0.22 : -0.22);
-      const z = -4 + (86 - -4) * t;
+    // Trail B: Lavender Terrace (lxCenter, lzCenter + 14) -> Bamboo Hollow (bxCenter, bzCenter - 18)
+    for (let i = 0; i < 72; i++) {
+      const t = i / 71;
+      const x = lxCenter + (bxCenter - lxCenter) * t + Math.sin(t * Math.PI) * 8.0 + (i % 2 === 0 ? 0.22 : -0.22);
+      const z = lzCenter + 14 + (bzCenter - 18 - (lzCenter + 14)) * t;
       addStone(x, z, i + 200);
     }
 
@@ -94,13 +92,13 @@ export const SanctuaryTrailsAndBridges: React.FC = () => {
 
   // 3. Rustic Cedar Trail Signposts & Waymarkers at Key Junctions
   const signposts = useMemo(() => {
+    const [bxCenter, bzCenter] = REGION_CENTERS.bamboo;
+    const [lxCenter, lzCenter] = REGION_CENTERS.lavender;
     const coords: Array<[number, number, number]> = [
-      [bridge.x - 7.8, 106.2, 0.3],
-      [bridge.x + 7.8, 109.8, -2.5],
-      [-125.0, 49.5, 0.2],
-      [-113.5, 118.0, 2.8],
-      [129.0, 2.5, 0.1],
-      [124.5, 81.5, 3.0],
+      [bridge.x - 7.8, 163.2, 0.3],
+      [bridge.x + 7.8, 166.8, -2.5],
+      [lxCenter + 1.0, lzCenter + 18.0, 0.1],
+      [bxCenter + 0.5, bzCenter - 22.0, 3.0],
     ];
     return coords.map(([x, z, rotY]) => ({
       x,

@@ -8,8 +8,7 @@ export type FloraTheme =
   | 'sakura_hill'       // Expansion: Painted sakura blossom sprays & soft meadow
   | 'lavender_terrace'  // Expansion: Lavender fields, cypress & golden wildflowers
   | 'autumn_maple'      // Expansion: Crimson/amber maples & mossy creek boulders
-  | 'bamboo_hollow'     // Expansion: Towering emerald bamboo, stone lanterns & fireflies
-  | 'coastal_cove';     // Expansion: Turquoise ocean cove, sea stacks & cliffside lighthouse
+  | 'bamboo_hollow';    // Expansion: Towering emerald bamboo, stone lanterns & fireflies
 
 export interface WorldRegion {
   id: string;
@@ -24,66 +23,103 @@ export interface WorldRegion {
   grassProfile: GrassProfile;
   /** Optional additive elevation shaping inside this region */
   elevationOffset?: (x: number, z: number, weight: number) => number;
+  /** Optional per-region clearing check so each region manages its own paths & decks */
+  isInClearing?: (x: number, z: number) => boolean;
   /** Romantic resting spots registered by this region */
   restingSpots?: RestingSpot[];
 }
 
+/** Single source of truth for separated, expanded region centers */
+export const REGION_CENTERS = {
+  core: [0, 0] as [number, number],
+  sakura: [-245, 45] as [number, number],
+  lavender: [250, -20] as [number, number],
+  maple: [28, 240] as [number, number],
+  bamboo: [235, 210] as [number, number],
+};
+
 /**
  * Active regions forming Our Little World.
- * To expand the world with a new scenic side, append a new WorldRegion here:
- * perimeter mountains automatically open a pass, terrain chunks generate seamlessly,
- * and grass/flora adapt to the region's ecological rules.
+ * Each region sits in its own expanded, separated valley (r = 90–95m) so every
+ * biome can be developed independently while remaining connected via scenic trails.
  */
 export const WORLD_REGIONS: WorldRegion[] = [
   {
     id: 'core_sanctuary',
     name: 'Heart Valley Sanctuary',
-    center: [0, 0],
-    floorRadius: 75,
-    blendRadius: 48,
+    center: REGION_CENTERS.core,
+    floorRadius: 95,
+    blendRadius: 55,
     floraTheme: 'alpine_lakeside',
     grassProfile: 'manicured',
   },
   {
     id: 'sakura_hill',
     name: 'Sakura Blossom Hill',
-    center: [-125, 38],
-    floorRadius: 56,
-    blendRadius: 44,
+    center: REGION_CENTERS.sakura,
+    floorRadius: 90,
+    blendRadius: 50,
     floraTheme: 'sakura_hill',
     grassProfile: 'manicured',
     // Gentle sunlit orchard crest rising softly toward the Sakura Arbor overlook
     elevationOffset: (x: number, z: number, weight: number) => {
-      const dist = Math.hypot(x - (-126), z - 38);
-      const crest = Math.max(0, 1.0 - dist / 52.0);
-      return (crest * crest * (3.0 - 2.0 * crest)) * 4.2 * weight;
+      const [cx, cz] = REGION_CENTERS.sakura;
+      const dist = Math.hypot(x - cx, z - cz);
+      const crest = Math.max(0, 1.0 - dist / 84.0);
+      return crest * crest * (3.0 - 2.0 * crest) * 4.8 * weight;
+    },
+    isInClearing: (x: number, z: number) => {
+      const [cx, cz] = REGION_CENTERS.sakura;
+      // Sakura Blossom Arbor clearing
+      if (Math.hypot(x - cx, z - cz) < 6.0) return true;
+      // West Blossom Trail from Panorama Knoll (-18, 28) to Sakura Arbor
+      const wx = cx - -18;
+      const wz = cz - 28;
+      const wLenSq = wx * wx + wz * wz;
+      const wProj = Math.max(0, Math.min(1, ((x - -18) * wx + (z - 28) * wz) / wLenSq));
+      const curveShiftZ = Math.sin(wProj * Math.PI) * 8.0;
+      const wClosestX = -18 + wProj * wx;
+      const wClosestZ = 28 + wProj * wz + curveShiftZ;
+      return Math.hypot(x - wClosestX, z - wClosestZ) < 2.0;
     },
   },
   {
     id: 'lavender_terrace',
     name: 'Sunlit Lavender & Sunset Terraces',
-    center: [128, -16],
-    floorRadius: 56,
-    blendRadius: 44,
+    center: REGION_CENTERS.lavender,
+    floorRadius: 90,
+    blendRadius: 50,
     floraTheme: 'lavender_terrace',
     grassProfile: 'manicured',
     // Gentle sunlit eastern hillside rising with soft stepped agricultural terraces facing west sunset
     elevationOffset: (x: number, z: number, weight: number) => {
-      const eastClimb = Math.max(0, Math.min(1, (x - 62) / 76));
-      const baseRise = (eastClimb * eastClimb * (3.0 - 2.0 * eastClimb)) * 6.8;
-      // Subtle sculpted terrace shelves facing the lake
-      const dist = Math.hypot(x - 132, z - (-16));
-      const terracePhase = Math.max(0, 1.0 - dist / 58.0);
-      const shelf = Math.sin(eastClimb * Math.PI * 3.0) * 0.35 * terracePhase;
+      const [cx, cz] = REGION_CENTERS.lavender;
+      const eastClimb = Math.max(0, Math.min(1, (x - (cx - 82)) / 108));
+      const baseRise = eastClimb * eastClimb * (3.0 - 2.0 * eastClimb) * 7.2;
+      const dist = Math.hypot(x - cx, z - cz);
+      const terracePhase = Math.max(0, 1.0 - dist / 86.0);
+      const shelf = Math.sin(eastClimb * Math.PI * 4.0) * 0.38 * terracePhase;
       return (baseRise + shelf) * weight;
+    },
+    isInClearing: (x: number, z: number) => {
+      const [cx, cz] = REGION_CENTERS.lavender;
+      // Lavender Terrace Sunset Pergola clearing
+      if (Math.hypot(x - cx, z - cz) < 6.0) return true;
+      // East Terrace Garden Trail from lakeside meadow (60, -16) to Sunset Pergola
+      const ex = cx - 60;
+      const ez = cz - -16;
+      const eLenSq = ex * ex + ez * ez;
+      const eProj = Math.max(0, Math.min(1, ((x - 60) * ex + (z - -16) * ez) / eLenSq));
+      const eCurveZ = -16 + eProj * ez + Math.sin(eProj * Math.PI) * 7.0;
+      return Math.hypot(x - (60 + eProj * ex), z - eCurveZ) < 2.0;
     },
   },
   {
     id: 'autumn_maple',
     name: 'Autumn Maple & Lantern Creek',
-    center: [22, 134],
-    floorRadius: 62,
-    blendRadius: 46,
+    center: REGION_CENTERS.maple,
+    floorRadius: 95,
+    blendRadius: 55,
     floraTheme: 'autumn_maple',
     grassProfile: 'manicured',
     // Keep southern creek banks aligned smoothly with gentle downstream creek slope
@@ -91,45 +127,38 @@ export const WORLD_REGIONS: WorldRegion[] = [
       if (z <= 120) return 0;
       return -(z - 120) * 0.008 * weight;
     },
+    isInClearing: (x: number, z: number) => {
+      const [, cz] = REGION_CENTERS.maple;
+      const gazeboX = getRiverCenterX(cz) + 9.0;
+      return Math.hypot(x - gazeboX, z - cz) < 5.5;
+    },
   },
   {
     id: 'bamboo_hollow',
     name: 'Moonlit Firefly & Bamboo Hollow',
-    center: [122, 102],
-    floorRadius: 56,
-    blendRadius: 44,
+    center: REGION_CENTERS.bamboo,
+    floorRadius: 90,
+    blendRadius: 50,
     floraTheme: 'bamboo_hollow',
     grassProfile: 'manicured',
     // Sheltered mossy hollow lifted cleanly above shoreline silt band (>2.5m) with a gentle bamboo-grove rim
     elevationOffset: (x: number, z: number, weight: number) => {
-      const dist = Math.hypot(x - 122, z - 102);
-      if (dist <= 18) return 1.65 * weight;
-      const rimT = Math.max(0, Math.min(1, (dist - 18) / 28));
-      const rim = Math.sin(rimT * Math.PI * 0.85) * 1.95;
+      const [cx, cz] = REGION_CENTERS.bamboo;
+      const dist = Math.hypot(x - cx, z - cz);
+      if (dist <= 30) return 1.65 * weight;
+      const rimT = Math.max(0, Math.min(1, (dist - 30) / 48));
+      const rim = Math.sin(rimT * Math.PI * 0.85) * 2.2;
       return (1.65 + rim) * weight;
     },
-  },
-  {
-    id: 'coastal_cove',
-    name: 'Turquoise Coastal Cove & Sea Stacks',
-    center: [-118, 134],
-    floorRadius: 60,
-    blendRadius: 44,
-    floraTheme: 'coastal_cove',
-    grassProfile: 'manicured',
-    // Carves a deep turquoise cove basin to the SW while raising a rocky lighthouse bluff to the NW
-    elevationOffset: (x: number, z: number, weight: number) => {
-      // Deepen bay basin centered at (-122, 152) below WATER_LEVEL (1.15m)
-      const bayDist = Math.hypot(x - (-122), z - 152);
-      const bayT = Math.max(0, 1.0 - bayDist / 42.0);
-      const bayCarve = -(bayT * bayT * (3.0 - 2.0 * bayT)) * 5.2;
-
-      // Raise rocky lighthouse headland at (-144, 116)
-      const bluffDist = Math.hypot(x - (-144), z - 116);
-      const bluffT = Math.max(0, 1.0 - bluffDist / 22.0);
-      const bluffRise = (bluffT * bluffT * (3.0 - 2.0 * bluffT)) * 4.8;
-
-      return (bayCarve + bluffRise) * weight;
+    isInClearing: (x: number, z: number) => {
+      const [cx, cz] = REGION_CENTERS.bamboo;
+      const deckX = cx + 5.5;
+      const deckZ = cz + 2.5;
+      const springX = cx - 7.5;
+      const springZ = cz - 3.5;
+      if (Math.hypot(x - deckX, z - deckZ) < 3.4) return true;
+      if (Math.hypot(x - springX, z - springZ) < 4.9) return true;
+      return false;
     },
   },
 ];
@@ -190,7 +219,8 @@ export function getRegionElevationOffset(x: number, z: number): number {
 
 /**
  * Computes world-space axis-aligned terrain chunk coordinates (160m × 160m tiles)
- * covering all registered regions plus scenic perimeter mountain margins.
+ * covering all registered regions plus scenic perimeter mountain margins,
+ * skipping unused empty outer corners to keep FPS smooth across large worlds.
  */
 export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; cz: number }> {
   let minX = -320;
@@ -199,7 +229,7 @@ export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; c
   let maxZ = 320;
 
   for (const region of WORLD_REGIONS) {
-    const extent = region.floorRadius + region.blendRadius + 180;
+    const extent = region.floorRadius + region.blendRadius + 160;
     minX = Math.min(minX, region.center[0] - extent);
     maxX = Math.max(maxX, region.center[0] + extent);
     minZ = Math.min(minZ, region.center[1] - extent);
@@ -214,10 +244,17 @@ export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; c
   const chunks: Array<{ cx: number; cz: number }> = [];
   for (let ix = startIx; ix <= endIx; ix++) {
     for (let iz = startIz; iz <= endIz; iz++) {
-      chunks.push({
-        cx: (ix + 0.5) * chunkSize,
-        cz: (iz + 0.5) * chunkSize,
-      });
+      const cx = (ix + 0.5) * chunkSize;
+      const cz = (iz + 0.5) * chunkSize;
+
+      // Include chunk if it's near any registered region OR part of the northern alpine backdrop
+      const nearRegion = WORLD_REGIONS.some(
+        (r) => Math.hypot(cx - r.center[0], cz - r.center[1]) <= r.floorRadius + r.blendRadius + 185
+      );
+      const inNorthAlpine = Math.abs(cx) <= 280 && cz >= -320 && cz <= 80;
+      if (nearRegion || inNorthAlpine) {
+        chunks.push({ cx, cz });
+      }
     }
   }
 
@@ -226,21 +263,16 @@ export function getOccupiedTerrainChunks(chunkSize = 160): Array<{ cx: number; c
 
 /**
  * Checks whether (x, z) lies inside a protected sanctuary clearing
- * (benches, campfire, dock planks, timber bridge, stepping-stone trail)
+ * (core sanctuary landmarks, inter-region trails, or any region's own clearings)
  * so tall grass and wildflowers stay neatly off walkways and seats.
  */
 export function isInSanctuaryClearing(x: number, z: number): boolean {
-  // Lakeside Stargazing Dock planks (x: 18 ± 2.2, z: -40.5..-26.5)
+  // Core Valley landmarks
   if (Math.abs(x - 18) < 2.4 && z > -41.5 && z < -26.0) return true;
-  // Lakeside Campfire pit & split logs
   if (Math.hypot(x - 10, z + 42) < 3.4) return true;
-  // Lavender River Nook bench
   if (Math.hypot(x + 22, z + 50) < 3.0) return true;
-  // Panorama Knoll bench
   if (Math.hypot(x + 18, z - 28) < 3.0) return true;
-  // Timber Footbridge deck (x: 21.5 ± 7.8, z: 32 ± 2.3)
   if (Math.abs(x - 21.5) < 8.0 && Math.abs(z - 32) < 2.5) return true;
-  // Ancient Stone Waymarker Obelisk base
   if (Math.hypot(x + 14.2, z - 20.8) < 2.2) return true;
 
   // Stepping stone trail corridor from riverbank (4, 12) up to Knoll (-18, 28)
@@ -248,81 +280,42 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
   const dz = 28 - 12;
   const lenSq = dx * dx + dz * dz;
   const proj = Math.max(0, Math.min(1, ((x - 4) * dx + (z - 12) * dz) / lenSq));
-  const closestX = 4 + proj * dx;
-  const closestZ = 12 + proj * dz;
-  if (Math.hypot(x - closestX, z - closestZ) < 1.65) return true;
+  if (Math.hypot(x - (4 + proj * dx), z - (12 + proj * dz)) < 1.65) return true;
 
-  // West Blossom Trail from Panorama Knoll (-18, 28) to Sakura Arbor (-126, 38)
-  const wx = -126 - (-18);
-  const wz = 38 - 28;
-  const wLenSq = wx * wx + wz * wz;
-  const wProj = Math.max(0, Math.min(1, ((x - (-18)) * wx + (z - 28) * wz) / wLenSq));
-  const curveShiftZ = Math.sin(wProj * Math.PI) * 5.0;
-  const wClosestX = -18 + wProj * wx;
-  const wClosestZ = 28 + wProj * wz + curveShiftZ;
-  if (Math.hypot(x - wClosestX, z - wClosestZ) < 1.9) return true;
+  // Southern Maple Creek Footbridge deck (z = 165)
+  const southBridgeX = getRiverCenterX(165);
+  if (Math.abs(x - southBridgeX) < 7.6 && Math.abs(z - 165) < 2.2) return true;
 
-  // Sakura Blossom Arbor clearing (-126, 38)
-  if (Math.hypot(x + 126, z - 38) < 4.5) return true;
-
-  // East Terrace Garden Trail from lakeside meadow (60, -16) to Sunset Pergola (132, -16)
-  const ex = 132 - 60;
-  const eProj = Math.max(0, Math.min(1, (x - 60) / ex));
-  const eCurveZ = -16 + Math.sin(eProj * Math.PI) * 4.5;
-  if (Math.hypot(x - (60 + eProj * ex), z - eCurveZ) < 1.9) return true;
-
-  // Lavender Terrace Sunset Pergola clearing (132, -16)
-  if (Math.hypot(x - 132, z + 16) < 4.8) return true;
-
-  // Autumn Maple Waterside Tea Gazebo clearing (31.5, 134)
-  if (Math.hypot(x - 31.5, z - 134) < 5.0) return true;
-
-  // Bamboo Hollow Moon Deck & Stone Spring clearings (tightly hug deck & coping)
-  if (Math.hypot(x - 127.5, z - 104.5) < 3.1) return true;
-  if (Math.hypot(x - 114.5, z - 98.5) < 4.75) return true;
-
-  // Coastal Cove Pier & Lighthouse Headland clearings
-  if (Math.hypot(x - (-110), z - 128) < 6.5) return true;
-  if (Math.hypot(x - (-144), z - 116) < 6.0) return true;
-
-  // Mossy stone path from Autumn Maple Creek (62, 122) to Bamboo Hollow (122, 102)
-  const bx = 122 - 62;
-  const bz = 102 - 122;
-  const bLenSq = bx * bx + bz * bz;
-  const bProj = Math.max(0, Math.min(1, ((x - 62) * bx + (z - 122) * bz) / bLenSq));
-  const bClosestX = 62 + bProj * bx;
-  const bClosestZ = 122 + bProj * bz + Math.sin(bProj * Math.PI) * 3.5;
-  if (Math.hypot(x - bClosestX, z - bClosestZ) < 1.8) return true;
-
-  // Southern Maple Creek Footbridge deck (z = 108)
-  const southBridgeX = getRiverCenterX(108);
-  if (Math.abs(x - southBridgeX) < 7.6 && Math.abs(z - 108) < 2.2) return true;
-
-  // Maple Bridge east end (southBridgeX + 6.5, 108) to Bamboo Trail start (62, 122)
+  // Maple Bridge east end (southBridgeX + 6.5, 165) to Bamboo Hollow edge (bamboo.center - 60, bamboo.center)
+  const [bxCenter, bzCenter] = REGION_CENTERS.bamboo;
   const mbStartX = southBridgeX + 6.5;
-  const mbDx = 62 - mbStartX;
-  const mbDz = 122 - 108;
+  const mbEndX = bxCenter - 16;
+  const mbEndZ = bzCenter + 4;
+  const mbDx = mbEndX - mbStartX;
+  const mbDz = mbEndZ - 165;
   const mbLenSq = mbDx * mbDx + mbDz * mbDz;
-  const mbProj = Math.max(0, Math.min(1, ((x - mbStartX) * mbDx + (z - 108) * mbDz) / mbLenSq));
-  if (Math.hypot(x - (mbStartX + mbProj * mbDx), z - (108 + mbProj * mbDz)) < 1.7) return true;
+  const mbProj = Math.max(0, Math.min(1, ((x - mbStartX) * mbDx + (z - 165) * mbDz) / mbLenSq));
+  if (Math.hypot(x - (mbStartX + mbProj * mbDx), z - (165 + mbProj * mbDz)) < 1.8) return true;
 
-  // Sakura Blossom Hill (-126, 46) to Coastal Cove Pier (-110.5, 123.5) bluff path
-  const scDx = -110.5 - (-126);
-  const scDz = 123.5 - 46;
-  const scLenSq = scDx * scDx + scDz * scDz;
-  const scProj = Math.max(0, Math.min(1, ((x - (-126)) * scDx + (z - 46) * scDz) / scLenSq));
-  const scCurveX = -126 + scProj * scDx - Math.sin(scProj * Math.PI) * 5.5;
-  const scCurveZ = 46 + scProj * scDz;
-  if (Math.hypot(x - scCurveX, z - scCurveZ) < 1.8) return true;
-
-  // Lavender Terrace (128, -4) to Bamboo Hollow (124, 86) eastern ridge path
-  const lbDx = 124 - 128;
-  const lbDz = 86 - (-4);
+  // Lavender Terrace to Bamboo Hollow eastern ridge path
+  const [lxCenter, lzCenter] = REGION_CENTERS.lavender;
+  const lbDx = bxCenter - lxCenter;
+  const lbDz = bzCenter - 18 - (lzCenter + 14);
   const lbLenSq = lbDx * lbDx + lbDz * lbDz;
-  const lbProj = Math.max(0, Math.min(1, ((x - 128) * lbDx + (z - (-4)) * lbDz) / lbLenSq));
-  const lbCurveX = 128 + lbProj * lbDx + Math.sin(lbProj * Math.PI) * 4.5;
-  const lbCurveZ = -4 + lbProj * lbDz;
+  const lbProj = Math.max(
+    0,
+    Math.min(1, ((x - lxCenter) * lbDx + (z - (lzCenter + 14)) * lbDz) / lbLenSq)
+  );
+  const lbCurveX = lxCenter + lbProj * lbDx + Math.sin(lbProj * Math.PI) * 8.0;
+  const lbCurveZ = lzCenter + 14 + lbProj * lbDz;
   if (Math.hypot(x - lbCurveX, z - lbCurveZ) < 1.8) return true;
+
+  // Delegate per-region clearings
+  for (const region of WORLD_REGIONS) {
+    if (region.isInClearing && region.isInClearing(x, z)) {
+      return true;
+    }
+  }
 
   return false;
 }

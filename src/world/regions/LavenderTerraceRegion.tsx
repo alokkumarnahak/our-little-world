@@ -5,14 +5,16 @@ import { getTerrainHeight } from '../../utils/terrainMath';
 import { createCypressFoliageTexture, createLavenderSprayTexture } from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
+import { REGION_CENTERS } from './regionRegistry';
 
-const PERGOLA_POS = { x: 132, z: -16 };
+const [LAV_CX, LAV_CZ] = REGION_CENTERS.lavender;
+const PERGOLA_POS = { x: LAV_CX, z: LAV_CZ };
 
 export const LAVENDER_TERRACE_SPOT: RestingSpot = {
   id: 'lavender_terrace_pergola',
   name: 'Sunset Lavender Terrace Pergola',
-  position: [129.2, getTerrainHeight(129.2, -16) + 0.65, -16],
-  lookAt: [92, getTerrainHeight(92, -16) + 1.4, -16],
+  position: [LAV_CX - 2.8, getTerrainHeight(LAV_CX - 2.8, LAV_CZ) + 0.65, LAV_CZ],
+  lookAt: [LAV_CX - 40, getTerrainHeight(LAV_CX - 40, LAV_CZ) + 1.4, LAV_CZ],
   description: 'A sunlit stone-and-cedar pergola atop the eastern lavender terraces looking west over the lake toward the sunset peaks.',
 };
 
@@ -205,22 +207,25 @@ export const LavenderTerraceRegion: React.FC = () => {
     };
 
     const isNearPathOrPergola = (x: number, z: number) => {
-      if (Math.hypot(x - 132, z + 16) < 6.0) return true;
-      const t = Math.max(0, Math.min(1, (x - 60) / (132 - 60)));
-      const pathZ = -16 + Math.sin(t * Math.PI) * 4.5;
+      if (Math.hypot(x - LAV_CX, z - LAV_CZ) < 6.0) return true;
+      const ex = LAV_CX - 60;
+      const ez = LAV_CZ - -16;
+      const eLenSq = ex * ex + ez * ez;
+      const t = Math.max(0, Math.min(1, ((x - 60) * ex + (z - -16) * ez) / eLenSq));
+      const pathZ = -16 + t * ez + Math.sin(t * Math.PI) * 7.0;
       return Math.abs(z - pathZ) < 3.0;
     };
 
-    // Contoured sweeping full lavender hedge rows climbing the eastern hillside (x: 74..156, z: -56..+24)
-    const numRows = 22;
+    // Contoured sweeping full lavender hedge rows climbing the expanded eastern hillside
+    const numRows = 28;
     for (let r = 0; r < numRows; r++) {
-      const rowX = 76 + r * 3.6;
-      for (let s = 0; s < 145; s++) {
-        const z = -56 + (s / 145) * 80 + (rnd() - 0.5) * 0.35;
-        const arcOffset = Math.sin((z + 16) * 0.045) * 5.0;
+      const rowX = LAV_CX - 64 + r * 3.6;
+      for (let s = 0; s < 175; s++) {
+        const z = LAV_CZ - 58 + (s / 175) * 116 + (rnd() - 0.5) * 0.35;
+        const arcOffset = Math.sin((z - LAV_CZ) * 0.045) * 5.5;
         const x = rowX + arcOffset + (rnd() - 0.5) * 0.85;
 
-        if (Math.hypot(x - 128, z + 16) > 54) continue;
+        if (Math.hypot(x - LAV_CX, z - LAV_CZ) > 74) continue;
         if (isNearPathOrPergola(x, z)) continue;
 
         const y = getTerrainHeight(x, z);
@@ -239,11 +244,11 @@ export const LavenderTerraceRegion: React.FC = () => {
     }
 
     // Golden calendula / chamomile accents scattered beside lavender row margins
-    for (let g = 0; g < 260; g++) {
+    for (let g = 0; g < 380; g++) {
       const angle = rnd() * Math.PI * 2;
-      const dist = 6 + rnd() * 48;
-      const x = 124 + Math.cos(angle) * dist;
-      const z = -16 + Math.sin(angle) * dist;
+      const dist = 6 + rnd() * 68;
+      const x = LAV_CX - 4 + Math.cos(angle) * dist;
+      const z = LAV_CZ + Math.sin(angle) * dist;
       if (isNearPathOrPergola(x, z)) continue;
       const y = getTerrainHeight(x, z);
       if (y > 2.4) {
@@ -258,10 +263,14 @@ export const LavenderTerraceRegion: React.FC = () => {
 
     // Slender Mediterranean Cypresses flanking terraces & Sunset Pergola
     const cypressSpots: [number, number, number][] = [
-      [82, -32, 1.05], [84, 2, 1.1], [94, -44, 0.95], [96, 12, 1.0],
-      [110, -40, 1.15], [112, 8, 1.08], [124, -48, 1.2], [126, 16, 1.12],
-      [138, -28, 1.18], [139, -4, 1.15], [146, -38, 1.05], [148, 4, 1.0],
-      [152, -18, 1.22], [118, -24, 0.95], [116, -8, 0.98],
+      [LAV_CX - 46, LAV_CZ - 16, 1.05], [LAV_CX - 44, LAV_CZ + 18, 1.1],
+      [LAV_CX - 34, LAV_CZ - 28, 0.95], [LAV_CX - 32, LAV_CZ + 28, 1.0],
+      [LAV_CX - 18, LAV_CZ - 24, 1.15], [LAV_CX - 16, LAV_CZ + 24, 1.08],
+      [LAV_CX - 4, LAV_CZ - 32, 1.2], [LAV_CX - 2, LAV_CZ + 32, 1.12],
+      [LAV_CX + 10, LAV_CZ - 12, 1.18], [LAV_CX + 11, LAV_CZ + 12, 1.15],
+      [LAV_CX + 18, LAV_CZ - 22, 1.05], [LAV_CX + 20, LAV_CZ + 20, 1.0],
+      [LAV_CX + 24, LAV_CZ - 2, 1.22], [LAV_CX - 10, LAV_CZ - 8, 0.95],
+      [LAV_CX - 12, LAV_CZ + 8, 0.98],
     ];
     cypressSpots.forEach(([cx, cz, cs]) => {
       const cy = getTerrainHeight(cx, cz);
@@ -273,18 +282,18 @@ export const LavenderTerraceRegion: React.FC = () => {
     });
 
     // 3 Rustic Dry-Stone Terrace Retaining Walls built from natural staggered fieldstones
-    [83, 101, 119].forEach((wallBaseX) => {
-      for (let i = -24; i <= 24; i++) {
-        const z = -16 + i * 1.45;
-        const x = wallBaseX + Math.sin((z + 16) * 0.045) * 4.5 + (rnd() - 0.5) * 0.18;
+    [LAV_CX - 45, LAV_CX - 27, LAV_CX - 9].forEach((wallBaseX) => {
+      for (let i = -30; i <= 30; i++) {
+        const z = LAV_CZ + i * 1.45;
+        const x = wallBaseX + Math.sin((z - LAV_CZ) * 0.045) * 4.5 + (rnd() - 0.5) * 0.18;
         if (isNearPathOrPergola(x, z)) continue;
-        if (Math.hypot(x - 128, z + 16) > 52) continue;
+        if (Math.hypot(x - LAV_CX, z - LAV_CZ) > 72) continue;
 
         const y = getTerrainHeight(x, z);
         dummy.position.set(x, y + 0.12, z);
         dummy.rotation.set(
           (rnd() - 0.5) * 0.15,
-          Math.cos((z + 16) * 0.045) * 0.25 + (rnd() - 0.5) * 0.3,
+          Math.cos((z - LAV_CZ) * 0.045) * 0.25 + (rnd() - 0.5) * 0.3,
           (rnd() - 0.5) * 0.12
         );
         dummy.scale.set(0.55 + rnd() * 0.2, 0.35 + rnd() * 0.18, 0.85 + rnd() * 0.45);
@@ -293,12 +302,12 @@ export const LavenderTerraceRegion: React.FC = () => {
       }
     });
 
-    // Winding Limestone Stepping Trail from Lakeside Meadow (60, -16) to Sunset Pergola (132, -16)
-    const steps = 30;
+    // Winding Limestone Stepping Trail from Lakeside Meadow (60, -16) to Sunset Pergola
+    const steps = 68;
     for (let i = 0; i < steps; i++) {
       const t = i / steps;
-      const x = 60 + (132 - 60) * t;
-      const z = -16 + Math.sin(t * Math.PI) * 4.5 + Math.sin(i * 2.1) * 0.25;
+      const x = 60 + (LAV_CX - 60) * t;
+      const z = -16 + (LAV_CZ - -16) * t + Math.sin(t * Math.PI) * 7.0 + Math.sin(i * 2.1) * 0.25;
       const y = getTerrainHeight(x, z);
       stones.push({
         pos: [x, y + 0.04, z],

@@ -8,13 +8,16 @@ import {
 } from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
+import { REGION_CENTERS } from './regionRegistry';
+
+const [SAKURA_CX, SAKURA_CZ] = REGION_CENTERS.sakura;
+const ARBOR_GROUND_Y = getTerrainHeight(SAKURA_CX, SAKURA_CZ);
 
 export const SAKURA_HILL_SPOT: RestingSpot = {
   id: 'sakura_arbor',
   name: 'Sakura Blossom Hill Arbor',
-  // Bench cushions inside the cedar pergola (-126.47, ~6.87, 38.17) facing ENE through the sakura archway
-  position: [-126.47, 6.87, 38.17],
-  lookAt: [-68.0, 5.2, 17.5],
+  position: [SAKURA_CX - 0.47, ARBOR_GROUND_Y + 0.85, SAKURA_CZ + 0.17],
+  lookAt: [SAKURA_CX + 58.0, ARBOR_GROUND_Y - 1.6, SAKURA_CZ - 20.5],
   description: 'A blossom-draped cedar pergola crowning the western hillside, framing hanging paper lanterns, cherry orchards, and drifting petals.',
 };
 
@@ -205,38 +208,38 @@ export const SakuraHillRegion: React.FC = () => {
     // Curated ENE Orchard Avenue trees framing both left & right sides of the arbor view
     const avenueSpecs: [number, number, number][] = [
       // Hero framing trees arching right past the arbor terrace on left & right
-      [-119.5, 42.8, 1.24],
-      [-121.2, 30.8, 1.22],
+      [SAKURA_CX + 6.5, SAKURA_CZ + 4.8, 1.24],
+      [SAKURA_CX + 4.8, SAKURA_CZ - 7.2, 1.22],
       // Stepping down the ENE vista corridor on both banks
-      [-111.5, 41.2, 1.15],
-      [-113.8, 26.2, 1.18],
-      [-102.0, 38.6, 1.12],
-      [-105.5, 22.8, 1.14],
-      [-92.5, 34.4, 1.08],
-      [-96.2, 18.6, 1.12],
-      [-83.0, 29.8, 1.05],
-      [-87.2, 15.2, 1.06],
+      [SAKURA_CX + 14.5, SAKURA_CZ + 3.2, 1.15],
+      [SAKURA_CX + 12.2, SAKURA_CZ - 11.8, 1.18],
+      [SAKURA_CX + 24.0, SAKURA_CZ + 0.6, 1.12],
+      [SAKURA_CX + 20.5, SAKURA_CZ - 15.2, 1.14],
+      [SAKURA_CX + 33.5, SAKURA_CZ - 3.6, 1.08],
+      [SAKURA_CX + 29.8, SAKURA_CZ - 19.4, 1.12],
+      [SAKURA_CX + 43.0, SAKURA_CZ - 8.2, 1.05],
+      [SAKURA_CX + 38.8, SAKURA_CZ - 22.8, 1.06],
     ];
     avenueSpecs.forEach(([x, z, sc], i) => addSakuraTree(x, z, sc, i * 1.37));
 
-    // Additional orchard grove trees filling left, right, and rear hillslopes cleanly
+    // Additional orchard grove trees filling left, right, and rear hillslopes across the expanded r=90m hill
     const vx = 58.0;
     const vz = -20.5;
-    for (let i = 0; i < 42; i++) {
-      const angle = (i / 42) * Math.PI * 2 + rnd() * 0.25;
-      const dist = 10.5 + (i % 5) * 8.8 + rnd() * 4.5;
-      const x = -125 + Math.cos(angle) * dist;
-      const z = 38 + Math.sin(angle) * dist * 0.88;
+    for (let i = 0; i < 68; i++) {
+      const angle = (i / 68) * Math.PI * 2 + rnd() * 0.25;
+      const dist = 11.5 + (i % 6) * 10.5 + rnd() * 5.0;
+      const x = SAKURA_CX + Math.cos(angle) * dist;
+      const z = SAKURA_CZ + Math.sin(angle) * dist * 0.88;
 
       // Keep Arbor clearing & camera zone open
-      if (Math.hypot(x + 126, z - 38) < 8.5) continue;
+      if (Math.hypot(x - SAKURA_CX, z - SAKURA_CZ) < 8.5) continue;
 
       // Narrow sightline strip straight ahead down the ENE orchard trail stays open
-      const tProj = Math.max(0, Math.min(1, ((x + 126) * vx + (z - 38) * vz) / (vx * vx + vz * vz)));
-      const perpDist = Math.hypot(x - (-126 + tProj * vx), z - (38 + tProj * vz));
+      const tProj = Math.max(0, Math.min(1, ((x - SAKURA_CX) * vx + (z - SAKURA_CZ) * vz) / (vx * vx + vz * vz)));
+      const perpDist = Math.hypot(x - (SAKURA_CX + tProj * vx), z - (SAKURA_CZ + tProj * vz));
       if (perpDist < 4.2) continue;
 
-      addSakuraTree(x, z, 0.9 + rnd() * 0.42, rnd() * Math.PI * 2);
+      addSakuraTree(x, z, 0.9 + rnd() * 0.44, rnd() * Math.PI * 2);
     }
 
     return {
@@ -333,7 +336,7 @@ export const SakuraHillRegion: React.FC = () => {
     }
   });
 
-  const arborGroundY = useMemo(() => getTerrainHeight(-126, 38), []);
+  const arborGroundY = ARBOR_GROUND_Y;
 
   return (
     <group>
@@ -396,9 +399,9 @@ export const SakuraHillRegion: React.FC = () => {
         </mesh>
       ))}
 
-      {/* 3. RAISED SAKURA BLOSSOM PAVILION ARBOR (-126, 38) facing ENE toward Valley Lake */}
+      {/* 3. RAISED SAKURA BLOSSOM PAVILION ARBOR facing ENE toward Valley Lake */}
       <group
-        position={[-126, arborGroundY, 38]}
+        position={[SAKURA_CX, arborGroundY, SAKURA_CZ]}
         rotation={[0, 1.911, 0]}
         onClick={(e) => {
           e.stopPropagation();

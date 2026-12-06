@@ -13,13 +13,18 @@ import {
 } from '../../utils/natureTextures';
 import { useSanctuaryStore } from '../../store/sanctuaryStore';
 import { RestingSpot } from '../../types';
+import { REGION_CENTERS } from './regionRegistry';
+
+const [, MAPLE_CZ] = REGION_CENTERS.maple;
+const GAZEBO_X = getRiverCenterX(MAPLE_CZ) + 9.0;
+const GAZEBO_Z = MAPLE_CZ;
+const GAZEBO_GROUND_Y = getTerrainHeight(GAZEBO_X, GAZEBO_Z);
 
 export const AUTUMN_CREEK_SPOT: RestingSpot = {
   id: 'autumn_tea_gazebo',
   name: 'Autumn Maple Waterside Gazebo',
-  // Cushioned cedar bench inside the creekside tea gazebo ([31.95, 3.74, 134.1]) looking WSW across creek & maples
-  position: [31.95, 3.74, 134.1],
-  lookAt: [11.5, 2.6, 128.5],
+  position: [GAZEBO_X + 0.45, GAZEBO_GROUND_Y + 0.82, GAZEBO_Z + 0.1],
+  lookAt: [GAZEBO_X - 20.0, GAZEBO_GROUND_Y - 0.3, GAZEBO_Z - 5.5],
   description: 'A quiet lantern-lit cedar tea gazebo beside the amber-reflecting maple creek and mossy stepping stones.',
 };
 
@@ -222,18 +227,18 @@ export const AutumnMapleRegion: React.FC = () => {
         }
       };
 
-      // Curated maples lining both creek banks from z=72 to z=185
-      for (let i = 0; i < 46; i++) {
-        const z = 72 + (i / 46) * 114 + (rnd() - 0.5) * 4.5;
+      // Curated maples lining both creek banks across the expanded southern valley
+      for (let i = 0; i < 64; i++) {
+        const z = MAPLE_CZ - 90 + (i / 64) * 165 + (rnd() - 0.5) * 4.5;
         const rx = getRiverCenterX(z);
         const hw = getRiverHalfWidth(z);
         const side = i % 2 === 0 ? -1 : 1;
-        const distFromBank = 3.2 + (i % 4) * 5.2 + rnd() * 5.5;
+        const distFromBank = 3.2 + (i % 5) * 6.5 + rnd() * 6.0;
         const x = rx + side * (hw + distFromBank);
 
-        // Keep Tea Gazebo clearing (31.5, 134) and its WSW creek view corridor open
-        if (Math.hypot(x - 31.5, z - 134) < 8.2) continue;
-        if (x > 16 && x < 34 && z > 125 && z < 141 && side > 0) continue;
+        // Keep Tea Gazebo clearing and its WSW creek view corridor open
+        if (Math.hypot(x - GAZEBO_X, z - GAZEBO_Z) < 8.5) continue;
+        if (x > GAZEBO_X - 15 && x < GAZEBO_X + 2 && z > GAZEBO_Z - 9 && z < GAZEBO_Z + 7 && side > 0) continue;
 
         addMapleTree(x, z, 0.88 + rnd() * 0.44, rnd() * Math.PI * 2, i);
       }
@@ -269,13 +274,13 @@ export const AutumnMapleRegion: React.FC = () => {
     const stones: { pos: [number, number, number]; rot: number; scale: [number, number, number] }[] = [];
     const lanterns: [number, number, number][] = [];
 
-    for (let i = 0; i < 42; i++) {
-      const t = i / 41;
-      const z = 36 + t * 112;
+    for (let i = 0; i < 68; i++) {
+      const t = i / 67;
+      const z = 36 + t * (MAPLE_CZ - 36 + 18);
       const rx = getRiverCenterX(z);
       const hw = getRiverHalfWidth(z);
       const x = rx + hw + 2.8 + Math.sin(i * 1.4) * 0.4;
-      if (Math.hypot(x - 31.5, z - 134) < 3.4) continue;
+      if (Math.hypot(x - GAZEBO_X, z - GAZEBO_Z) < 3.4) continue;
 
       const y = getTerrainHeight(x, z);
       stones.push({
@@ -284,7 +289,7 @@ export const AutumnMapleRegion: React.FC = () => {
         scale: [0.68 + (i % 3) * 0.14, 0.11, 0.56 + ((i + 1) % 3) * 0.12],
       });
 
-      if (i % 7 === 2 && z < 142) {
+      if (i % 8 === 2 && z < MAPLE_CZ + 10) {
         lanterns.push([x + 1.15, getTerrainHeight(x + 1.15, z), z]);
       }
     }
@@ -292,9 +297,9 @@ export const AutumnMapleRegion: React.FC = () => {
     return { creekTrailStones: stones, trailLanterns: lanterns };
   }, []);
 
-  // 3. Downstream Mossy Stepping-Stone Crossing right beside Tea Gazebo (z=138)
+  // 3. Downstream Mossy Stepping-Stone Crossing right beside Tea Gazebo
   const creekCrossingStones = useMemo(() => {
-    const zBase = 138.0;
+    const zBase = MAPLE_CZ + 4.0;
     const rx = getRiverCenterX(zBase);
     const hw = getRiverHalfWidth(zBase);
     const surfY = getRiverSurfaceY(zBase);
@@ -358,7 +363,7 @@ export const AutumnMapleRegion: React.FC = () => {
     }
   });
 
-  const gazeboGroundY = useMemo(() => getTerrainHeight(31.5, 134), []);
+  const gazeboGroundY = GAZEBO_GROUND_Y;
 
   return (
     <group>
@@ -453,9 +458,9 @@ export const AutumnMapleRegion: React.FC = () => {
         </mesh>
       ))}
 
-      {/* 3. WATERSIDE TEA GAZEBO OVERLOOKING AUTUMN CREEK (31.5, 134) */}
+      {/* 3. WATERSIDE TEA GAZEBO OVERLOOKING AUTUMN CREEK */}
       <group
-        position={[31.5, gazeboGroundY, 134]}
+        position={[GAZEBO_X, gazeboGroundY, GAZEBO_Z]}
         rotation={[0, -1.78, 0]}
         onClick={(e) => {
           e.stopPropagation();
