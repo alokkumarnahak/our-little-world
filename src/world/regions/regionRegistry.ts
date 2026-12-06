@@ -276,9 +276,9 @@ export function isInSanctuaryClearing(x: number, z: number): boolean {
   // Autumn Maple Waterside Tea Gazebo clearing (31.5, 134)
   if (Math.hypot(x - 31.5, z - 134) < 5.0) return true;
 
-  // Bamboo Hollow Moon Deck & Stone Spring clearings
-  if (Math.hypot(x - 127.5, z - 104.5) < 4.2) return true;
-  if (Math.hypot(x - 114.5, z - 98.5) < 5.4) return true;
+  // Bamboo Hollow Moon Deck & Stone Spring clearings (tightly hug deck & coping)
+  if (Math.hypot(x - 127.5, z - 104.5) < 3.1) return true;
+  if (Math.hypot(x - 114.5, z - 98.5) < 4.75) return true;
 
   // Coastal Cove Pier & Lighthouse Headland clearings
   if (Math.hypot(x - (-110), z - 128) < 6.5) return true;

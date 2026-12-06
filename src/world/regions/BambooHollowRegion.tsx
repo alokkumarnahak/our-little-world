@@ -11,24 +11,25 @@ import { RestingSpot } from '../../types';
 
 const DECK_X = 127.5;
 const DECK_Z = 104.5;
-const DECK_ROT_Y = -0.35;
+// Local +Z faces directly toward the Stone Spring Basin (-13.0, -6.0)
+const DECK_ROT_Y = Math.atan2(-13.0, -6.0);
 const DECK_GROUND_Y = getTerrainHeight(DECK_X, DECK_Z);
 
 const SPRING_X = 114.5;
 const SPRING_Z = 98.5;
 const SPRING_GROUND_Y = getTerrainHeight(SPRING_X, SPRING_Z);
 
-// Bench sits slightly back on the moon deck, facing WNW toward the stone spring & bamboo grove
-const BENCH_WORLD_X = DECK_X + Math.sin(DECK_ROT_Y) * -0.45;
-const BENCH_WORLD_Z = DECK_Z + Math.cos(DECK_ROT_Y) * -0.45;
+// Bench sits slightly back on the moon deck, facing directly WNW across the stone spring & bamboo cathedral
+const BENCH_WORLD_X = DECK_X + Math.sin(DECK_ROT_Y) * -0.55;
+const BENCH_WORLD_Z = DECK_Z + Math.cos(DECK_ROT_Y) * -0.55;
 
 export const BAMBOO_HOLLOW_SPOT: RestingSpot = {
   id: 'bamboo_moon_deck',
   name: 'Bamboo Hollow Moon Deck',
-  position: [BENCH_WORLD_X, DECK_GROUND_Y + 1.08, BENCH_WORLD_Z],
-  lookAt: [SPRING_X - 1.5, SPRING_GROUND_Y + 0.65, SPRING_Z - 0.5],
+  position: [BENCH_WORLD_X, DECK_GROUND_Y + 1.34, BENCH_WORLD_Z],
+  lookAt: [SPRING_X - 1.8, SPRING_GROUND_Y + 0.35, SPRING_Z - 0.6],
   description:
-    'A secluded cedar and bamboo veranda beside a stone spring basin, surrounded by towering emerald bamboo and drifting fireflies.',
+    'A secluded cedar and bamboo tea pavilion beside a stone spring basin, framed by dense emerald bamboo groves and drifting fireflies.',
 };
 
 /**
@@ -167,6 +168,7 @@ export const BambooHollowRegion: React.FC = () => {
         new THREE.Color('#5a8c44'),
         new THREE.Color('#3f6b30'),
         new THREE.Color('#689a4d'),
+        new THREE.Color('#37602a'),
       ];
       const leafPalette = [
         new THREE.Color('#8ec876'),
@@ -175,50 +177,75 @@ export const BambooHollowRegion: React.FC = () => {
         new THREE.Color('#5fa34b'),
       ];
 
+      // Keep a narrow scenic sightline from the Moon Deck across the Spring Basin toward WNW peaks
+      const isInSightCorridor = (px: number, pz: number) => {
+        const vx = SPRING_X - DECK_X;
+        const vz = SPRING_Z - DECK_Z;
+        const vLen = Math.hypot(vx, vz);
+        const ux = vx / vLen;
+        const uz = vz / vLen;
+        const dx = px - DECK_X;
+        const dz = pz - DECK_Z;
+        const along = dx * ux + dz * uz;
+        if (along < 0 || along > 42) return false;
+        const perp = Math.abs(dx * -uz + dz * ux);
+        return perp < 4.2 + along * 0.08;
+      };
+
       const dummy = new THREE.Object3D();
-      let attempts = 0;
+      let clumpAttempts = 0;
 
-      while (culmMats.length < 168 && attempts < 1400) {
-        attempts++;
+      // Spawn ~110 natural bamboo clumps of 3-5 stalks (~440 culms total)
+      while (culmMats.length < 440 && clumpAttempts < 900) {
+        clumpAttempts++;
         const angle = rnd() * Math.PI * 2;
-        const radius = 10.5 + Math.pow(rnd(), 0.72) * 37.0;
-        const x = 122 + Math.cos(angle) * radius;
-        const z = 102 + Math.sin(angle) * radius;
+        const radius = 9.0 + Math.pow(rnd(), 0.72) * 39.0;
+        const cx = 122 + Math.cos(angle) * radius;
+        const cz = 102 + Math.sin(angle) * radius;
 
-        // Keep spring basin, moon deck, and mossy trail clear
-        if (Math.hypot(x - SPRING_X, z - SPRING_Z) < 6.8) continue;
-        if (Math.hypot(x - DECK_X, z - DECK_Z) < 5.6) continue;
-        if (isBlockedByTrail(x, z)) continue;
+        if (Math.hypot(cx - SPRING_X, cz - SPRING_Z) < 6.4) continue;
+        if (Math.hypot(cx - DECK_X, cz - DECK_Z) < 5.4) continue;
+        if (isBlockedByTrail(cx, cz)) continue;
+        if (isInSightCorridor(cx, cz)) continue;
 
-        const y = getTerrainHeight(x, z);
-        const height = 8.5 + rnd() * 7.2;
-        const thickness = 0.85 + rnd() * 0.45;
-        const leanX = (rnd() - 0.5) * 0.09;
-        const leanZ = (rnd() - 0.5) * 0.09;
-        const yaw = rnd() * Math.PI * 2;
+        const stalksInClump = 3 + Math.floor(rnd() * 3);
+        for (let k = 0; k < stalksInClump && culmMats.length < 440; k++) {
+          const x = cx + (rnd() - 0.5) * 1.45;
+          const z = cz + (rnd() - 0.5) * 1.45;
+          if (Math.hypot(x - SPRING_X, z - SPRING_Z) < 6.0) continue;
+          if (Math.hypot(x - DECK_X, z - DECK_Z) < 5.0) continue;
+          if (isBlockedByTrail(x, z)) continue;
 
-        dummy.position.set(x, y - 0.12, z);
-        dummy.rotation.set(leanX, yaw, leanZ);
-        dummy.scale.set(thickness, height, thickness);
-        dummy.updateMatrix();
-        culmMats.push(dummy.matrix.clone());
-        culmCols.push(culmPalette[Math.floor(rnd() * culmPalette.length)]);
+          const y = getTerrainHeight(x, z);
+          const height = 9.5 + rnd() * 8.2;
+          const thickness = 0.78 + rnd() * 0.48;
+          const leanX = (rnd() - 0.5) * 0.095;
+          const leanZ = (rnd() - 0.5) * 0.095;
+          const yaw = rnd() * Math.PI * 2;
 
-        // 2 canopy leaf sprays in the upper third of each culm
-        const sprayCount = 2;
-        for (let s = 0; s < sprayCount; s++) {
-          const frac = 0.72 + s * 0.22 + (rnd() - 0.5) * 0.08;
-          const sy = y + height * frac;
-          const sx = x + Math.sin(leanZ) * height * frac * 0.5;
-          const sz = z + Math.sin(leanX) * height * frac * 0.5;
-          const sc = 0.82 + rnd() * 0.48;
-
-          dummy.position.set(sx, sy, sz);
-          dummy.rotation.set((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25);
-          dummy.scale.set(sc, sc, sc);
+          dummy.position.set(x, y - 0.14, z);
+          dummy.rotation.set(leanX, yaw, leanZ);
+          dummy.scale.set(thickness, height, thickness);
           dummy.updateMatrix();
-          sprayMats.push(dummy.matrix.clone());
-          sprayCols.push(leafPalette[Math.floor(rnd() * leafPalette.length)]);
+          culmMats.push(dummy.matrix.clone());
+          culmCols.push(culmPalette[Math.floor(rnd() * culmPalette.length)]);
+
+          // 3 multi-tier canopy leaf sprays per culm (mid-upper lush cathedral)
+          const sprayFracs = [0.56, 0.76, 0.93];
+          for (let s = 0; s < sprayFracs.length; s++) {
+            const frac = sprayFracs[s] + (rnd() - 0.5) * 0.06;
+            const sy = y + height * frac;
+            const sx = x + Math.sin(leanZ) * height * frac * 0.5;
+            const sz = z + Math.sin(leanX) * height * frac * 0.5;
+            const sc = (0.78 + rnd() * 0.52) * (s === 0 ? 0.85 : 1.05);
+
+            dummy.position.set(sx, sy, sz);
+            dummy.rotation.set((rnd() - 0.5) * 0.28, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.28);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            sprayMats.push(dummy.matrix.clone());
+            sprayCols.push(leafPalette[Math.floor(rnd() * leafPalette.length)]);
+          }
         }
       }
 
@@ -307,9 +334,56 @@ export const BambooHollowRegion: React.FC = () => {
     }));
   }, []);
 
-  // 4. 200 Drifting Golden-Green Fireflies
+  // 4. Velvety Moss Hummocks & Mossy Granite Boulders around Spring & Bamboo Bases
+  const { mossHummocks, mossyBoulders } = useMemo(() => {
+    const hummocks: Array<{ x: number; y: number; z: number; rx: number; ry: number; rz: number; color: string }> = [];
+    const boulders: Array<{ x: number; y: number; z: number; s: number; rotY: number }> = [];
+    let seed = 91823;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    const mossPalette = ['#38662e', '#447838', '#2e5926', '#4f8540'];
+
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + rnd() * 0.3;
+      const rad = 5.4 + rnd() * 7.5;
+      const x = SPRING_X + Math.cos(ang) * rad;
+      const z = SPRING_Z + Math.sin(ang) * rad;
+      if (Math.hypot(x - DECK_X, z - DECK_Z) < 4.5) continue;
+      const y = getTerrainHeight(x, z);
+      hummocks.push({
+        x,
+        y: y - 0.12,
+        z,
+        rx: 1.2 + rnd() * 1.4,
+        ry: 0.28 + rnd() * 0.18,
+        rz: 1.1 + rnd() * 1.3,
+        color: mossPalette[i % mossPalette.length],
+      });
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + 0.25;
+      const rad = 4.9 + rnd() * 1.8;
+      const x = SPRING_X + Math.cos(ang) * rad;
+      const z = SPRING_Z + Math.sin(ang) * rad;
+      if (Math.hypot(x - DECK_X, z - DECK_Z) < 4.2) continue;
+      boulders.push({
+        x,
+        y: getTerrainHeight(x, z) - 0.08,
+        z,
+        s: 0.42 + rnd() * 0.48,
+        rotY: rnd() * Math.PI * 2,
+      });
+    }
+
+    return { mossHummocks: hummocks, mossyBoulders: boulders };
+  }, []);
+
+  // 5. 260 Drifting Golden-Green Fireflies
   const fireflyData = useMemo(() => {
-    const count = 200;
+    const count = 260;
     const basePositions = new Float32Array(count * 3);
     const phases = new Float32Array(count);
     let seed = 42197;
@@ -528,6 +602,33 @@ export const BambooHollowRegion: React.FC = () => {
         </group>
       </group>
 
+      {/* Velvety Emerald Moss Hummocks */}
+      {mossHummocks.map((m, idx) => (
+        <mesh
+          key={`moss-mound-${idx}`}
+          position={[m.x, m.y, m.z]}
+          scale={[m.rx, m.ry, m.rz]}
+          receiveShadow
+        >
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshStandardMaterial color={m.color} roughness={0.96} />
+        </mesh>
+      ))}
+
+      {/* Mossy Granite Boulders around Spring Rim */}
+      {mossyBoulders.map((b, idx) => (
+        <group key={`moss-boulder-${idx}`} position={[b.x, b.y, b.z]} rotation={[0, b.rotY, 0]} scale={b.s}>
+          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[0.75, 0]} />
+            <meshStandardMaterial color="#585f57" roughness={0.94} flatShading />
+          </mesh>
+          <mesh position={[0.05, 0.52, 0]} scale={[0.85, 0.38, 0.82]} receiveShadow>
+            <dodecahedronGeometry args={[0.62, 0]} />
+            <meshStandardMaterial color="#3d6e34" roughness={0.94} />
+          </mesh>
+        </group>
+      ))}
+
       {/* Secluded Cedar & Bamboo Moon-Viewing Deck (Resting Spot) */}
       <group
         position={[DECK_X, DECK_GROUND_Y, DECK_Z]}
@@ -548,13 +649,41 @@ export const BambooHollowRegion: React.FC = () => {
           <meshStandardMaterial color="#3d2c22" roughness={0.84} />
         </mesh>
 
-        {/* Low Bamboo Corner Posts & Back Rail */}
-        {[-2.35, 2.35].map((px, i) => (
-          <mesh key={`deck-post-${i}`} position={[px, 0.88, -1.65]} castShadow>
-            <cylinderGeometry args={[0.06, 0.065, 0.95, 8]} />
-            <meshStandardMaterial color="#527d3c" roughness={0.62} />
+        {/* 4 Cedar Pavilion Corner Posts & Open Tea-House Roof Eaves */}
+        {[
+          [-2.35, -1.65],
+          [2.35, -1.65],
+          [-2.35, 1.65],
+          [2.35, 1.65],
+        ].map(([px, pz], i) => (
+          <mesh key={`pavilion-post-${i}`} position={[px, 1.62, pz]} castShadow>
+            <cylinderGeometry args={[0.075, 0.085, 2.45, 8]} />
+            <meshStandardMaterial color="#3b281d" roughness={0.86} />
           </mesh>
         ))}
+        {/* Pitched Dark Cedar Pavilion Roof */}
+        <mesh position={[0, 3.08, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
+          <coneGeometry args={[4.1, 0.95, 4]} />
+          <meshStandardMaterial color="#2f2119" roughness={0.88} />
+        </mesh>
+        {/* Hanging Chochin Paper Lantern under Front Eave */}
+        <group position={[-1.55, 2.52, 1.45]}>
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.44, 6]} />
+            <meshStandardMaterial color="#2a1d15" />
+          </mesh>
+          <mesh position={[0, 0, 0]}>
+            <cylinderGeometry args={[0.16, 0.14, 0.34, 12]} />
+            <meshStandardMaterial
+              color="#fff3d1"
+              emissive="#ffae42"
+              emissiveIntensity={lanternGlow}
+              roughness={0.4}
+            />
+          </mesh>
+        </group>
+
+        {/* Low Bamboo Back Rail */}
         <mesh position={[0, 1.18, -1.65]} rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.045, 0.045, 4.85, 8]} />
           <meshStandardMaterial color="#628f48" roughness={0.58} />
