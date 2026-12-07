@@ -169,6 +169,34 @@ export const EarthLandscape: React.FC = () => {
 
           vec3 groundCol = mix(meadow, pebbleBed, shoreBlend);
 
+          // 2b. SW Sea Beach Golden Sand, Wind Ripples & Wet Tide Line
+          float seaCoord = (wp.x + 365.0) * -0.72 + (wp.z - 325.0) * 0.69;
+          float sandEdgeWobble = (macro - 0.5) * 16.0 + (mid - 0.5) * 4.5;
+          float coastalSandMask = smoothstep(-58.0, -34.0, seaCoord + sandEdgeWobble);
+          if (coastalSandMask > 0.001) {
+            float sandRipple = sin((wp.x * 0.65 - wp.z * 0.62) * 3.8 + macro * 6.0) * 0.5 + 0.5;
+            vec3 drySandLight = vec3(0.92, 0.83, 0.63);
+            vec3 drySandWarm  = vec3(0.83, 0.71, 0.49);
+            vec3 wetSand      = vec3(0.56, 0.46, 0.31);
+
+            vec3 beachSand = mix(drySandWarm, drySandLight, smoothstep(0.25, 0.82, macro * 0.65 + sandRipple * 0.35));
+            beachSand *= (0.93 + 0.12 * grain + 0.04 * fine);
+
+            // Darken wet foreshore near and below tide line
+            float wetMask = smoothstep(0.45, -0.15, waterDist);
+            beachSand = mix(beachSand, wetSand * (0.9 + 0.16 * grain), wetMask);
+
+            // Subtle underwater sand caustics in shallow surf
+            if (waterDist < 0.05) {
+              float sc1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
+              float sc2 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.92 - vec2(uTime * 0.11, uTime * 0.16) + 5.0) - 1.0);
+              float sCaustic = pow(min(sc1, sc2), 4.0) * smoothstep(0.05, -0.5, waterDist);
+              beachSand *= (1.0 + sCaustic * 0.75);
+            }
+
+            groundCol = mix(groundCol, beachSand, coastalSandMask);
+          }
+
           // 3. Triplanar Alpine Granite Cliffs & Sedimentary Strata
           vec3 triBlend = pow(abs(wn), vec3(4.0));
           triBlend /= max(0.0001, triBlend.x + triBlend.y + triBlend.z);

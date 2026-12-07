@@ -254,28 +254,72 @@ export const SeaBeachRegion: React.FC = () => {
     });
   }, [oceanUniforms]);
 
-  // 2. 18 Swaying Coastal Palms along the Golden Coastline Dune (-365, 325)
+  // 2. 18 Swaying Curved Coconut Palms along the Golden Coastline Dune (-365, 325)
   const palms = useMemo(() => {
     const list: Array<{ x: number; y: number; z: number; h: number; lean: number; rotY: number }> = [];
     for (let i = 0; i < 18; i++) {
-      const along = -75 + (i / 17) * 150;
-      const inland = 14 + (i % 3) * 8.0;
+      const along = -82 + (i / 17) * 164;
+      const inland = 18 + (i % 3) * 9.5 + Math.sin(i * 1.7) * 3.0;
       // Coastline tangent: (0.69, 0.72), inward normal: (0.72, -0.69)
       const x = -365 + along * 0.69 + inland * 0.72;
       const z = 325 + along * 0.72 + inland * -0.69;
-      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 5.5) continue;
+      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 6.5) continue;
       const y = getTerrainHeight(x, z);
       if (y < WATER_LEVEL + 0.35) continue;
       list.push({
         x,
         y,
         z,
-        h: 5.8 + (i % 4) * 1.1,
-        lean: 0.14 + (i % 3) * 0.05,
-        rotY: Math.atan2(-0.72, 0.69) + (i % 2 === 0 ? 0.25 : -0.25),
+        h: 6.2 + (i % 4) * 1.15,
+        lean: 0.16 + (i % 3) * 0.055,
+        rotY: Math.atan2(-0.72, 0.69) + ((i % 5) - 2) * 0.16,
       });
     }
     return list;
+  }, []);
+
+  // 2b. Coastal Dune Grass Tufts & Seashells
+  const duneTufts = useMemo(() => {
+    const tufts: Array<{ x: number; y: number; z: number; s: number; rotY: number }> = [];
+    for (let i = 0; i < 42; i++) {
+      const along = -86 + (i / 41) * 172 + Math.sin(i * 2.3) * 2.2;
+      const inland = 28 + (i % 4) * 6.8 + Math.cos(i * 1.9) * 2.5;
+      const x = -365 + along * 0.69 + inland * 0.72;
+      const z = 325 + along * 0.72 + inland * -0.69;
+      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 5.0) continue;
+      const y = getTerrainHeight(x, z);
+      if (y < WATER_LEVEL + 0.6) continue;
+      tufts.push({
+        x,
+        y,
+        z,
+        s: 0.75 + (i % 3) * 0.28,
+        rotY: (i * 1.37) % (Math.PI * 2),
+      });
+    }
+    return tufts;
+  }, []);
+
+  const tideShells = useMemo(() => {
+    const shells: Array<{ x: number; y: number; z: number; rotY: number; isStar: boolean; color: string }> = [];
+    const palette = ['#f4ead8', '#edd7c4', '#e4b89e', '#d9cbb8'];
+    for (let i = 0; i < 18; i++) {
+      const along = -55 + (i / 17) * 110;
+      const inland = 3.5 + (i % 4) * 2.1;
+      const x = -365 + along * 0.69 + inland * 0.72;
+      const z = 325 + along * 0.72 + inland * -0.69;
+      const y = getTerrainHeight(x, z);
+      if (y < WATER_LEVEL - 0.05 || y > WATER_LEVEL + 0.85) continue;
+      shells.push({
+        x,
+        y,
+        z,
+        rotY: (i * 1.7) % (Math.PI * 2),
+        isStar: i % 6 === 2,
+        color: i % 6 === 2 ? '#d97652' : palette[i % palette.length],
+      });
+    }
+    return shells;
   }, []);
 
   // 3. Smooth Coastal Boulders & Driftwood along the Tide Line
@@ -407,59 +451,141 @@ export const SeaBeachRegion: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Flanking Coastal Headland Boulders */}
+      {/* Flanking Coastal Headland Rock Outcrops */}
       {[
-        [-425, 275, 2.8],
-        [-418, 282, 1.9],
-        [-315, 395, 2.6],
-        [-322, 388, 1.8],
-      ].map(([hx, hz, hs], idx) => (
+        [-425, 275, 3.2, 0.3],
+        [-418, 282, 2.2, 0.2],
+        [-431, 268, 2.5, 0.25],
+        [-414, 278, 1.3, 0.12],
+        [-315, 395, 3.0, 0.28],
+        [-322, 388, 2.1, 0.2],
+        [-309, 402, 2.4, 0.24],
+        [-326, 392, 1.2, 0.12],
+      ].map(([hx, hz, hs, hy], idx) => (
         <mesh
           key={`headland-rock-${idx}`}
-          position={[hx, WATER_LEVEL + hs * 0.22, hz]}
-          scale={[hs * 1.25, hs * 0.85, hs]}
-          rotation={[0, idx * 1.1, 0]}
+          position={[hx, WATER_LEVEL + hs * hy, hz]}
+          scale={[hs * 1.32, hs * 0.88, hs * 1.08]}
+          rotation={[0.08 * (idx % 3), idx * 1.1, 0.06]}
           castShadow
           receiveShadow
         >
           <dodecahedronGeometry args={[1.0, 0]} />
-          <meshStandardMaterial color="#545a55" roughness={0.94} flatShading />
+          <meshStandardMaterial color={idx % 2 === 0 ? '#525853' : '#636862'} roughness={0.94} flatShading />
         </mesh>
       ))}
 
-      {/* Swaying Coastal Palms */}
-      {palms.map((p, idx) => (
-        <group
-          key={`palm-${idx}`}
-          position={[p.x, p.y - 0.1, p.z]}
-          rotation={[0, p.rotY, p.lean]}
-        >
-          {/* Segmented Trunk */}
-          <mesh position={[0, p.h * 0.5, 0]} castShadow>
-            <cylinderGeometry args={[0.13, 0.24, p.h, 7]} />
-            <meshStandardMaterial color="#6e533e" roughness={0.9} />
-          </mesh>
-          {/* Radiating Palm Fronds */}
-          {Array.from({ length: 7 }, (_, f) => {
-            const fang = (f / 7) * Math.PI * 2;
-            return (
-              <mesh
-                key={`frond-${f}`}
-                position={[Math.cos(fang) * 1.15, p.h - 0.1, Math.sin(fang) * 1.15]}
-                rotation={[-1.22, -fang + Math.PI / 2, 0]}
-                castShadow
-              >
-                <planeGeometry args={[0.58, 2.6]} />
-                <meshStandardMaterial
-                  color={f % 2 === 0 ? '#3f7836' : '#4f8c42'}
-                  roughness={0.82}
-                  side={THREE.DoubleSide}
-                />
+      {/* Curved Coconut Palms along the Upper Golden Dunes */}
+      {palms.map((p, idx) => {
+        const segH = p.h / 3;
+        return (
+          <group
+            key={`palm-${idx}`}
+            position={[p.x, p.y - 0.12, p.z]}
+            rotation={[0, p.rotY, 0]}
+          >
+            {/* 3-Segment Curved Trunk Leaning Toward the Sea */}
+            <group rotation={[0, 0, p.lean * 0.45]}>
+              <mesh position={[0, segH * 0.5, 0]} castShadow>
+                <cylinderGeometry args={[0.19, 0.26, segH + 0.1, 7]} />
+                <meshStandardMaterial color="#6e533e" roughness={0.92} />
               </mesh>
-            );
-          })}
+              <group position={[0, segH, 0]} rotation={[0, 0, p.lean * 0.6]}>
+                <mesh position={[0, segH * 0.5, 0]} castShadow>
+                  <cylinderGeometry args={[0.15, 0.19, segH + 0.1, 7]} />
+                  <meshStandardMaterial color="#785b44" roughness={0.91} />
+                </mesh>
+                <group position={[0, segH, 0]} rotation={[0, 0, p.lean * 0.7]}>
+                  <mesh position={[0, segH * 0.5, 0]} castShadow>
+                    <cylinderGeometry args={[0.11, 0.15, segH + 0.08, 7]} />
+                    <meshStandardMaterial color="#7f624a" roughness={0.9} />
+                  </mesh>
+                  {/* Coconut Cluster */}
+                  {[0, 2.1, 4.2].map((ca, ci) => (
+                    <mesh
+                      key={`coco-${ci}`}
+                      position={[Math.cos(ca) * 0.18, segH - 0.06, Math.sin(ca) * 0.18]}
+                      castShadow
+                    >
+                      <sphereGeometry args={[0.12, 7, 7]} />
+                      <meshStandardMaterial color="#4e3622" roughness={0.85} />
+                    </mesh>
+                  ))}
+                  {/* 9 Arched Two-Segment Palm Fronds */}
+                  {Array.from({ length: 9 }, (_, f) => {
+                    const fang = (f / 9) * Math.PI * 2 + (idx % 3) * 0.3;
+                    const droop = f % 2 === 0 ? -0.35 : -0.52;
+                    return (
+                      <group key={`frond-${f}`} position={[0, segH, 0]} rotation={[0, fang, 0]}>
+                        <mesh position={[0.75, 0.18, 0]} rotation={[0, 0, 0.22 + droop * 0.3]} castShadow>
+                          <boxGeometry args={[1.55, 0.04, 0.42]} />
+                          <meshStandardMaterial
+                            color={f % 2 === 0 ? '#3a7432' : '#4a883e'}
+                            roughness={0.82}
+                          />
+                        </mesh>
+                        <mesh position={[1.95, -0.08, 0]} rotation={[0, 0, -0.38 + droop * 0.5]} castShadow>
+                          <boxGeometry args={[1.3, 0.03, 0.32]} />
+                          <meshStandardMaterial
+                            color={f % 2 === 0 ? '#44823a' : '#579648'}
+                            roughness={0.8}
+                          />
+                        </mesh>
+                      </group>
+                    );
+                  })}
+                </group>
+              </group>
+            </group>
+          </group>
+        );
+      })}
+
+      {/* Coastal Dune Grass Tufts */}
+      {duneTufts.map((dt, idx) => (
+        <group
+          key={`dune-tuft-${idx}`}
+          position={[dt.x, dt.y - 0.04, dt.z]}
+          rotation={[0, dt.rotY, 0]}
+          scale={[dt.s, dt.s, dt.s]}
+        >
+          {[-0.25, 0, 0.25].map((tilt, bi) => (
+            <mesh
+              key={`blade-${bi}`}
+              position={[tilt * 0.22, 0.26, (bi - 1) * 0.08]}
+              rotation={[tilt * 0.6, bi * 0.7, tilt * 0.85]}
+              castShadow
+            >
+              <coneGeometry args={[0.045, 0.62, 4]} />
+              <meshStandardMaterial color={bi === 1 ? '#798e49' : '#96a156'} roughness={0.88} />
+            </mesh>
+          ))}
         </group>
       ))}
+
+      {/* Tide-Line Seashells & Starfish */}
+      {tideShells.map((sh, idx) =>
+        sh.isStar ? (
+          <mesh
+            key={`shell-${idx}`}
+            position={[sh.x, sh.y + 0.025, sh.z]}
+            rotation={[-Math.PI / 2, 0, sh.rotY]}
+          >
+            <circleGeometry args={[0.13, 5]} />
+            <meshStandardMaterial color={sh.color} roughness={0.85} />
+          </mesh>
+        ) : (
+          <mesh
+            key={`shell-${idx}`}
+            position={[sh.x, sh.y + 0.025, sh.z]}
+            rotation={[0.2, sh.rotY, 0.1]}
+            scale={[1.2, 0.55, 0.9]}
+          >
+            <sphereGeometry args={[0.075, 6, 5]} />
+            <meshStandardMaterial color={sh.color} roughness={0.75} />
+          </mesh>
+        )
+      )}
 
       {/* Coastal Boulders & Driftwood */}
       {beachProps.map((bp, idx) =>

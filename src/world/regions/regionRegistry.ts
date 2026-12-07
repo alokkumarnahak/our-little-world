@@ -181,9 +181,10 @@ export const WORLD_REGIONS: WorldRegion[] = [
     },
     isInClearing: (x: number, z: number) => {
       const [cx, cz] = REGION_CENTERS.beach;
-      // Keep dry sandy beach & beachfront campfire spot clear of meadow grass
+      // Keep dry sandy beach & dune transition clear of tall meadow grass
       const seaCoord = (x + 365.0) * -0.72 + (z - 325.0) * 0.69;
-      if (seaCoord > -34.0 && Math.hypot(x - cx, z - cz) < 95.0) return true;
+      const edgeWobble = Math.sin(x * 0.09 + z * 0.07) * 5.0;
+      if (seaCoord + edgeWobble > -44.0 && Math.hypot(x - cx, z - cz) < 105.0) return true;
       // Sakura-to-Sea-Beach coastal trail
       const [sx, sz] = REGION_CENTERS.sakura;
       const tx = cx + 22 - sx;

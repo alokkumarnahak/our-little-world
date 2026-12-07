@@ -97,15 +97,19 @@ export function getTerrainHeight(x: number, z: number): number {
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
 
-  // Guarantee dry golden sandy beach & coastal buffer landward of the shoreline (seaCoord in [-95, -2])
-  // Keep beach height in 1.28..2.22m so EarthLandscape renders warm golden sand instead of olive grass
+  // Guarantee dry golden sandy beach & rolling coastal dunes landward of the shoreline (seaCoord in [-95, -2])
   if (seaCoord < -2.0 && seaCoord > -95.0) {
-    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 28.0));
+    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 32.0));
     const inlandFade = Math.min(1.0, Math.max(0.0, (seaCoord + 95.0) / 35.0));
-    const minCoastalY = WATER_LEVEL + 0.12 + beachRamp * 0.92;
-    if (seaCoord > -36.0) {
-      // Smoothly clamp down tall bumps on the immediate sandy beach so it stays warm golden sand
-      h = Math.min(h * 0.35 + minCoastalY * 0.65, minCoastalY + 0.25);
+    const duneWave = perlin2D(x * 0.042 + 3.1, z * 0.042 - 1.7) * 0.32;
+    const bermT = Math.max(0, 1.0 - Math.abs(seaCoord + 32.0) / 22.0);
+    const duneBerm = bermT * bermT * (3.0 - 2.0 * bermT) * 0.55;
+    const minCoastalY = WATER_LEVEL + 0.14 + beachRamp * 1.15 + duneBerm + duneWave * beachRamp;
+    if (seaCoord > -48.0) {
+      // Smoothly sculpt the sandy beach & dune berm without sharp inland bumps
+      const beachBlend = Math.min(1.0, Math.max(0.0, (seaCoord + 48.0) / 14.0));
+      const sculptedBeach = Math.min(h * 0.25 + minCoastalY * 0.75, minCoastalY + 0.28);
+      h = h * (1.0 - beachBlend) + sculptedBeach * beachBlend;
     }
     h = Math.max(h, h * (1.0 - inlandFade) + minCoastalY * inlandFade);
   }
