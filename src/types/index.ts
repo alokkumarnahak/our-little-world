@@ -28,6 +28,7 @@ export interface SanctuaryStore {
   activeRestingSpot: RestingSpot | null;
   playerPosition: [number, number, number];
   playerYaw: number;
+  teleportTarget: [number, number, number] | null;
   inviteCode: string;
   isInvitedGuestConnected: boolean;
   guest: GuestState | null;
@@ -37,5 +38,7 @@ export interface SanctuaryStore {
   setAudioPlaying: (playing: boolean) => void;
   setActiveRestingSpot: (spot: RestingSpot | null) => void;
   setPlayerTransform: (pos: [number, number, number], yaw: number) => void;
+  requestTeleport: (x: number, z: number) => void;
+  clearTeleportTarget: () => void;
   generateInviteCode: () => string;
 }

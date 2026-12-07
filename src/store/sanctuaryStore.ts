@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { SanctuaryStore, TimeOfDay, WeatherType, CameraPerspective, RestingSpot } from '../types';
+import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 
 export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   timeOfDay: 'golden_hour',
@@ -9,6 +10,7 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   activeRestingSpot: null,
   playerPosition: [0, 4.2, 18],
   playerYaw: 0,
+  teleportTarget: null,
   inviteCode: 'SANCTUARY-7749',
   isInvitedGuestConnected: false,
   guest: null,
@@ -20,6 +22,17 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   setActiveRestingSpot: (activeRestingSpot: RestingSpot | null) => set({ activeRestingSpot }),
   setPlayerTransform: (playerPosition: [number, number, number], playerYaw: number) =>
     set({ playerPosition, playerYaw }),
+  requestTeleport: (x: number, z: number) => {
+    const groundY = getTerrainHeight(x, z);
+    const eyeY = Math.max(groundY, WATER_LEVEL - 0.15) + 1.7;
+    const target: [number, number, number] = [x, eyeY, z];
+    set({
+      activeRestingSpot: null,
+      teleportTarget: target,
+      playerPosition: target,
+    });
+  },
+  clearTeleportTarget: () => set({ teleportTarget: null }),
 
   generateInviteCode: () => {
     const code = 'WORLD-' + Math.random().toString(36).substring(2, 8).toUpperCase();

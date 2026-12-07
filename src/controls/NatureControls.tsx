@@ -17,6 +17,8 @@ export const NatureControls: React.FC = () => {
   const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
   const setPlayerTransform = useSanctuaryStore((state) => state.setPlayerTransform);
+  const teleportTarget = useSanctuaryStore((state) => state.teleportTarget);
+  const clearTeleportTarget = useSanctuaryStore((state) => state.clearTeleportTarget);
 
   // Player position in the valley (clear riverside meadow facing across lake & sakura groves toward peak)
   const playerPos = useRef(new THREE.Vector3(0, 4.2, 18));
@@ -54,6 +56,50 @@ export const NatureControls: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [cameraMode, setCameraMode]);
+
+  // Teleport player & camera immediately when user clicks anywhere on the Sanctuary Map
+  useEffect(() => {
+    if (!teleportTarget || !controlsRef.current) return;
+
+    const [tx, ty, tz] = teleportTarget;
+    playerPos.current.set(tx, ty, tz);
+    velocity.current.set(0, 0, 0);
+    wasResting.current = false;
+    lastRestingSpotId.current = null;
+    restGlideSettled.current = false;
+
+    const viewDir = lastForward.current.clone();
+    viewDir.y = 0;
+    if (viewDir.lengthSq() < 1e-4) {
+      viewDir.set(0, 0, -1);
+    } else {
+      viewDir.normalize();
+    }
+
+    controlsRef.current.target.copy(playerPos.current);
+    if (cameraMode === 'first_person') {
+      camera.position.copy(playerPos.current).sub(viewDir.clone().multiplyScalar(0.35));
+    } else {
+      camera.position
+        .copy(playerPos.current)
+        .sub(viewDir.clone().multiplyScalar(4.4))
+        .add(new THREE.Vector3(0, 1.45, 0));
+      const camGround = getTerrainHeight(camera.position.x, camera.position.z);
+      const minCamY = Math.max(camGround, WATER_LEVEL) + 0.95;
+      if (camera.position.y < minCamY) {
+        camera.position.y = minCamY;
+      }
+    }
+
+    const prevDamping = controlsRef.current.enableDamping;
+    controlsRef.current.enableDamping = false;
+    controlsRef.current.update();
+    controlsRef.current.enableDamping = prevDamping;
+
+    const yaw = Math.atan2(viewDir.x, -viewDir.z);
+    setPlayerTransform([tx, ty, tz], yaw);
+    clearTeleportTarget();
+  }, [teleportTarget, camera, cameraMode, setPlayerTransform, clearTeleportTarget]);
 
   useFrame((_state, delta) => {
     const clampedDelta = Math.min(delta, 0.1);

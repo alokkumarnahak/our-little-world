@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { X, Compass, MapPin, Navigation } from 'lucide-react';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
-import { WORLD_REGIONS, REGION_CENTERS } from '../world/regions/regionRegistry';
+import { WORLD_REGIONS, REGION_CENTERS, getRegionAt } from '../world/regions/regionRegistry';
 import { getRiverCenterX, getRiverZBounds } from '../utils/riverMath';
 import { RESTING_SPOTS } from '../sanctuary/RestingSpots';
 import { RestingSpot } from '../types';
@@ -40,8 +40,11 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
   const playerYaw = useSanctuaryStore((s) => s.playerYaw);
   const activeRestingSpot = useSanctuaryStore((s) => s.activeRestingSpot);
   const setActiveRestingSpot = useSanctuaryStore((s) => s.setActiveRestingSpot);
+  const requestTeleport = useSanctuaryStore((s) => s.requestTeleport);
 
+  const svgRef = useRef<SVGSVGElement>(null);
   const [hoveredSpot, setHoveredSpot] = useState<RestingSpot | null>(null);
+  const [hoverWorld, setHoverWorld] = useState<{ x: number; z: number } | null>(null);
 
   // Sample continuous river spline directly from riverMath.ts
   const riverPath = useMemo(() => {
@@ -89,6 +92,31 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
     onClose();
   };
 
+  const getWorldCoordsFromEvent = (e: React.MouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const nz = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    return {
+      x: WORLD_MIN_X + nx * (WORLD_MAX_X - WORLD_MIN_X),
+      z: WORLD_MIN_Z + nz * (WORLD_MAX_Z - WORLD_MIN_Z),
+    };
+  };
+
+  const handleMapClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    const coords = getWorldCoordsFromEvent(e);
+    if (!coords) return;
+    requestTeleport(coords.x, coords.z);
+    onClose();
+  };
+
+  const handleMapMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    const coords = getWorldCoordsFromEvent(e);
+    setHoverWorld(coords);
+  };
+
   return (
     <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
       <div className="bg-[#08140d]/95 border border-white/15 rounded-3xl p-5 md:p-6 max-w-4xl w-full shadow-2xl">
@@ -101,7 +129,8 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
                 Sanctuary World Map
               </h2>
               <p className="text-[11px] text-[#9eb5a2]">
-                Click any Rest Spot pin to travel there · Press <span className="text-white/80 font-medium">M</span> or <span className="text-white/80 font-medium">Esc</span> to close
+                Click anywhere on the map to travel there, or click a rose pin for a Rest Spot · Press{' '}
+                <span className="text-white/80 font-medium">M</span> or <span className="text-white/80 font-medium">Esc</span> to close
               </p>
             </div>
           </div>
@@ -116,7 +145,14 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
 
         {/* Interactive SVG Map */}
         <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0c1a12]">
-          <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="w-full h-auto block select-none">
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+            className="w-full h-auto block select-none cursor-crosshair"
+            onClick={handleMapClick}
+            onMouseMove={handleMapMove}
+            onMouseLeave={() => setHoverWorld(null)}
+          >
             <defs>
               <radialGradient id="lakeGrad" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="#2bb5a4" stopOpacity="0.65" />
@@ -266,7 +302,10 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredSpot(spot)}
                   onMouseLeave={() => setHoveredSpot(null)}
-                  onClick={() => handleSelectSpot(spot)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelectSpot(spot);
+                  }}
                 >
                   {(isActive || isHovered) && (
                     <circle r="11" fill="rgba(244, 63, 94, 0.24)" />
@@ -289,6 +328,14 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
               </g>
               <circle r="3.5" fill="#10b981" stroke="#ffffff" strokeWidth="1.2" />
             </g>
+
+            {/* Hover Destination Crosshair */}
+            {hoverWorld && !hoveredSpot && (
+              <g transform={`translate(${toSvgX(hoverWorld.x)}, ${toSvgY(hoverWorld.z)})`} className="pointer-events-none">
+                <circle r="9" fill="rgba(251, 191, 36, 0.14)" stroke="rgba(253, 224, 71, 0.75)" strokeWidth="1" strokeDasharray="2.5 2.5" />
+                <circle r="2.2" fill="#fde047" />
+              </g>
+            )}
 
             {/* Compass Rose (Bottom-Right) */}
             <g transform={`translate(${SVG_W - 34}, ${SVG_H - 34})`}>
@@ -317,12 +364,17 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
                   <strong className="text-white">{hoveredSpot.name}</strong>
                   <span className="text-white/55 ml-2 hidden sm:inline">{hoveredSpot.description}</span>
                 </span>
+              ) : hoverWorld ? (
+                <span>
+                  Click to travel to <strong className="text-amber-200">{getRegionAt(hoverWorld.x, hoverWorld.z).name}</strong>
+                  <span className="text-white/55 ml-2">({Math.round(hoverWorld.x)}, {Math.round(hoverWorld.z)})</span>
+                </span>
               ) : activeRestingSpot ? (
                 <span>
                   Currently resting at <strong className="text-rose-200">{activeRestingSpot.name}</strong>
                 </span>
               ) : (
-                <span className="text-white/60">Hover a rose pin to preview · Click to travel</span>
+                <span className="text-white/60">Click anywhere on map to travel · Rose pins are Rest Spots</span>
               )}
             </div>
             <div className="flex items-center gap-3 text-[11px] text-[#9eb5a2]">
