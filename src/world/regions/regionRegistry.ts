@@ -171,19 +171,13 @@ export const WORLD_REGIONS: WorldRegion[] = [
     blendRadius: 55,
     floraTheme: 'sea_beach',
     grassProfile: 'manicured',
-    // Wide golden sandy beach sloping smoothly SW into an open ocean basin
+    // Gentle golden-sand coastal shelf & dune ridge along the NE approach to the open SW sea
     elevationOffset: (x: number, z: number, weight: number) => {
       const [cx, cz] = REGION_CENTERS.beach;
-      const bayDist = Math.hypot(x - (cx - 26), z - (cz + 34));
-      const bayT = Math.max(0, 1.0 - bayDist / 54.0);
-      const bayCarve = -(bayT * bayT * (3.0 - 2.0 * bayT)) * 5.2;
-
-      // Gentle golden-sand beach shelf & grassy coastal dune ridge on the NE approach
       const duneDist = Math.hypot(x - (cx + 18), z - (cz - 22));
-      const duneT = Math.max(0, 1.0 - duneDist / 44.0);
-      const duneRise = duneT * duneT * (3.0 - 2.0 * duneT) * 1.45;
-
-      return (bayCarve + duneRise) * weight;
+      const duneT = Math.max(0, 1.0 - duneDist / 46.0);
+      const duneRise = duneT * duneT * (3.0 - 2.0 * duneT) * 1.4;
+      return duneRise * weight;
     },
     isInClearing: (x: number, z: number) => {
       const [cx, cz] = REGION_CENTERS.beach;

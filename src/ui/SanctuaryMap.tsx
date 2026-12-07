@@ -82,7 +82,6 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
   const py = toSvgY(playerPosition[2]);
   const yawDeg = (playerYaw * 180) / Math.PI;
 
-  const [beachX, beachZ] = REGION_CENTERS.beach;
   const southBridgeX = getRiverCenterX(165);
 
   const handleSelectSpot = (spot: RestingSpot) => {
@@ -188,8 +187,22 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
               );
             })}
 
-            {/* Golden Crescent Sea Beach Ocean Bay */}
-            <circle cx={toSvgX(beachX - 26)} cy={toSvgY(beachZ + 34)} r="62" fill="url(#oceanGrad)" />
+            {/* Endless Open Sea on the South-West Side (replaces mountains on the seaward horizon) */}
+            <polygon
+              points={`0,${toSvgY(-29)} ${toSvgX(-215)},${toSvgY(195)} ${toSvgX(-60)},${SVG_H} 0,${SVG_H}`}
+              fill="url(#oceanGrad)"
+            />
+            <text
+              x={toSvgX(-290)}
+              y={toSvgY(310)}
+              textAnchor="middle"
+              fill="rgba(165, 243, 252, 0.72)"
+              fontSize="10"
+              fontWeight="600"
+              letterSpacing="1.8"
+            >
+              OPEN SEA
+            </text>
 
             {/* Heart Lake & Waterfall Plunge Pool */}
             <ellipse cx={toSvgX(18)} cy={toSvgY(-18)} rx="38" ry="34" fill="url(#lakeGrad)" />
@@ -296,8 +309,8 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
           </svg>
 
           {/* Hover / Active Spot Footer Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#07110b]/90 border-t border-white/10 text-xs">
-            <div className="flex items-center gap-2 text-[#d9ebe0]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 min-h-[40px] bg-[#07110b]/90 border-t border-white/10 text-xs">
+            <div className="flex items-center gap-2 text-[#d9ebe0] truncate">
               <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
               {hoveredSpot ? (
                 <span>

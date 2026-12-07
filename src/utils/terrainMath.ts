@@ -71,10 +71,14 @@ export function getTerrainHeight(x: number, z: number): number {
   const meadowRolls = perlin2D(x * 0.02, z * 0.02) * 1.8;
   const soilMicro = perlin2D(x * 0.08, z * 0.08) * 0.4;
 
-  // 4. Region-Driven Mountain Escarpment:
-  // Keeps valley floor open inside every registered region and automatically opens passes as new regions are added
+  // 4. Region-Driven Mountain Escarpment (open on the SW Sea side):
+  // Keeps valley floor open inside every registered region and opens the SW side completely to the sea
+  const seaCoord = (x + 215.0) * -0.72 + (z - 195.0) * 0.69;
+  const seaOpenT = Math.min(1.0, Math.max(0.0, (seaCoord + 35.0) / 70.0));
+  const seaMountainMask = 1.0 - seaOpenT * seaOpenT * (3.0 - 2.0 * seaOpenT);
+
   const escarpmentDist = getRegionEscarpmentDistance(x, z);
-  const mountainRamp = Math.min(1.85, Math.pow(escarpmentDist / 135.0, 1.85));
+  const mountainRamp = Math.min(1.85, Math.pow(escarpmentDist / 135.0, 1.85)) * seaMountainMask;
 
   // Alpine geological ridges (broad sculpted granite peaks without razor-sharp vertex needles)
   const ridgePrimary = ridgeNoise(x * 0.0042 + 24.1, z * 0.0042 + 68.2, 3) * 66.0;
@@ -83,11 +87,16 @@ export function getTerrainHeight(x: number, z: number): number {
 
   const alpineMountains = ridgePrimary + massif + gullies;
 
+  // Smoothly slope the SW coastline down into open seabed below WATER_LEVEL
+  const seabedT = Math.min(1.0, Math.max(0.0, (seaCoord + 6.0) / 52.0));
+  const seabedDrop = seabedT * seabedT * (3.0 - 2.0 * seabedT) * 7.8;
+
   // Combine terrain elevation layers + any region-specific landform shaping
   let h = 2.6 + meadowBroad + meadowRolls + soilMicro;
   h += gorgeLedge;
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
+  h -= seabedDrop;
 
   // Subtract lake, plunge pool and upper river depressions, then carve continuous river channel
   h -= (lakeCarve + upperRiverCarve + plungePoolCarve);

@@ -7,22 +7,23 @@ import { RestingSpot } from '../../types';
 import { REGION_CENTERS } from './regionRegistry';
 
 const [BEACH_CX, BEACH_CZ] = REGION_CENTERS.beach;
-const BAY_X = BEACH_CX - 26;
-const BAY_Z = BEACH_CZ + 34;
+const BAY_X = -235;
+const BAY_Z = 215;
 
-const SPOT_X = BEACH_CX + 18.0;
-const SPOT_Z = BEACH_CZ - 22.0;
+// Place beachfront bench & campfire 18m inland from seaCoord=0 (-215, 195) on dry sand
+const SPOT_X = -202.0;
+const SPOT_Z = 182.6;
 const SPOT_Y = getTerrainHeight(SPOT_X, SPOT_Z);
-// Face SW toward the campfire, golden surf, and open ocean
-const SPOT_ROT_Y = Math.atan2(BAY_X - SPOT_X, BAY_Z - SPOT_Z);
+// Face SW directly out toward the open sea horizon
+const SPOT_ROT_Y = Math.atan2(-0.72, 0.69);
 
 export const SEA_BEACH_SPOT: RestingSpot = {
   id: 'sea_beach_campfire',
   name: 'Golden Crescent Sea Beach',
   position: [SPOT_X, SPOT_Y + 1.15, SPOT_Z],
-  lookAt: [BAY_X + 10.0, WATER_LEVEL + 0.45, BAY_Z - 14.0],
+  lookAt: [BEACH_CX - 140.0, WATER_LEVEL + 1.6, BEACH_CZ + 135.0],
   description:
-    'A warm golden-sand crescent beach with rolling turquoise ocean surf, swaying coastal palms, driftwood, and a beachside campfire.',
+    'A golden sandy coastline opening out to an endless turquoise-sapphire sea horizon, with rolling surf, coastal palms, and a beachside campfire.',
 };
 
 /**
@@ -39,9 +40,9 @@ export const SeaBeachRegion: React.FC = () => {
   const gullsRef = useRef<THREE.Group>(null);
   const flameRef = useRef<THREE.Mesh>(null);
 
-  // 1. Open Ocean & Rolling Surf Geometry with Vertex Depth
+  // 1. Nearshore Surf & Wave Geometry (240m x 240m) + Open Horizon Ocean
   const oceanGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(165, 165, 108, 108);
+    const geo = new THREE.PlaneGeometry(240, 240, 120, 120);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const depths = new Float32Array(pos.count);
@@ -128,9 +129,11 @@ export const SeaBeachRegion: React.FC = () => {
           float foam = surfBand * smoothstep(0.35, 0.88, surfWave);
           col = mix(col, vec3(0.95, 0.98, 1.0), foam * 0.72);
 
-          // Sunlit ocean sparkles
-          float sparkle = pow(max(0.0, sin(vWorldXZ.x * 0.55 + uTime * 1.9) * cos(vWorldXZ.y * 0.5 - uTime * 1.4)), 7.0);
-          col += uSunColor * sparkle * 0.28 * smoothstep(0.15, 0.8, vDepth);
+          // Sunlit ocean sparkles (non-aligned wave frequencies, zero grid pattern)
+          float s1 = sin(vWorldXZ.x * 0.31 + vWorldXZ.y * 0.19 + uTime * 1.5);
+          float s2 = cos(vWorldXZ.x * 0.17 - vWorldXZ.y * 0.37 - uTime * 1.2);
+          float sparkle = pow(max(0.0, s1 * s2), 8.0);
+          col += uSunColor * sparkle * 0.24 * smoothstep(0.15, 0.8, vDepth);
 
           float alpha = smoothstep(0.01, 0.24, vDepth) * mix(0.72, 0.94, depthT);
           gl_FragColor = vec4(col, alpha);
@@ -139,15 +142,58 @@ export const SeaBeachRegion: React.FC = () => {
     });
   }, [oceanUniforms]);
 
-  // 2. 18 Swaying Coastal Palms along the Dry Golden Dune Crescent
+  const horizonOceanMat = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      uniforms: oceanUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vWorldXZ;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldXZ = worldPos.xz;
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uSunColor;
+        uniform vec3 uSkyColor;
+        uniform vec3 uDeepColor;
+        varying vec2 vWorldXZ;
+
+        void main() {
+          // Only render seaward of the coastline (avoids any overlap with inland valley)
+          float seaCoord = (vWorldXZ.x + 215.0) * -0.72 + (vWorldXZ.y - 195.0) * 0.69;
+          if (seaCoord < 24.0) discard;
+
+          vec3 viewDir = normalize(cameraPosition - vec3(vWorldXZ.x, ${(WATER_LEVEL - 0.04).toFixed(2)}, vWorldXZ.y));
+          float fresnel = 0.04 + 0.96 * pow(1.0 - max(viewDir.y, 0.0), 4.2);
+          vec3 skyRefl = mix(uSkyColor, uSunColor, 0.35);
+          vec3 col = mix(uDeepColor, skyRefl, fresnel * 0.78);
+
+          float s1 = sin(vWorldXZ.x * 0.23 + vWorldXZ.y * 0.15 + uTime * 1.3);
+          float s2 = cos(vWorldXZ.x * 0.13 - vWorldXZ.y * 0.29 - uTime * 1.0);
+          float sparkle = pow(max(0.0, s1 * s2), 9.0);
+          col += uSunColor * sparkle * 0.18;
+
+          float fadeIn = smoothstep(24.0, 52.0, seaCoord);
+          gl_FragColor = vec4(col, 0.95 * fadeIn);
+        }
+      `,
+    });
+  }, [oceanUniforms]);
+
+  // 2. 18 Swaying Coastal Palms along the Golden Coastline Dune
   const palms = useMemo(() => {
     const list: Array<{ x: number; y: number; z: number; h: number; lean: number; rotY: number }> = [];
     for (let i = 0; i < 18; i++) {
-      const ang = -Math.PI * 0.85 + (i / 17) * Math.PI * 0.78;
-      const rad = 60 + (i % 3) * 6.0;
-      const x = BAY_X + Math.cos(ang) * rad;
-      const z = BAY_Z + Math.sin(ang) * rad;
-      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 4.5) continue;
+      const along = -65 + (i / 17) * 130;
+      const inland = 10 + (i % 3) * 7.5;
+      // Coastline tangent: (0.69, 0.72), inward normal: (0.72, -0.69)
+      const x = -215 + along * 0.69 + inland * 0.72;
+      const z = 195 + along * 0.72 + inland * -0.69;
+      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 5.0) continue;
       const y = getTerrainHeight(x, z);
       if (y < WATER_LEVEL + 0.35) continue;
       list.push({
@@ -156,7 +202,7 @@ export const SeaBeachRegion: React.FC = () => {
         z,
         h: 5.8 + (i % 4) * 1.1,
         lean: 0.14 + (i % 3) * 0.05,
-        rotY: ang + Math.PI,
+        rotY: Math.atan2(-0.72, 0.69) + (i % 2 === 0 ? 0.25 : -0.25),
       });
     }
     return list;
@@ -166,10 +212,10 @@ export const SeaBeachRegion: React.FC = () => {
   const beachProps = useMemo(() => {
     const items: Array<{ x: number; y: number; z: number; s: number; isDriftwood: boolean; rotY: number }> = [];
     for (let i = 0; i < 14; i++) {
-      const ang = -Math.PI * 0.85 + (i / 13) * Math.PI * 0.78;
-      const rad = 50 + (i % 3) * 3.0;
-      const x = BAY_X + Math.cos(ang) * rad;
-      const z = BAY_Z + Math.sin(ang) * rad;
+      const along = -60 + (i / 13) * 120;
+      const inland = 2 + (i % 3) * 4.5;
+      const x = -215 + along * 0.69 + inland * 0.72;
+      const z = 195 + along * 0.72 + inland * -0.69;
       if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 4.5) continue;
       const y = getTerrainHeight(x, z);
       items.push({
@@ -178,7 +224,7 @@ export const SeaBeachRegion: React.FC = () => {
         z,
         s: 0.65 + (i % 3) * 0.35,
         isDriftwood: i % 3 === 1,
-        rotY: ang + 1.2,
+        rotY: (i * 0.9) % (Math.PI * 2),
       });
     }
     return items;
@@ -245,7 +291,16 @@ export const SeaBeachRegion: React.FC = () => {
 
   return (
     <group name="sea-beach-region">
-      {/* Open Ocean & Rolling Surf */}
+      {/* Vast Open Horizon Sea (stretches SW to sky horizon with zero mountains) */}
+      <mesh
+        position={[BEACH_CX - 550, WATER_LEVEL - 0.04, BEACH_CZ + 550]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={horizonOceanMat}
+      >
+        <planeGeometry args={[1600, 1600, 1, 1]} />
+      </mesh>
+
+      {/* Nearshore Rolling Surf & Turquoise Shallows */}
       <mesh position={[BAY_X, WATER_LEVEL, BAY_Z]} geometry={oceanGeo} material={oceanMat} />
 
       {/* Swaying Coastal Palms */}
