@@ -97,11 +97,16 @@ export function getTerrainHeight(x: number, z: number): number {
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
 
-  // Guarantee dry golden sandy beach & coastal buffer landward of the shoreline (seaCoord in [-95, -4])
+  // Guarantee dry golden sandy beach & coastal buffer landward of the shoreline (seaCoord in [-95, -2])
+  // Keep beach height in 1.28..2.22m so EarthLandscape renders warm golden sand instead of olive grass
   if (seaCoord < -2.0 && seaCoord > -95.0) {
-    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 24.0));
+    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 28.0));
     const inlandFade = Math.min(1.0, Math.max(0.0, (seaCoord + 95.0) / 35.0));
-    const minCoastalY = WATER_LEVEL + 0.15 + beachRamp * 1.15;
+    const minCoastalY = WATER_LEVEL + 0.12 + beachRamp * 0.92;
+    if (seaCoord > -36.0) {
+      // Smoothly clamp down tall bumps on the immediate sandy beach so it stays warm golden sand
+      h = Math.min(h * 0.35 + minCoastalY * 0.65, minCoastalY + 0.25);
+    }
     h = Math.max(h, h * (1.0 - inlandFade) + minCoastalY * inlandFade);
   }
 
