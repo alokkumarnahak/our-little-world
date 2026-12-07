@@ -42,21 +42,34 @@ export const SeaBeachRegion: React.FC = () => {
   const sailboatRef = useRef<THREE.Group>(null);
   const palmsRef = useRef<THREE.Group>(null);
 
-  // 1. Nearshore Surf & Wave Geometry (240m x 240m, high-res 180x180 for rolling wave crests) + Open Horizon Ocean
+  // 1. Nearshore Surf & Wave Geometry (960m along full coastline x 202m offshore) + Open Horizon Ocean
   const oceanGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(240, 240, 180, 180);
+    const geo = new THREE.PlaneGeometry(960, 202, 360, 110);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const depths = new Float32Array(pos.count);
 
+    const len = Math.hypot(-0.72, 0.69);
+    const nx = -0.72 / len;
+    const nz = 0.69 / len;
+    const tx = 0.69 / len;
+    const tz = 0.72 / len;
+
     for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i) + BAY_X;
-      const wz = pos.getZ(i) + BAY_Z;
+      const along = pos.getX(i);
+      const seaDist = pos.getZ(i) + 89.0; // spans seaCoord in [-12, +190]
+      const wx = -365.0 + along * tx + seaDist * nx;
+      const wz = 325.0 + along * tz + seaDist * nz;
+      pos.setX(i, wx);
+      pos.setZ(i, wz);
+
       const bedY = getTerrainHeight(wx, wz);
       depths[i] = Math.max(-0.6, WATER_LEVEL - bedY);
     }
 
+    pos.needsUpdate = true;
     geo.setAttribute('aDepth', new THREE.BufferAttribute(depths, 1));
+    geo.computeBoundingSphere();
     return geo;
   }, []);
 
@@ -167,7 +180,7 @@ export const SeaBeachRegion: React.FC = () => {
           vec3 baseCol = mix(uShallowColor, uDeepColor, depthT);
 
           // Translucent aquamarine subsurface glow through sunlit wave crests
-          float sss = pow(vWaveCrest, 1.6) * smoothstep(3.8, 0.35, vDepth);
+          float sss = pow(max(0.0001, vWaveCrest), 1.6) * smoothstep(3.8, 0.35, vDepth);
           baseCol += vec3(0.14, 0.52, 0.48) * sss * 0.65;
 
           // Multi-scale procedural ripple normals (zero grid aliasing)
@@ -178,7 +191,7 @@ export const SeaBeachRegion: React.FC = () => {
           vec3 N = normalize(vWaveNorm + vec3(nx, 0.0, nz));
 
           // Shallow sand-ripple caustics in clear turquoise water
-          float caustic = pow(max(0.0, seaNoise(vWorldXZ * 0.55 + vec2(uTime * 0.18, -uTime * 0.14))), 3.0);
+          float caustic = pow(max(0.0001, seaNoise(vWorldXZ * 0.55 + vec2(uTime * 0.18, -uTime * 0.14))), 3.0);
           baseCol += uSunColor * caustic * 0.16 * smoothstep(2.0, 0.12, vDepth);
 
           // Schlick Fresnel sky reflection + directional sun-path glints
@@ -186,13 +199,13 @@ export const SeaBeachRegion: React.FC = () => {
           vec3 worldPt = vec3(vWorldXZ.x, ${WATER_LEVEL.toFixed(2)}, vWorldXZ.y);
           vec3 viewDir = normalize(camPos - worldPt);
           float cosTheta = max(dot(viewDir, N), 0.0);
-          float fresnel = 0.03 + 0.97 * pow(1.0 - cosTheta, 4.2);
+          float fresnel = 0.03 + 0.97 * pow(max(0.0001, 1.0 - cosTheta), 4.2);
 
           vec3 skyRefl = mix(uSkyColor, uSunColor, 0.36);
           vec3 col = mix(baseCol, skyRefl, fresnel * 0.74);
 
           vec3 halfVec = normalize(uSunDir + viewDir);
-          float NdotH = max(dot(N, halfVec), 0.0);
+          float NdotH = max(dot(N, halfVec), 0.0001);
           float sunPath = pow(NdotH, 160.0) * 2.2 + pow(NdotH, 28.0) * 0.28;
           col += uSunColor * sunPath * smoothstep(0.08, 0.8, vDepth);
 
@@ -212,8 +225,9 @@ export const SeaBeachRegion: React.FC = () => {
           float haze = smoothstep(140.0, 520.0, dist);
           col = mix(col, uFogColor, haze * 0.45);
 
+          float edgeFade = 1.0 - smoothstep(135.0, 185.0, seaCoord);
           float alpha = smoothstep(-0.02, 0.20, vDepth) * mix(0.76, 0.97, depthT);
-          alpha = max(alpha, foam * 0.85 * smoothstep(-0.03, 0.04, vDepth));
+          alpha = max(alpha, foam * 0.85 * smoothstep(-0.03, 0.04, vDepth)) * edgeFade;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -259,7 +273,7 @@ export const SeaBeachRegion: React.FC = () => {
 
         void main() {
           float seaCoord = (vWorldXZ.x + 365.0) * -0.72 + (vWorldXZ.y - 325.0) * 0.69;
-          if (seaCoord < 24.0) discard;
+          if (seaCoord < 130.0) discard;
 
           vec3 worldPt = vec3(vWorldXZ.x, ${(WATER_LEVEL - 0.04).toFixed(2)}, vWorldXZ.y);
           float dist = length(cameraPosition - worldPt);
@@ -285,7 +299,7 @@ export const SeaBeachRegion: React.FC = () => {
           float horizonHaze = smoothstep(220.0, 880.0, dist);
           col = mix(col, uFogColor, horizonHaze * 0.88);
 
-          float fadeIn = smoothstep(24.0, 54.0, seaCoord);
+          float fadeIn = smoothstep(130.0, 175.0, seaCoord);
           gl_FragColor = vec4(col, 0.97 * fadeIn);
         }
       `,
@@ -508,8 +522,8 @@ export const SeaBeachRegion: React.FC = () => {
         <planeGeometry args={[1600, 1600, 1, 1]} />
       </mesh>
 
-      {/* Nearshore Rolling Surf & Turquoise Shallows */}
-      <mesh position={[BAY_X, WATER_LEVEL, BAY_Z]} geometry={oceanGeo} material={oceanMat} />
+      {/* Nearshore Rolling Surf & Turquoise Shallows (full 960m NW-SE coastal span) */}
+      <mesh position={[0, WATER_LEVEL, 0]} geometry={oceanGeo} material={oceanMat} />
 
       {/* Distant Wooden Sailboat Gliding Along Horizon */}
       <group ref={sailboatRef} position={[-465, WATER_LEVEL, 425]} rotation={[0, 0.78, 0]}>
