@@ -26,6 +26,8 @@ export interface SanctuaryStore {
   cameraMode: CameraPerspective;
   isAudioPlaying: boolean;
   activeRestingSpot: RestingSpot | null;
+  playerPosition: [number, number, number];
+  playerYaw: number;
   inviteCode: string;
   isInvitedGuestConnected: boolean;
   guest: GuestState | null;
@@ -34,5 +36,6 @@ export interface SanctuaryStore {
   setCameraMode: (mode: CameraPerspective) => void;
   setAudioPlaying: (playing: boolean) => void;
   setActiveRestingSpot: (spot: RestingSpot | null) => void;
+  setPlayerTransform: (pos: [number, number, number], yaw: number) => void;
   generateInviteCode: () => string;
 }

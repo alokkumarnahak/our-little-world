@@ -7,6 +7,8 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   cameraMode: 'third_person',
   isAudioPlaying: false,
   activeRestingSpot: null,
+  playerPosition: [0, 4.2, 18],
+  playerYaw: 0,
   inviteCode: 'SANCTUARY-7749',
   isInvitedGuestConnected: false,
   guest: null,
@@ -16,6 +18,8 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   setCameraMode: (cameraMode: CameraPerspective) => set({ cameraMode }),
   setAudioPlaying: (isAudioPlaying: boolean) => set({ isAudioPlaying }),
   setActiveRestingSpot: (activeRestingSpot: RestingSpot | null) => set({ activeRestingSpot }),
+  setPlayerTransform: (playerPosition: [number, number, number], playerYaw: number) =>
+    set({ playerPosition, playerYaw }),
 
   generateInviteCode: () => {
     const code = 'WORLD-' + Math.random().toString(36).substring(2, 8).toUpperCase();

@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
-import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy, Heart, MapPin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy, Heart, MapPin, Map } from 'lucide-react';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 import { TimeOfDay, CameraPerspective } from '../types';
 import { sanctuaryAudio } from '../audio/SanctuaryAudio';
 import { RESTING_SPOTS } from '../sanctuary/RestingSpots';
+import { SanctuaryMap } from './SanctuaryMap';
 
 export const MinimalistSanctuaryUI: React.FC = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSpotsModal, setShowSpotsModal] = useState(false);
+  const [showMapModal, setShowMapModal] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'KeyM') {
+        setShowInviteModal(false);
+        setShowSpotsModal(false);
+        setShowMapModal((prev) => !prev);
+      } else if (e.code === 'Escape') {
+        setShowMapModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
@@ -109,6 +125,7 @@ export const MinimalistSanctuaryUI: React.FC = () => {
           <button
             onClick={() => {
               setShowInviteModal(false);
+              setShowMapModal(false);
               setShowSpotsModal(true);
             }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-rose-400/20 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 transition-all shadow-md"
@@ -116,6 +133,24 @@ export const MinimalistSanctuaryUI: React.FC = () => {
           >
             <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400/30" />
             <span className="hidden sm:inline">Rest Spots</span>
+          </button>
+
+          {/* Interactive World Map (Key 'M') */}
+          <button
+            onClick={() => {
+              setShowInviteModal(false);
+              setShowSpotsModal(false);
+              setShowMapModal((prev) => !prev);
+            }}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border transition-all shadow-md ${
+              showMapModal
+                ? 'bg-emerald-950/80 text-emerald-200 border-emerald-400/35'
+                : 'bg-[#07110b]/60 text-[#b5c7ba] border-white/10 hover:bg-white/5'
+            }`}
+            title="World Map (Key 'M')"
+          >
+            <Map className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">Map</span>
           </button>
 
           {/* Perspective Toggle (Key 'C') */}
@@ -138,6 +173,7 @@ export const MinimalistSanctuaryUI: React.FC = () => {
           <button
             onClick={() => {
               setShowSpotsModal(false);
+              setShowMapModal(false);
               setShowInviteModal(true);
             }}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-emerald-500/30 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900/80 transition-all shadow-lg"
@@ -150,6 +186,8 @@ export const MinimalistSanctuaryUI: React.FC = () => {
       </div>
 
       {/* Private Invite Modal */}
+      {showMapModal && <SanctuaryMap onClose={() => setShowMapModal(false)} />}
+
       {showInviteModal && (
         <div className="pointer-events-auto self-center max-w-md w-full bg-[#07110b]/92 backdrop-blur-2xl border border-white/15 rounded-2xl p-6 shadow-2xl my-auto">
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">

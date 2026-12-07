@@ -16,6 +16,7 @@ export const NatureControls: React.FC = () => {
   const setCameraMode = useSanctuaryStore((state) => state.setCameraMode);
   const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
   const setActiveRestingSpot = useSanctuaryStore((state) => state.setActiveRestingSpot);
+  const setPlayerTransform = useSanctuaryStore((state) => state.setPlayerTransform);
 
   // Player position in the valley (clear riverside meadow facing across lake & sakura groves toward peak)
   const playerPos = useRef(new THREE.Vector3(0, 4.2, 18));
@@ -27,6 +28,7 @@ export const NatureControls: React.FC = () => {
   const lastRestingSpotId = useRef<string | null>(null);
   const restGlideSettled = useRef(false);
   const userInteracting = useRef(false);
+  const lastSyncTime = useRef(0);
 
   // Set opening view once on mount so the user sees the river, blossom trees, lake & mountain peak
   useEffect(() => {
@@ -239,6 +241,17 @@ export const NatureControls: React.FC = () => {
         camera.position.y = minCamY;
         controlsRef.current.update();
       }
+    }
+
+    // Throttled live position & heading sync for the Sanctuary Map (~7 Hz)
+    lastSyncTime.current += clampedDelta;
+    if (lastSyncTime.current >= 0.14) {
+      lastSyncTime.current = 0;
+      const yaw = Math.atan2(lastForward.current.x, -lastForward.current.z);
+      setPlayerTransform(
+        [playerPos.current.x, playerPos.current.y, playerPos.current.z],
+        yaw
+      );
     }
   });
 
