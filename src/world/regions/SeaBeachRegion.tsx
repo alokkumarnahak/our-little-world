@@ -42,9 +42,9 @@ export const SeaBeachRegion: React.FC = () => {
   const sailboatRef = useRef<THREE.Group>(null);
   const palmsRef = useRef<THREE.Group>(null);
 
-  // 1. Nearshore Surf & Wave Geometry (240m x 240m) + Open Horizon Ocean
+  // 1. Nearshore Surf & Wave Geometry (240m x 240m, high-res 180x180 for rolling wave crests) + Open Horizon Ocean
   const oceanGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(240, 240, 120, 120);
+    const geo = new THREE.PlaneGeometry(240, 240, 180, 180);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const depths = new Float32Array(pos.count);
@@ -84,6 +84,8 @@ export const SeaBeachRegion: React.FC = () => {
         varying float vDepth;
         varying vec2 vWorldXZ;
         varying vec3 vWaveNorm;
+        varying float vWaveCrest;
+        varying float vSwashPhase;
 
         void main() {
           vDepth = aDepth;
@@ -91,15 +93,39 @@ export const SeaBeachRegion: React.FC = () => {
           vec4 worldPos = modelMatrix * vec4(p, 1.0);
           vWorldXZ = worldPos.xz;
 
-          float swellMask = smoothstep(0.05, 1.3, aDepth);
-          float phase = worldPos.x * 0.14 - worldPos.z * 0.18 + uTime * 1.55;
-          float w1 = sin(phase) * 0.14;
-          float w2 = cos(worldPos.z * 0.25 + worldPos.x * 0.08 - uTime * 1.15) * 0.06;
-          p.y += (w1 + w2) * swellMask;
+          // Shoreward coordinates: seaCoord increases offshore, along runs parallel to the bay
+          float seaCoord = (worldPos.x + 365.0) * -0.72 + (worldPos.z - 325.0) * 0.69;
+          float along = (worldPos.x + 365.0) * 0.69 + (worldPos.z - 325.0) * 0.72;
 
-          float dwdx = cos(phase) * 0.14 * 0.14 * swellMask;
-          float dwdz = -cos(phase) * 0.14 * 0.18 * swellMask;
+          // Shoaling envelope: full swell offshore, peaking in 0.5..3m depth, tapering at water's edge
+          float swellMask = smoothstep(0.02, 0.9, aDepth);
+          float shoalBoost = 1.0 + smoothstep(3.8, 0.7, aDepth) * 0.45 * smoothstep(0.05, 0.45, aDepth);
+
+          // 3 layered shoreward rolling wave trains
+          float phase1 = seaCoord * 0.24 + uTime * 1.65 + sin(along * 0.035) * 1.1;
+          float phase2 = seaCoord * 0.44 + along * 0.11 + uTime * 2.25;
+          float phase3 = seaCoord * 0.82 - along * 0.17 + uTime * 3.05;
+
+          float h1 = sin(phase1) * 0.24 * shoalBoost;
+          float h2 = sin(phase2) * 0.095;
+          float h3 = sin(phase3) * 0.04;
+          float waveH = (h1 + h2 + h3) * swellMask;
+
+          // Subtle Gerstner horizontal surge pinching wave crests shoreward
+          float surge = cos(phase1) * 0.22 * swellMask;
+          p.x += (-0.72) * surge;
+          p.z += (0.69) * surge;
+          p.y += waveH;
+
+          // Analytical surface normal along shoreward & alongshore axes
+          float dSdSea = (cos(phase1) * 0.24 * 0.24 * shoalBoost + cos(phase2) * 0.095 * 0.44 + cos(phase3) * 0.04 * 0.82) * swellMask;
+          float dSdAlong = (cos(phase1) * 0.24 * shoalBoost * cos(along * 0.035) * 0.038 + cos(phase2) * 0.095 * 0.11 - cos(phase3) * 0.04 * 0.17) * swellMask;
+          float dwdx = dSdSea * (-0.72) + dSdAlong * 0.69;
+          float dwdz = dSdSea * 0.69 + dSdAlong * 0.72;
           vWaveNorm = normalize(vec3(-dwdx, 1.0, -dwdz));
+
+          vWaveCrest = clamp((sin(phase1) * 0.7 + sin(phase2) * 0.3) * swellMask, 0.0, 1.0);
+          vSwashPhase = sin(phase1);
 
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }
@@ -115,6 +141,8 @@ export const SeaBeachRegion: React.FC = () => {
         varying float vDepth;
         varying vec2 vWorldXZ;
         varying vec3 vWaveNorm;
+        varying float vWaveCrest;
+        varying float vSwashPhase;
 
         float seaHash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -133,10 +161,14 @@ export const SeaBeachRegion: React.FC = () => {
 
         void main() {
           float seaCoord = (vWorldXZ.x + 365.0) * -0.72 + (vWorldXZ.y - 325.0) * 0.69;
-          if (vDepth <= 0.01 || seaCoord < -8.0) discard;
+          if (vDepth <= -0.04 || seaCoord < -8.0) discard;
 
-          float depthT = smoothstep(0.05, 4.0, vDepth);
+          float depthT = smoothstep(0.04, 4.2, vDepth);
           vec3 baseCol = mix(uShallowColor, uDeepColor, depthT);
+
+          // Translucent aquamarine subsurface glow through sunlit wave crests
+          float sss = pow(vWaveCrest, 1.6) * smoothstep(3.8, 0.35, vDepth);
+          baseCol += vec3(0.14, 0.52, 0.48) * sss * 0.65;
 
           // Multi-scale procedural ripple normals (zero grid aliasing)
           vec2 uv1 = vWorldXZ * 0.38 + vec2(uTime * 0.22, -uTime * 0.18);
@@ -162,21 +194,26 @@ export const SeaBeachRegion: React.FC = () => {
           vec3 halfVec = normalize(uSunDir + viewDir);
           float NdotH = max(dot(N, halfVec), 0.0);
           float sunPath = pow(NdotH, 160.0) * 2.2 + pow(NdotH, 28.0) * 0.28;
-          col += uSunColor * sunPath * smoothstep(0.1, 0.8, vDepth);
+          col += uSunColor * sunPath * smoothstep(0.08, 0.8, vDepth);
 
-          // Multi-band rhythmic shoreline surf foam
-          float surfZone = smoothstep(0.75, 0.03, vDepth);
-          float wA = smoothstep(0.45, 0.92, 0.5 + 0.5 * sin(vDepth * 15.0 - uTime * 2.3 + seaNoise(vWorldXZ * 0.2) * 1.4));
-          float wB = smoothstep(0.65, 0.96, 0.5 + 0.5 * sin(vDepth * 24.0 - uTime * 3.1));
-          float foam = surfZone * max(wA, wB * 0.7);
-          col = mix(col, vec3(0.96, 0.99, 1.0), foam * 0.76);
+          // Breaking wave-crest whitecaps in shallow surf zone + lacy shore swash
+          float lace = seaNoise(vWorldXZ * 0.55 + vec2(uTime * 0.12, -uTime * 0.12));
+          float breakerZone = smoothstep(2.4, 0.35, vDepth) * smoothstep(0.08, 0.35, vDepth);
+          float crestWhitecap = smoothstep(0.56, 0.88, vWaveCrest + lace * 0.25) * breakerZone;
+
+          float swashZone = smoothstep(0.58, -0.02, vDepth);
+          float swashWave = smoothstep(0.32, 0.88, 0.5 + 0.5 * sin(vDepth * 14.0 - uTime * 2.4 + lace * 2.2) + vSwashPhase * 0.18);
+          float shoreEdge = smoothstep(0.16, 0.0, vDepth) * smoothstep(0.28, 0.75, lace + 0.35);
+          float foam = clamp(max(crestWhitecap * 0.88, swashZone * max(swashWave, shoreEdge)), 0.0, 1.0);
+          col = mix(col, vec3(0.97, 0.99, 1.0), foam * 0.82);
 
           // Subtle atmospheric blend at outer edge
           float dist = length(camPos - worldPt);
           float haze = smoothstep(140.0, 520.0, dist);
           col = mix(col, uFogColor, haze * 0.45);
 
-          float alpha = smoothstep(0.01, 0.22, vDepth) * mix(0.74, 0.96, depthT);
+          float alpha = smoothstep(-0.02, 0.20, vDepth) * mix(0.76, 0.97, depthT);
+          alpha = max(alpha, foam * 0.85 * smoothstep(-0.03, 0.04, vDepth));
           gl_FragColor = vec4(col, alpha);
         }
       `,
