@@ -24,6 +24,7 @@ import { SanctuaryTrailsAndBridges } from './SanctuaryTrailsAndBridges';
 import { ValleyCopsesAndOutcrops } from './ValleyCopsesAndOutcrops';
 import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
+import { PlayerCharacter } from '../sanctuary/PlayerCharacter';
 import { NatureControls } from '../controls/NatureControls';
 
 export const WorldCanvas: React.FC = () => {
@@ -114,6 +115,9 @@ export const WorldCanvas: React.FC = () => {
 
           {/* Sanctuary Spots: Lakeside Campfire & Benches, Footbridge */}
           <RestingSpots />
+
+          {/* User's 3D Traveler Character */}
+          <PlayerCharacter />
 
           {/* Two-Person Presence Representation */}
           <SharedPresence />

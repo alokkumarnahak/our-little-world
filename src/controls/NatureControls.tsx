@@ -5,7 +5,7 @@ import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useKeyboardControls } from '../hooks/useKeyboardControls';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
-import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { useSanctuaryStore, livePlayerState } from '../store/sanctuaryStore';
 
 export const NatureControls: React.FC = () => {
   const { camera } = useThree();
@@ -97,6 +97,12 @@ export const NatureControls: React.FC = () => {
     controlsRef.current.enableDamping = prevDamping;
 
     const yaw = Math.atan2(viewDir.x, -viewDir.z);
+    livePlayerState.x = tx;
+    livePlayerState.y = ty;
+    livePlayerState.z = tz;
+    livePlayerState.yaw = Math.atan2(viewDir.x, viewDir.z);
+    livePlayerState.speed = 0;
+    livePlayerState.isResting = false;
     setPlayerTransform([tx, ty, tz], yaw);
     clearTeleportTarget();
   }, [teleportTarget, camera, cameraMode, setPlayerTransform, clearTeleportTarget]);
@@ -152,6 +158,17 @@ export const NatureControls: React.FC = () => {
       }
 
       playerPos.current.lerp(spotPos, clampedDelta * 5);
+
+      const restDirX = lookAtPos.x - spotPos.x;
+      const restDirZ = lookAtPos.z - spotPos.z;
+      const restYaw = Math.atan2(restDirX, restDirZ);
+      livePlayerState.x = playerPos.current.x;
+      livePlayerState.y = playerPos.current.y;
+      livePlayerState.z = playerPos.current.z;
+      livePlayerState.yaw = restYaw;
+      livePlayerState.restLookYaw = restYaw;
+      livePlayerState.speed = 0;
+      livePlayerState.isResting = true;
 
       if (controlsRef.current) {
         controlsRef.current.maxDistance = 65.0;
@@ -299,6 +316,16 @@ export const NatureControls: React.FC = () => {
     }
 
     // Throttled live position & heading sync for the Sanctuary Map (~7 Hz)
+    const horizSpeed = Math.hypot(velocity.current.x, velocity.current.z);
+    livePlayerState.x = playerPos.current.x;
+    livePlayerState.y = playerPos.current.y;
+    livePlayerState.z = playerPos.current.z;
+    livePlayerState.speed = horizSpeed;
+    livePlayerState.isResting = false;
+    if (horizSpeed > 0.25) {
+      livePlayerState.yaw = Math.atan2(velocity.current.x, velocity.current.z);
+    }
+
     lastSyncTime.current += clampedDelta;
     if (lastSyncTime.current >= 0.14) {
       lastSyncTime.current = 0;

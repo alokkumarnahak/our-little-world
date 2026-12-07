@@ -2,6 +2,17 @@ import { create } from 'zustand';
 import { SanctuaryStore, TimeOfDay, WeatherType, CameraPerspective, RestingSpot } from '../types';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 
+/** High-frequency mutable transform shared between NatureControls and PlayerCharacter (60fps, zero React re-renders) */
+export const livePlayerState = {
+  x: 0,
+  y: 4.2,
+  z: 18,
+  yaw: Math.PI,
+  speed: 0,
+  isResting: false,
+  restLookYaw: Math.PI,
+};
+
 export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   timeOfDay: 'golden_hour',
   weather: 'clear',
