@@ -72,9 +72,9 @@ export function getTerrainHeight(x: number, z: number): number {
   const soilMicro = perlin2D(x * 0.08, z * 0.08) * 0.4;
 
   // 4. Region-Driven Mountain Escarpment (open on the SW Sea side, pushed well clear of Autumn Maple):
-  // Keeps valley floor open inside every registered region and opens the SW side completely to the sea
+  // Fade mountains smoothly to 0 before the coastal dunes (seaCoord in [-115, -55]) so no cliffs spike into the beach
   const seaCoord = (x + 365.0) * -0.72 + (z - 325.0) * 0.69;
-  const seaOpenT = Math.min(1.0, Math.max(0.0, (seaCoord + 35.0) / 70.0));
+  const seaOpenT = Math.min(1.0, Math.max(0.0, (seaCoord + 115.0) / 60.0));
   const seaMountainMask = 1.0 - seaOpenT * seaOpenT * (3.0 - 2.0 * seaOpenT);
 
   const escarpmentDist = getRegionEscarpmentDistance(x, z);
@@ -87,34 +87,37 @@ export function getTerrainHeight(x: number, z: number): number {
 
   const alpineMountains = ridgePrimary + massif + gullies;
 
-  // Smoothly slope the SW coastline down into open seabed below WATER_LEVEL
-  const seabedT = Math.min(1.0, Math.max(0.0, (seaCoord + 2.0) / 48.0));
-  const seabedDrop = seabedT * seabedT * (3.0 - 2.0 * seabedT) * 7.8;
-
   // Combine terrain elevation layers + any region-specific landform shaping
   let h = 2.6 + meadowBroad + meadowRolls + soilMicro;
   h += gorgeLedge;
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
 
-  // Guarantee dry golden sandy beach & rolling coastal dunes landward of the shoreline (seaCoord in [-95, -2])
-  if (seaCoord < -2.0 && seaCoord > -95.0) {
-    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 32.0));
-    const inlandFade = Math.min(1.0, Math.max(0.0, (seaCoord + 95.0) / 35.0));
-    const duneWave = perlin2D(x * 0.042 + 3.1, z * 0.042 - 1.7) * 0.32;
-    const bermT = Math.max(0, 1.0 - Math.abs(seaCoord + 32.0) / 22.0);
-    const duneBerm = bermT * bermT * (3.0 - 2.0 * bermT) * 0.55;
-    const minCoastalY = WATER_LEVEL + 0.14 + beachRamp * 1.15 + duneBerm + duneWave * beachRamp;
-    if (seaCoord > -48.0) {
-      // Smoothly sculpt the sandy beach & dune berm without sharp inland bumps
-      const beachBlend = Math.min(1.0, Math.max(0.0, (seaCoord + 48.0) / 14.0));
-      const sculptedBeach = Math.min(h * 0.25 + minCoastalY * 0.75, minCoastalY + 0.28);
-      h = h * (1.0 - beachBlend) + sculptedBeach * beachBlend;
-    }
-    h = Math.max(h, h * (1.0 - inlandFade) + minCoastalY * inlandFade);
-  }
+  // Continuous, C1-smooth coastal beach -> shoreline -> seabed profile (zero hard cutoffs)
+  if (seaCoord > -95.0) {
+    const coastalT = Math.min(1.0, Math.max(0.0, (seaCoord + 95.0) / 50.0));
+    const smoothCoastal = coastalT * coastalT * (3.0 - 2.0 * coastalT);
 
-  h -= seabedDrop;
+    // Gentle dune undulations inland, fading to 0 at shoreline (seaCoord = 0) for C1 continuity
+    const duneFade = Math.min(1.0, Math.max(0.0, (-seaCoord - 1.0) / 18.0));
+    const duneWave = perlin2D(x * 0.042 + 3.1, z * 0.042 - 1.7) * 0.30 * duneFade;
+    const bermT = Math.max(0.0, 1.0 - Math.abs(seaCoord + 32.0) / 22.0);
+    const duneBerm = bermT * bermT * (3.0 - 2.0 * bermT) * 0.45;
+
+    let targetY: number;
+    if (seaCoord <= 0.0) {
+      // Dry beach slope: WATER_LEVEL (1.15m) at seaCoord=0 rising smoothly to ~2.7m inland
+      const landT = Math.min(1.0, -seaCoord / 55.0);
+      targetY = WATER_LEVEL + landT * 1.55 + duneBerm + duneWave;
+    } else {
+      // Smooth seabed drop offshore: WATER_LEVEL (1.15m) down to -4.65m at seaCoord >= 48
+      const seaT = Math.min(1.0, seaCoord / 48.0);
+      const smoothSea = seaT * seaT * (3.0 - 2.0 * seaT);
+      targetY = WATER_LEVEL - smoothSea * 5.8;
+    }
+
+    h = h * (1.0 - smoothCoastal) + targetY * smoothCoastal;
+  }
 
   // Subtract lake, plunge pool and upper river depressions, then carve continuous river channel
   h -= (lakeCarve + upperRiverCarve + plungePoolCarve);
