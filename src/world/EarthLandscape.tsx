@@ -123,9 +123,10 @@ export const EarthLandscape: React.FC = () => {
         float tFbm(vec2 p) {
           float v = 0.0;
           float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
           for (int i = 0; i < 4; i++) {
             v += a * tNoise(p);
-            p *= 2.12;
+            p = rot * p * 2.07;
             a *= 0.48;
           }
           return v;
@@ -143,22 +144,25 @@ export const EarthLandscape: React.FC = () => {
           float slope = 1.0 - clamp(wn.y, 0.0, 1.0);
           float h = wp.y;
 
-          // Multi-scale organic ground texture
-          float macro = tFbm(wp.xz * 0.055);
-          float mid   = tNoise(wp.xz * 1.4);
-          float fine  = tNoise(wp.xz * 11.0);
-          float grain = tNoise(wp.xz * 32.0);
+          // Multi-scale domain-rotated organic ground texture (zero square grid artifacts)
+          mat2 r1 = mat2(0.80, 0.60, -0.60, 0.80);
+          mat2 r2 = mat2(0.48, -0.88, 0.88, 0.48);
+          float macro = tFbm(wp.xz * 0.048);
+          float mid   = tFbm((r1 * wp.xz) * 0.42);
+          float turf  = tFbm((r2 * wp.xz) * 2.6);
+          float fine  = tNoise((r1 * wp.xz) * 16.0) * 0.55 + tNoise((r2 * wp.xz) * 38.0) * 0.45;
+          float grain = tNoise((r2 * wp.xz) * 58.0) * 0.50 + tNoise((r1 * wp.xz) * 124.0) * 0.50;
 
           // 1. Velvety Alpine Meadow Turf Palette
-          vec3 meadow = mix(uGrassMeadow, uGrassSunlit, smoothstep(0.32, 0.78, macro * 0.75 + mid * 0.35));
-          meadow = mix(meadow, uGrassMoss, smoothstep(0.55, 0.85, 1.0 - macro) * 0.55);
-          meadow *= (0.86 + 0.24 * fine + 0.08 * grain);
+          vec3 meadow = mix(uGrassMeadow, uGrassSunlit, smoothstep(0.30, 0.78, macro * 0.68 + mid * 0.32));
+          meadow = mix(meadow, uGrassMoss, smoothstep(0.55, 0.86, 1.0 - macro) * 0.50);
+          meadow *= (0.86 + 0.14 * turf + 0.10 * fine + 0.06 * grain);
 
           // 2. Riverbed Pebbles, Warm Sand & Underwater Caustics
           float waterDist = h - uWaterLevel;
           float shoreBlend = smoothstep(1.35, -0.45, waterDist);
-          vec3 pebbleBed = mix(uPebbleColor, uSiltColor, mid * 0.65 + fine * 0.35);
-          pebbleBed *= (0.84 + 0.26 * grain);
+          vec3 pebbleBed = mix(uPebbleColor, uSiltColor, mid * 0.65 + turf * 0.35);
+          pebbleBed *= (0.84 + 0.18 * fine + 0.12 * grain);
 
           if (waterDist < 0.05) {
             float c1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
@@ -171,17 +175,17 @@ export const EarthLandscape: React.FC = () => {
 
           // 2b. SW Sea Beach Golden Sand, Wind Ripples & Wet Tide Line
           float seaCoord = (wp.x + 365.0) * -0.72 + (wp.z - 325.0) * 0.69;
-          float sandEdgeWobble = (macro - 0.5) * 18.0 + (mid - 0.5) * 5.0;
+          float sandEdgeWobble = (macro - 0.5) * 18.0 + (mid - 0.5) * 6.0;
           float coastalSandMask = smoothstep(-60.0, -34.0, seaCoord + sandEdgeWobble);
           if (coastalSandMask > 0.001) {
-            float sandRipple = sin((wp.x * 0.72 - wp.z * 0.69) * 3.4 + macro * 7.0 + mid * 1.4) * 0.5 + 0.5;
+            float sandRipple = sin((wp.x * 0.72 - wp.z * 0.69) * 3.8 + turf * 4.5 + mid * 2.5) * 0.5 + 0.5;
             vec3 drySandLight = vec3(0.86, 0.72, 0.45);
-            vec3 drySandWarm  = vec3(0.71, 0.55, 0.32);
+            vec3 drySandWarm  = vec3(0.73, 0.57, 0.34);
             vec3 wetSand      = vec3(0.45, 0.35, 0.21);
 
-            vec3 beachSand = mix(drySandWarm, drySandLight, smoothstep(0.22, 0.80, macro * 0.62 + sandRipple * 0.38));
-            float sparkle = smoothstep(0.91, 0.99, grain) * 0.14;
-            beachSand *= (0.90 + 0.11 * sandRipple + 0.10 * grain + 0.05 * fine + sparkle);
+            vec3 beachSand = mix(drySandWarm, drySandLight, smoothstep(0.22, 0.80, macro * 0.58 + mid * 0.28 + sandRipple * 0.14));
+            float sparkle = smoothstep(0.93, 0.995, grain) * 0.12;
+            beachSand *= (0.91 + 0.045 * sandRipple + 0.09 * grain + 0.05 * fine + sparkle);
 
             // Damp swash transition & darkened wet foreshore near tide line
             float dampMask = smoothstep(0.72, 0.18, waterDist) * 0.45;
