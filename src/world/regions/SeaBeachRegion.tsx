@@ -490,40 +490,6 @@ export const SeaBeachRegion: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Flanking Coastal Headland Bluffs & Sea Stacks */}
-      {[
-        // NW Headland Bluff
-        [-425, 275, 3.6, 0.32],
-        [-418, 282, 2.5, 0.22],
-        [-432, 267, 4.2, 0.36],
-        [-438, 278, 2.9, 0.24],
-        [-414, 278, 1.5, 0.14],
-        [-422, 262, 3.1, 0.3],
-        // SE Headland Bluff
-        [-315, 395, 3.4, 0.3],
-        [-322, 388, 2.3, 0.22],
-        [-306, 404, 4.0, 0.35],
-        [-299, 396, 2.7, 0.24],
-        [-326, 392, 1.4, 0.14],
-        [-312, 412, 3.0, 0.28],
-      ].map(([hx, hz, hs, hy], idx) => (
-        <mesh
-          key={`headland-rock-${idx}`}
-          position={[hx, WATER_LEVEL + hs * hy, hz]}
-          scale={[hs * 1.38, hs * 0.92, hs * 1.12]}
-          rotation={[0.08 * (idx % 3), idx * 1.1, 0.06]}
-          castShadow
-          receiveShadow
-        >
-          <dodecahedronGeometry args={[1.0, 0]} />
-          <meshStandardMaterial
-            color={idx % 3 === 0 ? '#5c5850' : idx % 3 === 1 ? '#6e6659' : '#4e544f'}
-            roughness={0.94}
-            flatShading
-          />
-        </mesh>
-      ))}
-
       {/* Curved Coconut Palms along the Upper Golden Dunes */}
       <group ref={palmsRef}>
       {palms.map((p, idx) => {
@@ -687,7 +653,7 @@ export const SeaBeachRegion: React.FC = () => {
         )
       )}
 
-      {/* Coastal Boulders & Driftwood */}
+      {/* Small Smooth Coastal Pebbles & Driftwood */}
       {beachProps.map((bp, idx) =>
         bp.isDriftwood ? (
           <mesh
@@ -703,14 +669,14 @@ export const SeaBeachRegion: React.FC = () => {
         ) : (
           <mesh
             key={`bprop-${idx}`}
-            position={[bp.x, bp.y + 0.1, bp.z]}
-            scale={[bp.s * 1.2, bp.s * 0.7, bp.s]}
+            position={[bp.x, bp.y + 0.06, bp.z]}
+            scale={[bp.s * 1.15, bp.s * 0.55, bp.s * 0.95]}
             rotation={[0, bp.rotY, 0]}
             castShadow
             receiveShadow
           >
-            <dodecahedronGeometry args={[0.75, 0]} />
-            <meshStandardMaterial color="#626862" roughness={0.94} flatShading />
+            <dodecahedronGeometry args={[0.28, 1]} />
+            <meshStandardMaterial color="#8b8173" roughness={0.92} />
           </mesh>
         )
       )}
