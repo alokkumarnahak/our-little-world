@@ -40,6 +40,7 @@ export const SeaBeachRegion: React.FC = () => {
   const gullsRef = useRef<THREE.Group>(null);
   const flameRef = useRef<THREE.Mesh>(null);
   const sailboatRef = useRef<THREE.Group>(null);
+  const palmsRef = useRef<THREE.Group>(null);
 
   // 1. Nearshore Surf & Wave Geometry (240m x 240m) + Open Horizon Ocean
   const oceanGeo = useMemo(() => {
@@ -322,6 +323,38 @@ export const SeaBeachRegion: React.FC = () => {
     return shells;
   }, []);
 
+  // 2c. Coastal Sea-Grape Shrubs along Upper Dunes & Headland Bluffs
+  const coastalShrubs = useMemo(() => {
+    const shrubs: Array<{ x: number; y: number; z: number; s: number; rotY: number }> = [];
+    for (let i = 0; i < 22; i++) {
+      const along = -92 + (i / 21) * 184 + Math.sin(i * 2.1) * 4.0;
+      const inland = 36 + (i % 4) * 6.5 + Math.cos(i * 1.4) * 3.0;
+      const x = -365 + along * 0.69 + inland * 0.72;
+      const z = 325 + along * 0.72 + inland * -0.69;
+      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 6.0) continue;
+      const y = getTerrainHeight(x, z);
+      if (y < WATER_LEVEL + 0.9) continue;
+      shrubs.push({
+        x,
+        y,
+        z,
+        s: 0.75 + (i % 3) * 0.32,
+        rotY: (i * 1.1) % (Math.PI * 2),
+      });
+    }
+    return shrubs;
+  }, []);
+
+  // Beached Wooden Rowboat resting on upper foreshore
+  const rowboatPos = useMemo(() => {
+    const along = -34;
+    const inland = 10.5;
+    const x = -365 + along * 0.69 + inland * 0.72;
+    const z = 325 + along * 0.72 + inland * -0.69;
+    const y = getTerrainHeight(x, z);
+    return { x, y, z };
+  }, []);
+
   // 3. Smooth Coastal Boulders & Driftwood along the Tide Line
   const beachProps = useMemo(() => {
     const items: Array<{ x: number; y: number; z: number; s: number; isDriftwood: boolean; rotY: number }> = [];
@@ -405,6 +438,12 @@ export const SeaBeachRegion: React.FC = () => {
       flameRef.current.scale.set(flick, flick * 1.15, flick);
     }
 
+    if (palmsRef.current) {
+      palmsRef.current.children.forEach((palm, idx) => {
+        palm.rotation.z = Math.sin(t * 0.85 + idx * 0.7) * 0.018;
+      });
+    }
+
     if (gullsRef.current) {
       gullsRef.current.children.forEach((child, idx) => {
         const g = gullSeeds[idx];
@@ -451,31 +490,42 @@ export const SeaBeachRegion: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Flanking Coastal Headland Rock Outcrops */}
+      {/* Flanking Coastal Headland Bluffs & Sea Stacks */}
       {[
-        [-425, 275, 3.2, 0.3],
-        [-418, 282, 2.2, 0.2],
-        [-431, 268, 2.5, 0.25],
-        [-414, 278, 1.3, 0.12],
-        [-315, 395, 3.0, 0.28],
-        [-322, 388, 2.1, 0.2],
-        [-309, 402, 2.4, 0.24],
-        [-326, 392, 1.2, 0.12],
+        // NW Headland Bluff
+        [-425, 275, 3.6, 0.32],
+        [-418, 282, 2.5, 0.22],
+        [-432, 267, 4.2, 0.36],
+        [-438, 278, 2.9, 0.24],
+        [-414, 278, 1.5, 0.14],
+        [-422, 262, 3.1, 0.3],
+        // SE Headland Bluff
+        [-315, 395, 3.4, 0.3],
+        [-322, 388, 2.3, 0.22],
+        [-306, 404, 4.0, 0.35],
+        [-299, 396, 2.7, 0.24],
+        [-326, 392, 1.4, 0.14],
+        [-312, 412, 3.0, 0.28],
       ].map(([hx, hz, hs, hy], idx) => (
         <mesh
           key={`headland-rock-${idx}`}
           position={[hx, WATER_LEVEL + hs * hy, hz]}
-          scale={[hs * 1.32, hs * 0.88, hs * 1.08]}
+          scale={[hs * 1.38, hs * 0.92, hs * 1.12]}
           rotation={[0.08 * (idx % 3), idx * 1.1, 0.06]}
           castShadow
           receiveShadow
         >
           <dodecahedronGeometry args={[1.0, 0]} />
-          <meshStandardMaterial color={idx % 2 === 0 ? '#525853' : '#636862'} roughness={0.94} flatShading />
+          <meshStandardMaterial
+            color={idx % 3 === 0 ? '#5c5850' : idx % 3 === 1 ? '#6e6659' : '#4e544f'}
+            roughness={0.94}
+            flatShading
+          />
         </mesh>
       ))}
 
       {/* Curved Coconut Palms along the Upper Golden Dunes */}
+      <group ref={palmsRef}>
       {palms.map((p, idx) => {
         const segH = p.h / 3;
         return (
@@ -540,6 +590,56 @@ export const SeaBeachRegion: React.FC = () => {
           </group>
         );
       })}
+      </group>
+
+      {/* Coastal Sea-Grape Shrubs along Upper Dunes & Bluffs */}
+      {coastalShrubs.map((sh, idx) => (
+        <group
+          key={`cshrub-${idx}`}
+          position={[sh.x, sh.y + 0.15, sh.z]}
+          rotation={[0, sh.rotY, 0]}
+          scale={[sh.s, sh.s, sh.s]}
+        >
+          <mesh position={[0, 0.22, 0]} scale={[1.25, 0.78, 1.1]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[0.62, 1]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#416f36' : '#4f8041'} roughness={0.9} flatShading />
+          </mesh>
+          <mesh position={[0.38, 0.15, 0.2]} scale={[0.9, 0.65, 0.85]} castShadow>
+            <dodecahedronGeometry args={[0.45, 1]} />
+            <meshStandardMaterial color="#588a48" roughness={0.9} flatShading />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Beached Wooden Rowboat Resting on Upper Foreshore */}
+      <group
+        position={[rowboatPos.x, rowboatPos.y + 0.14, rowboatPos.z]}
+        rotation={[0.06, SPOT_ROT_Y + 0.35, -0.08]}
+      >
+        <mesh position={[0, 0.22, 0]} scale={[1.0, 0.48, 2.3]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.78, 0.48, 0.72, 8]} />
+          <meshStandardMaterial color="#6e4b32" roughness={0.88} />
+        </mesh>
+        {/* Wooden Thwart Seats */}
+        {[-0.45, 0.35].map((rz, ri) => (
+          <mesh key={`thwart-${ri}`} position={[0, 0.38, rz]} castShadow>
+            <boxGeometry args={[1.05, 0.06, 0.26]} />
+            <meshStandardMaterial color="#8c6747" roughness={0.86} />
+          </mesh>
+        ))}
+        {/* Resting Oars */}
+        {[-0.25, 0.25].map((ox, oi) => (
+          <mesh
+            key={`oar-${oi}`}
+            position={[ox, 0.43, 0.05]}
+            rotation={[Math.PI / 2 - 0.06, oi === 0 ? 0.14 : -0.14, 0]}
+            castShadow
+          >
+            <cylinderGeometry args={[0.03, 0.03, 2.0, 6]} />
+            <meshStandardMaterial color="#a6815b" roughness={0.85} />
+          </mesh>
+        ))}
+      </group>
 
       {/* Coastal Dune Grass Tufts */}
       {duneTufts.map((dt, idx) => (
@@ -646,6 +746,42 @@ export const SeaBeachRegion: React.FC = () => {
             <meshStandardMaterial color="#d48c6a" roughness={0.94} />
           </mesh>
         </group>
+
+        {/* Woven Coastal Blanket & Wicker Basket */}
+        <group position={[2.25, 0.02, 0.35]} rotation={[0, -0.25, 0]}>
+          <mesh position={[0, 0.015, 0]} receiveShadow>
+            <boxGeometry args={[1.65, 0.03, 1.25]} />
+            <meshStandardMaterial color="#e6d3b3" roughness={0.96} />
+          </mesh>
+          <mesh position={[0.42, 0.18, -0.28]} castShadow>
+            <cylinderGeometry args={[0.2, 0.16, 0.3, 8]} />
+            <meshStandardMaterial color="#b38856" roughness={0.92} />
+          </mesh>
+        </group>
+
+        {/* 4 Warm Bamboo Beach Lantern Posts Framing Sanctuary */}
+        {[
+          [-2.5, -0.5],
+          [2.5, -0.5],
+          [-3.1, 4.3],
+          [3.1, 4.3],
+        ].map(([lx, lz], li) => (
+          <group key={`beach-lantern-${li}`} position={[lx, 0, lz]}>
+            <mesh position={[0, 0.72, 0]} castShadow>
+              <cylinderGeometry args={[0.045, 0.06, 1.44, 6]} />
+              <meshStandardMaterial color="#7c6346" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 1.5, 0]}>
+              <cylinderGeometry args={[0.11, 0.09, 0.22, 6]} />
+              <meshStandardMaterial
+                color="#ffd896"
+                emissive="#ff9234"
+                emissiveIntensity={isEvening ? 2.4 : 0.45}
+                roughness={0.5}
+              />
+            </mesh>
+          </group>
+        ))}
 
         {/* Stone-Ringed Beach Campfire 3.2m Ahead */}
         <group position={[0, -0.08, 3.2]}>
