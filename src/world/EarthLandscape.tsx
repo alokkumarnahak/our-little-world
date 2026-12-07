@@ -188,12 +188,12 @@ export const EarthLandscape: React.FC = () => {
             float wetMask = smoothstep(0.35, -0.14, waterDist);
             beachSand = mix(beachSand, wetSand * (0.94 + 0.14 * grain), clamp(dampMask + wetMask, 0.0, 1.0));
 
-            // Subtle underwater sand caustics in shallow surf
-            if (waterDist < 0.05) {
+            // Subtle underwater sand caustics in shallow surf (only submerged sand)
+            if (waterDist < -0.05) {
               float sc1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
               float sc2 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.92 - vec2(uTime * 0.11, uTime * 0.16) + 5.0) - 1.0);
-              float sCaustic = pow(min(sc1, sc2), 4.0) * smoothstep(0.05, -0.5, waterDist);
-              beachSand *= (1.0 + sCaustic * 0.78);
+              float sCaustic = pow(min(sc1, sc2), 4.0) * smoothstep(-0.05, -0.55, waterDist);
+              beachSand *= (1.0 + sCaustic * 0.35);
             }
 
             groundCol = mix(groundCol, beachSand, coastalSandMask);

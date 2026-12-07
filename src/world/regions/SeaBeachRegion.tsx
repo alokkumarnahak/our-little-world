@@ -190,11 +190,11 @@ export const SeaBeachRegion: React.FC = () => {
           float nz = (seaNoise(uv1 + 7.3) - 0.5) * 0.18 + (seaNoise(uv2 + 3.1) - 0.5) * 0.11;
           vec3 N = normalize(vWaveNorm + vec3(nx, 0.0, nz));
 
-          // Shallow sand-ripple caustics in clear turquoise water
+          // Shallow sand-ripple caustics in clear turquoise water (subtle natural shimmer)
           float caustic = pow(max(0.0001, seaNoise(vWorldXZ * 0.55 + vec2(uTime * 0.18, -uTime * 0.14))), 3.0);
-          baseCol += uSunColor * caustic * 0.16 * smoothstep(2.0, 0.12, vDepth);
+          baseCol += uSunColor * caustic * 0.07 * smoothstep(1.8, 0.2, vDepth) * smoothstep(0.05, 0.25, vDepth);
 
-          // Schlick Fresnel sky reflection + directional sun-path glints
+          // Schlick Fresnel sky reflection + directional sun-path glints (offshore, not in shallow surf)
           vec3 camPos = cameraPosition;
           vec3 worldPt = vec3(vWorldXZ.x, ${WATER_LEVEL.toFixed(2)}, vWorldXZ.y);
           vec3 viewDir = normalize(camPos - worldPt);
@@ -206,8 +206,8 @@ export const SeaBeachRegion: React.FC = () => {
 
           vec3 halfVec = normalize(uSunDir + viewDir);
           float NdotH = max(dot(N, halfVec), 0.0001);
-          float sunPath = pow(NdotH, 160.0) * 2.2 + pow(NdotH, 28.0) * 0.28;
-          col += uSunColor * sunPath * smoothstep(0.08, 0.8, vDepth);
+          float sunPath = pow(NdotH, 180.0) * 1.15 + pow(NdotH, 32.0) * 0.14;
+          col += uSunColor * sunPath * smoothstep(0.75, 2.8, vDepth);
 
           // Breaking wave-crest whitecaps in shallow surf zone + lacy shore swash
           float lace = seaNoise(vWorldXZ * 0.55 + vec2(uTime * 0.12, -uTime * 0.12));
@@ -775,30 +775,6 @@ export const SeaBeachRegion: React.FC = () => {
             <meshStandardMaterial color="#b38856" roughness={0.92} />
           </mesh>
         </group>
-
-        {/* 4 Warm Bamboo Beach Lantern Posts Framing Sanctuary */}
-        {[
-          [-2.5, -0.5],
-          [2.5, -0.5],
-          [-3.1, 4.3],
-          [3.1, 4.3],
-        ].map(([lx, lz], li) => (
-          <group key={`beach-lantern-${li}`} position={[lx, 0, lz]}>
-            <mesh position={[0, 0.72, 0]} castShadow>
-              <cylinderGeometry args={[0.045, 0.06, 1.44, 6]} />
-              <meshStandardMaterial color="#7c6346" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, 1.5, 0]}>
-              <cylinderGeometry args={[0.11, 0.09, 0.22, 6]} />
-              <meshStandardMaterial
-                color="#ffd896"
-                emissive="#ff9234"
-                emissiveIntensity={isEvening ? 2.4 : 0.45}
-                roughness={0.5}
-              />
-            </mesh>
-          </group>
-        ))}
 
         {/* Stone-Ringed Beach Campfire 3.2m Ahead */}
         <group position={[0, -0.08, 3.2]}>
