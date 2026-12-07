@@ -71,9 +71,9 @@ export function getTerrainHeight(x: number, z: number): number {
   const meadowRolls = perlin2D(x * 0.02, z * 0.02) * 1.8;
   const soilMicro = perlin2D(x * 0.08, z * 0.08) * 0.4;
 
-  // 4. Region-Driven Mountain Escarpment (open on the SW Sea side):
+  // 4. Region-Driven Mountain Escarpment (open on the SW Sea side, pushed well clear of Autumn Maple):
   // Keeps valley floor open inside every registered region and opens the SW side completely to the sea
-  const seaCoord = (x + 215.0) * -0.72 + (z - 195.0) * 0.69;
+  const seaCoord = (x + 260.0) * -0.72 + (z - 245.0) * 0.69;
   const seaOpenT = Math.min(1.0, Math.max(0.0, (seaCoord + 35.0) / 70.0));
   const seaMountainMask = 1.0 - seaOpenT * seaOpenT * (3.0 - 2.0 * seaOpenT);
 
@@ -88,7 +88,7 @@ export function getTerrainHeight(x: number, z: number): number {
   const alpineMountains = ridgePrimary + massif + gullies;
 
   // Smoothly slope the SW coastline down into open seabed below WATER_LEVEL
-  const seabedT = Math.min(1.0, Math.max(0.0, (seaCoord + 6.0) / 52.0));
+  const seabedT = Math.min(1.0, Math.max(0.0, (seaCoord + 2.0) / 48.0));
   const seabedDrop = seabedT * seabedT * (3.0 - 2.0 * seabedT) * 7.8;
 
   // Combine terrain elevation layers + any region-specific landform shaping
@@ -96,6 +96,15 @@ export function getTerrainHeight(x: number, z: number): number {
   h += gorgeLedge;
   h += alpineMountains * mountainRamp;
   h += getRegionElevationOffset(x, z);
+
+  // Guarantee dry golden sandy beach & coastal buffer landward of the shoreline (seaCoord in [-95, -4])
+  if (seaCoord < -2.0 && seaCoord > -95.0) {
+    const beachRamp = Math.min(1.0, Math.max(0.0, (-seaCoord - 2.0) / 24.0));
+    const inlandFade = Math.min(1.0, Math.max(0.0, (seaCoord + 95.0) / 35.0));
+    const minCoastalY = WATER_LEVEL + 0.15 + beachRamp * 1.15;
+    h = Math.max(h, h * (1.0 - inlandFade) + minCoastalY * inlandFade);
+  }
+
   h -= seabedDrop;
 
   // Subtract lake, plunge pool and upper river depressions, then carve continuous river channel

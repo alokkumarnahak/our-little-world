@@ -187,14 +187,14 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
               );
             })}
 
-            {/* Endless Open Sea on the South-West Side (replaces mountains on the seaward horizon) */}
+            {/* Endless Open Sea on the South-West Side (pushed back SW, wide coastal buffer before Autumn Maple) */}
             <polygon
-              points={`0,${toSvgY(-29)} ${toSvgX(-215)},${toSvgY(195)} ${toSvgX(-60)},${SVG_H} 0,${SVG_H}`}
+              points={`0,${toSvgY(140)} ${toSvgX(-260)},${toSvgY(245)} ${toSvgX(-155)},${SVG_H} 0,${SVG_H}`}
               fill="url(#oceanGrad)"
             />
             <text
-              x={toSvgX(-290)}
-              y={toSvgY(310)}
+              x={toSvgX(-305)}
+              y={toSvgY(325)}
               textAnchor="middle"
               fill="rgba(165, 243, 252, 0.72)"
               fontSize="10"

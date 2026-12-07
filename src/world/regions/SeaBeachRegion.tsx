@@ -7,12 +7,12 @@ import { RestingSpot } from '../../types';
 import { REGION_CENTERS } from './regionRegistry';
 
 const [BEACH_CX, BEACH_CZ] = REGION_CENTERS.beach;
-const BAY_X = -235;
-const BAY_Z = 215;
+const BAY_X = -305;
+const BAY_Z = 290;
 
-// Place beachfront bench & campfire 18m inland from seaCoord=0 (-215, 195) on dry sand
-const SPOT_X = -202.0;
-const SPOT_Z = 182.6;
+// Place beachfront bench & campfire 22m inland from seaCoord=0 (-260, 245) on guaranteed dry sand
+const SPOT_X = -244.2;
+const SPOT_Z = 229.8;
 const SPOT_Y = getTerrainHeight(SPOT_X, SPOT_Z);
 // Face SW directly out toward the open sea horizon
 const SPOT_ROT_Y = Math.atan2(-0.72, 0.69);
@@ -21,7 +21,7 @@ export const SEA_BEACH_SPOT: RestingSpot = {
   id: 'sea_beach_campfire',
   name: 'Golden Crescent Sea Beach',
   position: [SPOT_X, SPOT_Y + 1.15, SPOT_Z],
-  lookAt: [BEACH_CX - 140.0, WATER_LEVEL + 1.6, BEACH_CZ + 135.0],
+  lookAt: [SPOT_X - 18.0, SPOT_Y + 0.35, SPOT_Z + 17.2],
   description:
     'A golden sandy coastline opening out to an endless turquoise-sapphire sea horizon, with rolling surf, coastal palms, and a beachside campfire.',
 };
@@ -111,7 +111,8 @@ export const SeaBeachRegion: React.FC = () => {
         varying vec3 vWaveNorm;
 
         void main() {
-          if (vDepth <= 0.01) discard;
+          float seaCoord = (vWorldXZ.x + 260.0) * -0.72 + (vWorldXZ.y - 245.0) * 0.69;
+          if (vDepth <= 0.01 || seaCoord < -8.0) discard;
 
           float depthT = smoothstep(0.05, 3.8, vDepth);
           vec3 baseCol = mix(uShallowColor, uDeepColor, depthT);
@@ -164,7 +165,7 @@ export const SeaBeachRegion: React.FC = () => {
 
         void main() {
           // Only render seaward of the coastline (avoids any overlap with inland valley)
-          float seaCoord = (vWorldXZ.x + 215.0) * -0.72 + (vWorldXZ.y - 195.0) * 0.69;
+          float seaCoord = (vWorldXZ.x + 260.0) * -0.72 + (vWorldXZ.y - 245.0) * 0.69;
           if (seaCoord < 24.0) discard;
 
           vec3 viewDir = normalize(cameraPosition - vec3(vWorldXZ.x, ${(WATER_LEVEL - 0.04).toFixed(2)}, vWorldXZ.y));
@@ -184,16 +185,16 @@ export const SeaBeachRegion: React.FC = () => {
     });
   }, [oceanUniforms]);
 
-  // 2. 18 Swaying Coastal Palms along the Golden Coastline Dune
+  // 2. 18 Swaying Coastal Palms along the Golden Coastline Dune (-260, 245)
   const palms = useMemo(() => {
     const list: Array<{ x: number; y: number; z: number; h: number; lean: number; rotY: number }> = [];
     for (let i = 0; i < 18; i++) {
       const along = -65 + (i / 17) * 130;
-      const inland = 10 + (i % 3) * 7.5;
+      const inland = 14 + (i % 3) * 8.0;
       // Coastline tangent: (0.69, 0.72), inward normal: (0.72, -0.69)
-      const x = -215 + along * 0.69 + inland * 0.72;
-      const z = 195 + along * 0.72 + inland * -0.69;
-      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 5.0) continue;
+      const x = -260 + along * 0.69 + inland * 0.72;
+      const z = 245 + along * 0.72 + inland * -0.69;
+      if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 5.5) continue;
       const y = getTerrainHeight(x, z);
       if (y < WATER_LEVEL + 0.35) continue;
       list.push({
@@ -213,9 +214,9 @@ export const SeaBeachRegion: React.FC = () => {
     const items: Array<{ x: number; y: number; z: number; s: number; isDriftwood: boolean; rotY: number }> = [];
     for (let i = 0; i < 14; i++) {
       const along = -60 + (i / 13) * 120;
-      const inland = 2 + (i % 3) * 4.5;
-      const x = -215 + along * 0.69 + inland * 0.72;
-      const z = 195 + along * 0.72 + inland * -0.69;
+      const inland = 6 + (i % 3) * 5.0;
+      const x = -260 + along * 0.69 + inland * 0.72;
+      const z = 245 + along * 0.72 + inland * -0.69;
       if (Math.hypot(x - SPOT_X, z - SPOT_Z) < 4.5) continue;
       const y = getTerrainHeight(x, z);
       items.push({
