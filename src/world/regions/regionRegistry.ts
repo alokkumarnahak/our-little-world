@@ -8,7 +8,8 @@ export type FloraTheme =
   | 'sakura_hill'       // Expansion: Painted sakura blossom sprays & soft meadow
   | 'lavender_terrace'  // Expansion: Lavender fields, cypress & golden wildflowers
   | 'autumn_maple'      // Expansion: Crimson/amber maples & mossy creek boulders
-  | 'bamboo_hollow';    // Expansion: Towering emerald bamboo, stone lanterns & fireflies
+  | 'bamboo_hollow'     // Expansion: Towering emerald bamboo, stone lanterns & fireflies
+  | 'sea_beach';        // Expansion: Wide golden sandy sea beach & rolling ocean surf
 
 export interface WorldRegion {
   id: string;
@@ -36,6 +37,7 @@ export const REGION_CENTERS = {
   lavender: [250, -20] as [number, number],
   maple: [28, 240] as [number, number],
   bamboo: [235, 210] as [number, number],
+  beach: [-235, 240] as [number, number],
 };
 
 /**
@@ -159,6 +161,43 @@ export const WORLD_REGIONS: WorldRegion[] = [
       if (Math.hypot(x - deckX, z - deckZ) < 3.4) return true;
       if (Math.hypot(x - springX, z - springZ) < 4.9) return true;
       return false;
+    },
+  },
+  {
+    id: 'sea_beach',
+    name: 'Golden Crescent Sea Beach',
+    center: REGION_CENTERS.beach,
+    floorRadius: 95,
+    blendRadius: 55,
+    floraTheme: 'sea_beach',
+    grassProfile: 'manicured',
+    // Wide golden sandy beach sloping smoothly SW into an open ocean basin
+    elevationOffset: (x: number, z: number, weight: number) => {
+      const [cx, cz] = REGION_CENTERS.beach;
+      const bayDist = Math.hypot(x - (cx - 26), z - (cz + 34));
+      const bayT = Math.max(0, 1.0 - bayDist / 54.0);
+      const bayCarve = -(bayT * bayT * (3.0 - 2.0 * bayT)) * 5.2;
+
+      // Gentle golden-sand beach shelf & grassy coastal dune ridge on the NE approach
+      const duneDist = Math.hypot(x - (cx + 18), z - (cz - 22));
+      const duneT = Math.max(0, 1.0 - duneDist / 44.0);
+      const duneRise = duneT * duneT * (3.0 - 2.0 * duneT) * 1.45;
+
+      return (bayCarve + duneRise) * weight;
+    },
+    isInClearing: (x: number, z: number) => {
+      const [cx, cz] = REGION_CENTERS.beach;
+      // Keep sandy beach & beachfront campfire spot clear of meadow grass
+      if (Math.hypot(x - (cx - 12), z - (cz + 14)) < 58.0) return true;
+      // Sakura-to-Sea-Beach coastal trail
+      const [sx, sz] = REGION_CENTERS.sakura;
+      const tx = cx + 22 - sx;
+      const tz = cz - 38 - (sz + 10);
+      const tLenSq = tx * tx + tz * tz;
+      const proj = Math.max(0, Math.min(1, ((x - sx) * tx + (z - (sz + 10)) * tz) / tLenSq));
+      const curveX = sx + proj * tx - Math.sin(proj * Math.PI) * 9.0;
+      const curveZ = sz + 10 + proj * tz;
+      return Math.hypot(x - curveX, z - curveZ) < 2.0;
     },
   },
 ];

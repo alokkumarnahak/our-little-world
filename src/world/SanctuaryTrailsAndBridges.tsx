@@ -76,6 +76,16 @@ export const SanctuaryTrailsAndBridges: React.FC = () => {
       addStone(x, z, i + 200);
     }
 
+    // Trail C: Sakura Blossom Hill (sx, sz + 10) -> Sea Beach (beachX + 22, beachZ - 38)
+    const [sxCenter, szCenter] = REGION_CENTERS.sakura;
+    const [beachX, beachZ] = REGION_CENTERS.beach;
+    for (let i = 0; i < 78; i++) {
+      const t = i / 77;
+      const x = sxCenter + (beachX + 22 - sxCenter) * t - Math.sin(t * Math.PI) * 9.0 + (i % 2 === 0 ? 0.22 : -0.22);
+      const z = szCenter + 10 + (beachZ - 38 - (szCenter + 10)) * t;
+      addStone(x, z, i + 400);
+    }
+
     return { stoneMatrices: mats, stoneColors: cols };
   }, [bridge.x]);
 
