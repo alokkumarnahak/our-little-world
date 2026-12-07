@@ -10,10 +10,10 @@ interface SanctuaryMapProps {
   onClose: () => void;
 }
 
-const WORLD_MIN_X = -360;
-const WORLD_MAX_X = 360;
+const WORLD_MIN_X = -490;
+const WORLD_MAX_X = 380;
 const WORLD_MIN_Z = -135;
-const WORLD_MAX_Z = 355;
+const WORLD_MAX_Z = 460;
 
 const SVG_W = 720;
 const SVG_H = 490;
@@ -187,14 +187,14 @@ export const SanctuaryMap: React.FC<SanctuaryMapProps> = ({ onClose }) => {
               );
             })}
 
-            {/* Endless Open Sea on the South-West Side (pushed back SW, wide coastal buffer before Autumn Maple) */}
+            {/* Endless Open Sea on the South-West Side (pushed far SW, wide coastal area before Autumn Maple) */}
             <polygon
-              points={`0,${toSvgY(140)} ${toSvgX(-260)},${toSvgY(245)} ${toSvgX(-155)},${SVG_H} 0,${SVG_H}`}
+              points={`0,${toSvgY(205)} ${toSvgX(-365)},${toSvgY(325)} ${toSvgX(-235)},${SVG_H} 0,${SVG_H}`}
               fill="url(#oceanGrad)"
             />
             <text
-              x={toSvgX(-305)}
-              y={toSvgY(325)}
+              x={toSvgX(-400)}
+              y={toSvgY(405)}
               textAnchor="middle"
               fill="rgba(165, 243, 252, 0.72)"
               fontSize="10"

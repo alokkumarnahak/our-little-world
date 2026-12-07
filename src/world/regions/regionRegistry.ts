@@ -37,7 +37,7 @@ export const REGION_CENTERS = {
   lavender: [250, -20] as [number, number],
   maple: [28, 240] as [number, number],
   bamboo: [235, 210] as [number, number],
-  beach: [-235, 240] as [number, number],
+  beach: [-340, 320] as [number, number],
 };
 
 /**
@@ -167,23 +167,23 @@ export const WORLD_REGIONS: WorldRegion[] = [
     id: 'sea_beach',
     name: 'Golden Crescent Sea Beach',
     center: REGION_CENTERS.beach,
-    floorRadius: 95,
-    blendRadius: 55,
+    floorRadius: 105,
+    blendRadius: 60,
     floraTheme: 'sea_beach',
     grassProfile: 'manicured',
     // Gentle golden-sand coastal shelf & dune ridge along the NE approach to the open SW sea
     elevationOffset: (x: number, z: number, weight: number) => {
       const [cx, cz] = REGION_CENTERS.beach;
       const duneDist = Math.hypot(x - (cx + 18), z - (cz - 22));
-      const duneT = Math.max(0, 1.0 - duneDist / 46.0);
+      const duneT = Math.max(0, 1.0 - duneDist / 48.0);
       const duneRise = duneT * duneT * (3.0 - 2.0 * duneT) * 1.4;
       return duneRise * weight;
     },
     isInClearing: (x: number, z: number) => {
       const [cx, cz] = REGION_CENTERS.beach;
       // Keep dry sandy beach & beachfront campfire spot clear of meadow grass
-      const seaCoord = (x + 260.0) * -0.72 + (z - 245.0) * 0.69;
-      if (seaCoord > -32.0 && Math.hypot(x - cx, z - cz) < 85.0) return true;
+      const seaCoord = (x + 365.0) * -0.72 + (z - 325.0) * 0.69;
+      if (seaCoord > -34.0 && Math.hypot(x - cx, z - cz) < 95.0) return true;
       // Sakura-to-Sea-Beach coastal trail
       const [sx, sz] = REGION_CENTERS.sakura;
       const tx = cx + 22 - sx;

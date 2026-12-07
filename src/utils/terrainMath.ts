@@ -73,7 +73,7 @@ export function getTerrainHeight(x: number, z: number): number {
 
   // 4. Region-Driven Mountain Escarpment (open on the SW Sea side, pushed well clear of Autumn Maple):
   // Keeps valley floor open inside every registered region and opens the SW side completely to the sea
-  const seaCoord = (x + 260.0) * -0.72 + (z - 245.0) * 0.69;
+  const seaCoord = (x + 365.0) * -0.72 + (z - 325.0) * 0.69;
   const seaOpenT = Math.min(1.0, Math.max(0.0, (seaCoord + 35.0) / 70.0));
   const seaMountainMask = 1.0 - seaOpenT * seaOpenT * (3.0 - 2.0 * seaOpenT);
 
