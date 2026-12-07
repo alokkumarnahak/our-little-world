@@ -29,6 +29,7 @@ export interface SanctuaryStore {
   playerPosition: [number, number, number];
   playerYaw: number;
   teleportTarget: [number, number, number] | null;
+  mobileMoveInput: { x: number; y: number; run: boolean };
   inviteCode: string;
   isInvitedGuestConnected: boolean;
   guest: GuestState | null;
@@ -40,5 +41,6 @@ export interface SanctuaryStore {
   setPlayerTransform: (pos: [number, number, number], yaw: number) => void;
   requestTeleport: (x: number, z: number) => void;
   clearTeleportTarget: () => void;
+  setMobileMoveInput: (input: { x: number; y: number; run: boolean }) => void;
   generateInviteCode: () => string;
 }

@@ -11,6 +11,7 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   playerPosition: [0, 4.2, 18],
   playerYaw: 0,
   teleportTarget: null,
+  mobileMoveInput: { x: 0, y: 0, run: false },
   inviteCode: 'SANCTUARY-7749',
   isInvitedGuestConnected: false,
   guest: null,
@@ -33,6 +34,8 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
     });
   },
   clearTeleportTarget: () => set({ teleportTarget: null }),
+  setMobileMoveInput: (mobileMoveInput: { x: number; y: number; run: boolean }) =>
+    set({ mobileMoveInput }),
 
   generateInviteCode: () => {
     const code = 'WORLD-' + Math.random().toString(36).substring(2, 8).toUpperCase();

@@ -5,6 +5,7 @@ import { TimeOfDay, CameraPerspective } from '../types';
 import { sanctuaryAudio } from '../audio/SanctuaryAudio';
 import { RESTING_SPOTS } from '../sanctuary/RestingSpots';
 import { SanctuaryMap } from './SanctuaryMap';
+import { MobileJoystick } from './MobileJoystick';
 
 export const MinimalistSanctuaryUI: React.FC = () => {
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -303,16 +304,19 @@ export const MinimalistSanctuaryUI: React.FC = () => {
         </div>
       )}
 
-      {/* Bottom Bar: Peaceful Navigation Guide */}
+      {/* Bottom Bar: Mobile Touch Cursor & Desktop Navigation Guide */}
       <div className="flex items-end justify-between">
-        <div className="pointer-events-auto bg-[#07110b]/60 backdrop-blur-xl border border-white/10 rounded-xl px-4 py-2 text-xs text-[#a9c0ae] flex items-center gap-3">
-          <span className="font-medium text-white/90">W/A/S/D</span> Walk
-          <span className="text-white/20">·</span>
-          <span className="font-medium text-white/90">Shift</span> Run
-          <span className="text-white/20">·</span>
-          <span className="font-medium text-white/90">C</span> Perspective
-          <span className="text-white/20">·</span>
-          <span className="font-medium text-white/90">Mouse</span> Look Around
+        <div className="flex items-end gap-3">
+          {!showMapModal && !showSpotsModal && !showInviteModal && <MobileJoystick />}
+          <div className="hidden md:flex pointer-events-auto bg-[#07110b]/60 backdrop-blur-xl border border-white/10 rounded-xl px-4 py-2 text-xs text-[#a9c0ae] items-center gap-3">
+            <span className="font-medium text-white/90">W/A/S/D</span> Walk
+            <span className="text-white/20">·</span>
+            <span className="font-medium text-white/90">Shift</span> Run
+            <span className="text-white/20">·</span>
+            <span className="font-medium text-white/90">C</span> Perspective
+            <span className="text-white/20">·</span>
+            <span className="font-medium text-white/90">Mouse</span> Look Around
+          </div>
         </div>
 
         <div className="hidden lg:block text-right text-xs text-[#8ca391] font-light tracking-wide italic">

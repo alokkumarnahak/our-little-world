@@ -103,7 +103,9 @@ export const NatureControls: React.FC = () => {
 
   useFrame((_state, delta) => {
     const clampedDelta = Math.min(delta, 0.1);
-    const speed = keys.run ? 12.0 : 5.5;
+    const mobileMove = useSanctuaryStore.getState().mobileMoveInput;
+    const isRunning = keys.run || mobileMove.run;
+    const speed = isRunning ? 12.0 : 5.5;
 
     const moveDir = new THREE.Vector3();
     const forward = new THREE.Vector3();
@@ -124,7 +126,14 @@ export const NatureControls: React.FC = () => {
     if (keys.right) moveDir.add(right);
     if (keys.left) moveDir.sub(right);
 
-    const isMoving = moveDir.lengthSq() > 0;
+    // Analog mobile touch joystick input
+    if (Math.abs(mobileMove.x) > 0.04 || Math.abs(mobileMove.y) > 0.04) {
+      moveDir.addScaledVector(forward, mobileMove.y);
+      moveDir.addScaledVector(right, mobileMove.x);
+    }
+
+    const inputMag = Math.min(1.0, moveDir.length());
+    const isMoving = inputMag > 0.01;
 
     // If resting and user presses movement keys, stand up smoothly
     if (isMoving && activeRestingSpot) {
