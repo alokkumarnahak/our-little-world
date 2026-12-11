@@ -44,7 +44,7 @@ export const SeaBeachRegion: React.FC = () => {
 
   // 1. Nearshore Surf & Wave Geometry (960m along full coastline x 202m offshore) + Open Horizon Ocean
   const oceanGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(960, 202, 360, 110);
+    const geo = new THREE.PlaneGeometry(960, 202, 180, 64);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const depths = new Float32Array(pos.count);

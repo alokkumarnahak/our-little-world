@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy, Heart, MapPin, Map } from 'lucide-react';
+import { Volume2, VolumeX, Sun, Sunset, Sunrise, Moon, UserPlus, Eye, X, Check, Copy, Heart, MapPin, Map, Gauge } from 'lucide-react';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
-import { TimeOfDay, CameraPerspective } from '../types';
+import { TimeOfDay, CameraPerspective, QualityPreset } from '../types';
 import { sanctuaryAudio } from '../audio/SanctuaryAudio';
 import { RESTING_SPOTS } from '../sanctuary/RestingSpots';
 import { SanctuaryMap } from './SanctuaryMap';
@@ -35,6 +35,9 @@ export const MinimalistSanctuaryUI: React.FC = () => {
 
   const cameraMode = useSanctuaryStore((state) => state.cameraMode);
   const setCameraMode = useSanctuaryStore((state) => state.setCameraMode);
+
+  const qualityPreset = useSanctuaryStore((state) => state.qualityPreset);
+  const setQualityPreset = useSanctuaryStore((state) => state.setQualityPreset);
 
   const isAudioPlaying = useSanctuaryStore((state) => state.isAudioPlaying);
   const setAudioPlaying = useSanctuaryStore((state) => state.setAudioPlaying);
@@ -168,6 +171,20 @@ export const MinimalistSanctuaryUI: React.FC = () => {
             <span className="capitalize hidden md:inline">
               {cameraMode === 'first_person' ? 'First Person' : cameraMode === 'third_person' ? 'Third Person' : 'Panoramic'}
             </span>
+          </button>
+
+          {/* Graphics Quality Preset (Auto / High / Low) */}
+          <button
+            onClick={() => {
+              const presets: QualityPreset[] = ['auto', 'high', 'low'];
+              const next = presets[(presets.indexOf(qualityPreset) + 1) % presets.length];
+              setQualityPreset(next);
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border bg-[#07110b]/60 text-[#b5c7ba] border-white/10 hover:bg-white/5"
+            title="Graphics Quality (Auto / High / Low)"
+          >
+            <Gauge className="w-3.5 h-3.5 text-amber-300" />
+            <span className="capitalize hidden lg:inline">{qualityPreset}</span>
           </button>
 
           {/* Invite Guest Button */}

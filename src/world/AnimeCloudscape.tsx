@@ -68,7 +68,7 @@ export const AnimeCloudscape: React.FC = () => {
           float v = 0.0;
           float a = 0.52;
           mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-          for (int i = 0; i < 5; i++) {
+          for (int i = 0; i < 4; i++) {
             v += a * noise2(p);
             p = rot * p * 2.04 + vec2(1.7, 9.2);
             a *= 0.48;

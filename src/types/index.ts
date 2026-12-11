@@ -4,6 +4,8 @@ export type WeatherType = 'clear' | 'misty' | 'gentle_rain';
 
 export type CameraPerspective = 'first_person' | 'third_person' | 'panoramic';
 
+export type QualityPreset = 'auto' | 'high' | 'low';
+
 export interface RestingSpot {
   id: string;
   name: string;
@@ -24,6 +26,7 @@ export interface SanctuaryStore {
   timeOfDay: TimeOfDay;
   weather: WeatherType;
   cameraMode: CameraPerspective;
+  qualityPreset: QualityPreset;
   isAudioPlaying: boolean;
   activeRestingSpot: RestingSpot | null;
   playerPosition: [number, number, number];
@@ -36,6 +39,7 @@ export interface SanctuaryStore {
   setTimeOfDay: (time: TimeOfDay) => void;
   setWeather: (weather: WeatherType) => void;
   setCameraMode: (mode: CameraPerspective) => void;
+  setQualityPreset: (preset: QualityPreset) => void;
   setAudioPlaying: (playing: boolean) => void;
   setActiveRestingSpot: (spot: RestingSpot | null) => void;
   setPlayerTransform: (pos: [number, number, number], yaw: number) => void;

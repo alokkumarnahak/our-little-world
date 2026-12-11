@@ -6,7 +6,7 @@ import { getOccupiedTerrainChunks } from './regions/regionRegistry';
 import { useSanctuaryStore } from '../store/sanctuaryStore';
 
 const CHUNK_SIZE = 160;
-const CHUNK_SEGMENTS = 120; // 1.33m per vertex, scales seamlessly as new regions are added
+const CHUNK_SEGMENTS = 80; // 2.0m per vertex, smooth hills with ~55% fewer triangles
 
 /**
  * Modular Chunked PBR Alpine Landscape:
@@ -167,7 +167,7 @@ export const EarthLandscape: React.FC = () => {
           if (waterDist < 0.05) {
             float c1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
             float c2 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.92 - vec2(uTime * 0.11, uTime * 0.16) + 5.0) - 1.0);
-            float caustic = pow(min(c1, c2), 4.0) * smoothstep(0.05, -0.5, waterDist);
+            float caustic = pow(max(0.0001, min(c1, c2)), 4.0) * smoothstep(0.05, -0.5, waterDist);
             pebbleBed *= (1.0 + caustic * 0.95);
           }
 
@@ -196,7 +196,7 @@ export const EarthLandscape: React.FC = () => {
             if (waterDist < -0.05) {
               float sc1 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.65 + vec2(uTime * 0.14, uTime * 0.09)) - 1.0);
               float sc2 = 1.0 - abs(2.0 * tNoise(wp.xz * 0.92 - vec2(uTime * 0.11, uTime * 0.16) + 5.0) - 1.0);
-              float sCaustic = pow(min(sc1, sc2), 4.0) * smoothstep(-0.05, -0.55, waterDist);
+              float sCaustic = pow(max(0.0001, min(sc1, sc2)), 4.0) * smoothstep(-0.05, -0.55, waterDist);
               beachSand *= (1.0 + sCaustic * 0.35);
             }
 

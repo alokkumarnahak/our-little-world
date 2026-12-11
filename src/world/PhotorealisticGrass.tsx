@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 import { getRegionAt, isInSanctuaryClearing, WORLD_REGIONS } from './regions/regionRegistry';
-import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { useSanctuaryStore, resolveLowQuality } from '../store/sanctuaryStore';
 
 /**
  * Generates delicate, ankle-soft manicured sanctuary meadow turf tufts (14cm-22cm tall)
@@ -16,8 +16,8 @@ function createSoftMeadowTurfGeometry(): THREE.BufferGeometry {
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  const bladesCount = 7;
-  const segments = 3;
+  const bladesCount = 5;
+  const segments = 2;
   let vertexOffset = 0;
 
   for (let b = 0; b < bladesCount; b++) {
@@ -71,6 +71,8 @@ function createSoftMeadowTurfGeometry(): THREE.BufferGeometry {
 export const PhotorealisticGrass: React.FC = () => {
   const instancedMeshRef = useRef<THREE.InstancedMesh>(null);
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const qualityPreset = useSanctuaryStore((state) => state.qualityPreset);
+  const isLowQuality = resolveLowQuality(qualityPreset);
 
   const grassGeo = useMemo(() => createSoftMeadowTurfGeometry(), []);
 
@@ -159,7 +161,7 @@ export const PhotorealisticGrass: React.FC = () => {
   }, [uniforms]);
 
   // Distribute soft velvet turf across all active regions, respecting sanctuary clearings
-  const tuftCount = 34000;
+  const tuftCount = 18000;
   const tuftMatrices = useMemo(() => {
     const dummy = new THREE.Object3D();
     const list: THREE.Matrix4[] = [];
@@ -206,8 +208,11 @@ export const PhotorealisticGrass: React.FC = () => {
         instancedMeshRef.current!.setMatrixAt(idx, mat);
       });
       instancedMeshRef.current.instanceMatrix.needsUpdate = true;
+      instancedMeshRef.current.count = isLowQuality
+        ? Math.min(7500, tuftMatrices.length)
+        : tuftMatrices.length;
     }
-  }, [tuftMatrices]);
+  }, [tuftMatrices, isLowQuality]);
 
   useFrame((_state, delta) => {
     uniforms.uTime.value += delta;
@@ -234,7 +239,6 @@ export const PhotorealisticGrass: React.FC = () => {
     <instancedMesh
       ref={instancedMeshRef}
       args={[grassGeo, grassMaterial, tuftMatrices.length]}
-      receiveShadow
     />
   );
 };

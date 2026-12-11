@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useSanctuaryStore } from '../store/sanctuaryStore';
+import { useSanctuaryStore, resolveLowQuality } from '../store/sanctuaryStore';
 import { TimeOfDay } from '../types';
 
 interface LightConfig {
@@ -71,6 +71,9 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightConfig> = {
 
 export const Lighting: React.FC = () => {
   const timeOfDay = useSanctuaryStore((state) => state.timeOfDay);
+  const qualityPreset = useSanctuaryStore((state) => state.qualityPreset);
+  const isLowQuality = resolveLowQuality(qualityPreset);
+  const shadowSize = isLowQuality ? 1024 : 1536;
   const config = useMemo(() => LIGHTING_PRESETS[timeOfDay] || LIGHTING_PRESETS.golden_hour, [timeOfDay]);
 
   return (
@@ -80,8 +83,8 @@ export const Lighting: React.FC = () => {
         intensity={config.sunIntensity}
         color={config.sunColor}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
         shadow-camera-near={10}
         shadow-camera-far={540}
         shadow-camera-left={-185}

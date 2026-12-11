@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import { SanctuaryStore, TimeOfDay, WeatherType, CameraPerspective, RestingSpot } from '../types';
+import { SanctuaryStore, TimeOfDay, WeatherType, CameraPerspective, QualityPreset, RestingSpot } from '../types';
+
+export function resolveLowQuality(preset: QualityPreset): boolean {
+  if (preset === 'low') return true;
+  if (preset === 'high') return false;
+  if (typeof window === 'undefined') return false;
+  const isTouchOrNarrow = window.innerWidth < 768 || navigator.maxTouchPoints > 0;
+  const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
+  return isTouchOrNarrow || lowCores;
+}
 import { getTerrainHeight, WATER_LEVEL } from '../utils/terrainMath';
 
 /** High-frequency mutable transform shared between NatureControls and PlayerCharacter (60fps, zero React re-renders) */
@@ -17,6 +26,7 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   timeOfDay: 'golden_hour',
   weather: 'clear',
   cameraMode: 'third_person',
+  qualityPreset: 'auto',
   isAudioPlaying: false,
   activeRestingSpot: null,
   playerPosition: [0, 4.2, 18],
@@ -30,6 +40,7 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   setTimeOfDay: (timeOfDay: TimeOfDay) => set({ timeOfDay }),
   setWeather: (weather: WeatherType) => set({ weather }),
   setCameraMode: (cameraMode: CameraPerspective) => set({ cameraMode }),
+  setQualityPreset: (qualityPreset: QualityPreset) => set({ qualityPreset }),
   setAudioPlaying: (isAudioPlaying: boolean) => set({ isAudioPlaying }),
   setActiveRestingSpot: (activeRestingSpot: RestingSpot | null) => set({ activeRestingSpot }),
   setPlayerTransform: (playerPosition: [number, number, number], playerYaw: number) =>

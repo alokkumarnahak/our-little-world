@@ -26,26 +26,31 @@ import { RestingSpots } from '../sanctuary/RestingSpots';
 import { SharedPresence } from '../sanctuary/SharedPresence';
 import { PlayerCharacter } from '../sanctuary/PlayerCharacter';
 import { NatureControls } from '../controls/NatureControls';
+import { useSanctuaryStore, resolveLowQuality } from '../store/sanctuaryStore';
 
 export const WorldCanvas: React.FC = () => {
+  const qualityPreset = useSanctuaryStore((s) => s.qualityPreset);
+  const isLowQuality = resolveLowQuality(qualityPreset);
+
   const dpr = useMemo(() => {
-    if (typeof window === 'undefined') return 1.5;
-    return Math.min(Math.max(window.devicePixelRatio, 1.5), 2.5);
-  }, []);
+    if (typeof window === 'undefined') return 1;
+    const native = window.devicePixelRatio || 1;
+    return Math.min(native, isLowQuality ? 1.25 : 1.75);
+  }, [isLowQuality]);
 
   return (
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
       <Canvas
         camera={{ position: [0, 8.5, 24], fov: 50, near: 0.1, far: 1400 }}
-        shadows={{ type: THREE.PCFSoftShadowMap }}
+        shadows={{ type: THREE.PCFShadowMap }}
         gl={{
-          antialias: true,
+          antialias: !isLowQuality,
           precision: 'highp',
           alpha: false,
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.05,
-          powerPreference: 'high-performance',
+          powerPreference: 'default',
         }}
         dpr={dpr}
       >
@@ -53,8 +58,8 @@ export const WorldCanvas: React.FC = () => {
           {/* Atmospheric Sky, Stars & Distance Fog */}
           <SkyAtmosphere />
 
-          {/* Volumetric Crepuscular Sun Rays & Low-Lying Valley Mist */}
-          <VolumetricGodRays />
+          {/* Volumetric Crepuscular Sun Rays & Low-Lying Valley Mist (skipped on Low quality) */}
+          {!isLowQuality && <VolumetricGodRays />}
 
           {/* Photometric Cinematic Lighting & Ambient Bounce */}
           <Lighting />
