@@ -59,6 +59,25 @@ export const useSanctuaryStore = create<SanctuaryStore>((set) => ({
   setMobileMoveInput: (mobileMoveInput: { x: number; y: number; run: boolean }) =>
     set({ mobileMoveInput }),
 
+  inviteGuest: (name = 'Companion') =>
+    set((state) => {
+      const gx = state.playerPosition[0] + 1.6;
+      const gz = state.playerPosition[2] + 0.8;
+      const gy = Math.max(getTerrainHeight(gx, gz), WATER_LEVEL - 0.15);
+      return {
+        isInvitedGuestConnected: true,
+        guest: {
+          id: 'invited-companion',
+          name: name.trim() || 'Companion',
+          position: [gx, gy, gz],
+          rotationY: state.playerYaw,
+          isResting: Boolean(state.activeRestingSpot),
+        },
+      };
+    }),
+
+  disconnectGuest: () => set({ isInvitedGuestConnected: false, guest: null }),
+
   generateInviteCode: () => {
     const code = 'WORLD-' + Math.random().toString(36).substring(2, 8).toUpperCase();
     set({ inviteCode: code });

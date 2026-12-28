@@ -46,5 +46,7 @@ export interface SanctuaryStore {
   requestTeleport: (x: number, z: number) => void;
   clearTeleportTarget: () => void;
   setMobileMoveInput: (input: { x: number; y: number; run: boolean }) => void;
+  inviteGuest: (name?: string) => void;
+  disconnectGuest: () => void;
   generateInviteCode: () => string;
 }

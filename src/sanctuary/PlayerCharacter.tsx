@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore, livePlayerState } from '../store/sanctuaryStore';
+import { createDenimTexture, createHumanAnatomyGeometries } from './humanAnatomy';
 
 function createPlaidTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -44,143 +45,6 @@ function createPlaidTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createDenimTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = '#1e2736';
-  ctx.fillRect(0, 0, 256, 256);
-
-  for (let i = 0; i < 256; i += 2) {
-    ctx.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(10,14,22,0.06)';
-    ctx.fillRect(0, i, 256, 1);
-    ctx.fillRect(i, 0, 1, 256);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 3);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-interface LoftRing {
-  y: number;
-  rx: number;
-  rz: number;
-  zOff?: number;
-}
-
-/**
- * Builds a continuous smooth lofted BufferGeometry from anatomical cross-section rings
- * (eliminates blocky cylinder/sphere joints).
- */
-function createLoftedGeometry(rings: LoftRing[], radialSegs = 18, capEnds = true): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  const minY = rings[0].y;
-  const maxY = rings[rings.length - 1].y;
-  const spanY = Math.max(0.001, maxY - minY);
-
-  for (let r = 0; r < rings.length; r++) {
-    const ring = rings[r];
-    const v = (ring.y - minY) / spanY;
-    const zOff = ring.zOff ?? 0;
-
-    for (let s = 0; s <= radialSegs; s++) {
-      const u = s / radialSegs;
-      const theta = u * Math.PI * 2;
-      const x = Math.sin(theta) * ring.rx;
-      const z = Math.cos(theta) * ring.rz + zOff;
-      positions.push(x, ring.y, z);
-      uvs.push(u, v);
-    }
-  }
-
-  const stride = radialSegs + 1;
-  for (let r = 0; r < rings.length - 1; r++) {
-    for (let s = 0; s < radialSegs; s++) {
-      const a = r * stride + s;
-      const b = a + 1;
-      const c = (r + 1) * stride + s;
-      const d = c + 1;
-      indices.push(a, b, d);
-      indices.push(a, d, c);
-    }
-  }
-
-  if (capEnds) {
-    // Bottom cap
-    const botCenterIdx = positions.length / 3;
-    positions.push(0, rings[0].y, rings[0].zOff ?? 0);
-    uvs.push(0.5, 0);
-    for (let s = 0; s < radialSegs; s++) {
-      indices.push(botCenterIdx, s + 1, s);
-    }
-    // Top cap
-    const topRingStart = (rings.length - 1) * stride;
-    const topCenterIdx = positions.length / 3;
-    positions.push(0, rings[rings.length - 1].y, rings[rings.length - 1].zOff ?? 0);
-    uvs.push(0.5, 1);
-    for (let s = 0; s < radialSegs; s++) {
-      indices.push(topCenterIdx, topRingStart + s, topRingStart + s + 1);
-    }
-  }
-
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
- * Single continuous sculpted human head (cranium, temples, cheekbones, tapered jawline & chin).
- */
-function createSculptedHeadGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(0.105, 28, 24);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-
-    // Slightly elongated vertical skull
-    y *= 1.13;
-    // Narrower temples & head width
-    x *= 0.86;
-    // Taper lower half into natural human jawline & chin
-    if (y < -0.015) {
-      const jawT = Math.min(1, (-y - 0.015) / 0.1);
-      x *= 1.0 - jawT * 0.38;
-      if (z > 0) {
-        z *= 1.0 - jawT * 0.14;
-      } else {
-        z *= 1.0 - jawT * 0.32;
-      }
-      // Slight chin prominence
-      if (z > 0.04 && y < -0.05) {
-        z += 0.008 * jawT;
-      }
-    }
-    // Subtle cheekbone width
-    if (y > -0.025 && y < 0.025 && z > 0.03) {
-      x *= 1.05;
-    }
-
-    pos.setXYZ(i, x, y, z);
-  }
-  pos.needsUpdate = true;
-  geo.computeVertexNormals();
-  return geo;
-}
-
 // Precomputed curly hair cluster offsets for voluminous dark curly top
 const CURL_PUFFS: Array<[number, number, number, number]> = [
   [0, 0.092, 0.008, 0.05],
@@ -211,70 +75,10 @@ export const PlayerCharacter: React.FC = () => {
   const plaidTex = useMemo(() => createPlaidTexture(), []);
   const denimTex = useMemo(() => createDenimTexture(), []);
 
-  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = useMemo(() => {
-    // Sculpted torso from below-waist hem (0.0) up to neck base (0.49)
-    const torso = createLoftedGeometry([
-      { y: -0.02, rx: 0.145, rz: 0.102, zOff: -0.004 }, // shirt hem
-      { y: 0.05, rx: 0.132, rz: 0.094, zOff: 0.0 },     // waist taper
-      { y: 0.16, rx: 0.144, rz: 0.104, zOff: 0.006 },   // lower ribcage
-      { y: 0.28, rx: 0.166, rz: 0.114, zOff: 0.01 },    // chest / pecs
-      { y: 0.37, rx: 0.184, rz: 0.108, zOff: 0.004 },   // broad shoulders
-      { y: 0.43, rx: 0.125, rz: 0.088, zOff: -0.002 },  // trapezius slope
-      { y: 0.47, rx: 0.062, rz: 0.06, zOff: 0.0 },      // collar / neck base
-    ], 22);
-
-    const pelvis = createLoftedGeometry([
-      { y: -0.08, rx: 0.142, rz: 0.105, zOff: -0.004 },
-      { y: 0.0, rx: 0.148, rz: 0.108, zOff: -0.002 },
-      { y: 0.07, rx: 0.138, rz: 0.098, zOff: 0.0 },
-    ], 20);
-
-    const upperArm = createLoftedGeometry([
-      { y: -0.25, rx: 0.038, rz: 0.036 }, // elbow
-      { y: -0.18, rx: 0.044, rz: 0.042 }, // lower bicep
-      { y: -0.08, rx: 0.049, rz: 0.048 }, // mid bicep
-      { y: 0.0, rx: 0.054, rz: 0.052 },   // deltoid cap
-    ], 14);
-
-    const forearm = createLoftedGeometry([
-      { y: -0.22, rx: 0.025, rz: 0.021 }, // slim wrist
-      { y: -0.14, rx: 0.031, rz: 0.028 }, // mid forearm
-      { y: -0.05, rx: 0.038, rz: 0.036 }, // upper forearm
-      { y: 0.0, rx: 0.037, rz: 0.035 },   // elbow joint
-    ], 14);
-
-    const thigh = createLoftedGeometry([
-      { y: -0.39, rx: 0.052, rz: 0.052 }, // knee
-      { y: -0.25, rx: 0.064, rz: 0.066, zOff: 0.004 }, // lower quad
-      { y: -0.1, rx: 0.074, rz: 0.076, zOff: 0.002 },  // upper thigh
-      { y: 0.0, rx: 0.076, rz: 0.074 },   // hip socket
-    ], 16);
-
-    const calf = createLoftedGeometry([
-      { y: -0.37, rx: 0.036, rz: 0.038 }, // slim ankle
-      { y: -0.26, rx: 0.043, rz: 0.047, zOff: -0.004 }, // lower calf
-      { y: -0.13, rx: 0.054, rz: 0.06, zOff: -0.008 },  // gastrocnemius curve
-      { y: 0.0, rx: 0.051, rz: 0.052 },   // knee
-    ], 16);
-
-    // Sculpted sneaker upper (heel -> arch -> toe box)
-    const shoe = createLoftedGeometry([
-      { y: -0.02, rx: 0.047, rz: 0.102, zOff: 0.008 },
-      { y: 0.018, rx: 0.046, rz: 0.098, zOff: 0.006 },
-      { y: 0.048, rx: 0.04, rz: 0.076, zOff: -0.01 },
-    ], 16);
-
-    return {
-      torsoGeo: torso,
-      pelvisGeo: pelvis,
-      headGeo: createSculptedHeadGeometry(),
-      upperArmGeo: upperArm,
-      forearmGeo: forearm,
-      thighGeo: thigh,
-      calfGeo: calf,
-      shoeGeo: shoe,
-    };
-  }, []);
+  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = useMemo(
+    () => createHumanAnatomyGeometries(false),
+    []
+  );
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);

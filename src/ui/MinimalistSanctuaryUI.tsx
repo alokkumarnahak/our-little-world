@@ -12,6 +12,18 @@ export const MinimalistSanctuaryUI: React.FC = () => {
   const [showSpotsModal, setShowSpotsModal] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [companionName, setCompanionName] = useState('Companion');
+
+  const inviteGuest = useSanctuaryStore((state) => state.inviteGuest);
+  const disconnectGuest = useSanctuaryStore((state) => state.disconnectGuest);
+  const guest = useSanctuaryStore((state) => state.guest);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('join')) {
+      inviteGuest('Companion');
+    }
+  }, [inviteGuest]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -197,8 +209,8 @@ export const MinimalistSanctuaryUI: React.FC = () => {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium backdrop-blur-xl border border-emerald-500/30 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900/80 transition-all shadow-lg"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Invite</span>
-            {isInvitedGuestConnected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+            <span>{isInvitedGuestConnected && guest ? guest.name : 'Invite'}</span>
+            {isInvitedGuestConnected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
           </button>
         </div>
       </div>
@@ -241,6 +253,43 @@ export const MinimalistSanctuaryUI: React.FC = () => {
                   {copied ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5 text-white" />}
                   <span>{copied ? 'Copied' : 'Copy Link'}</span>
                 </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] uppercase tracking-wider text-[#a8baa9] font-medium block mb-1.5">
+                Companion Name
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={companionName}
+                  onChange={(e) => setCompanionName(e.target.value)}
+                  placeholder="Companion name..."
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-[#e6f2e8] focus:outline-none focus:border-emerald-400/50"
+                />
+                {!isInvitedGuestConnected ? (
+                  <button
+                    onClick={() => {
+                      inviteGuest(companionName);
+                      setShowInviteModal(false);
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-medium transition-all shadow-md"
+                  >
+                    <Heart className="w-3.5 h-3.5" />
+                    <span>Join Sanctuary</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      disconnectGuest();
+                      setShowInviteModal(false);
+                    }}
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white/90 rounded-xl text-xs font-medium transition-all"
+                  >
+                    Dismiss
+                  </button>
+                )}
               </div>
             </div>
 
