@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getTerrainHeight, getTerrainNormal, WATER_LEVEL } from '../utils/terrainMath';
@@ -248,6 +248,13 @@ export const EarthLandscape: React.FC = () => {
     mat.customProgramCacheKey = () => 'earth-pbr-chunk-v1';
     return mat;
   }, [uniforms]);
+
+  useEffect(() => {
+    return () => {
+      chunkGeometries.forEach(({ geo }) => geo.dispose());
+      terrainMaterial.dispose();
+    };
+  }, [chunkGeometries, terrainMaterial]);
 
   useFrame((_state, delta) => {
     uniforms.uTime.value += delta;

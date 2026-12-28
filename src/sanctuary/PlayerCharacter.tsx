@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSanctuaryStore, livePlayerState } from '../store/sanctuaryStore';
@@ -75,10 +75,16 @@ export const PlayerCharacter: React.FC = () => {
   const plaidTex = useMemo(() => createPlaidTexture(), []);
   const denimTex = useMemo(() => createDenimTexture(), []);
 
-  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = useMemo(
-    () => createHumanAnatomyGeometries(false),
-    []
-  );
+  const anatomy = useMemo(() => createHumanAnatomyGeometries(false), []);
+  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = anatomy;
+
+  useEffect(() => {
+    return () => {
+      plaidTex.dispose();
+      denimTex.dispose();
+      Object.values(anatomy).forEach((g) => g.dispose());
+    };
+  }, [plaidTex, denimTex, anatomy]);
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);

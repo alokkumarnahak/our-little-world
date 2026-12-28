@@ -235,6 +235,13 @@ export const PhotorealisticGrass: React.FC = () => {
     }
   });
 
+  useEffect(() => {
+    return () => {
+      grassGeo.dispose();
+      grassMaterial.dispose();
+    };
+  }, [grassGeo, grassMaterial]);
+
   return (
     <instancedMesh
       ref={instancedMeshRef}

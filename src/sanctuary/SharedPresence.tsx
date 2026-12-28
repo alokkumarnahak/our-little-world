@@ -14,13 +14,27 @@ import { createDenimTexture, createHumanAnatomyGeometries } from './humanAnatomy
 export const SharedPresence: React.FC = () => {
   const isInvitedGuestConnected = useSanctuaryStore((state) => state.isInvitedGuestConnected);
   const guest = useSanctuaryStore((state) => state.guest);
+
+  if (!isInvitedGuestConnected || !guest) {
+    return null;
+  }
+
+  return <CompanionAvatar guestId={guest.id} />;
+};
+
+const CompanionAvatar: React.FC<{ guestId: string }> = ({ guestId }) => {
   const activeRestingSpot = useSanctuaryStore((state) => state.activeRestingSpot);
 
   const denimTex = useMemo(() => createDenimTexture('#212c3d'), []);
-  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = useMemo(
-    () => createHumanAnatomyGeometries(true),
-    []
-  );
+  const anatomy = useMemo(() => createHumanAnatomyGeometries(true), []);
+  const { torsoGeo, pelvisGeo, headGeo, upperArmGeo, forearmGeo, thighGeo, calfGeo, shoeGeo } = anatomy;
+
+  useEffect(() => {
+    return () => {
+      denimTex.dispose();
+      Object.values(anatomy).forEach((g) => g.dispose());
+    };
+  }, [denimTex, anatomy]);
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -46,17 +60,15 @@ export const SharedPresence: React.FC = () => {
 
   // Snap near player immediately when invited
   useEffect(() => {
-    if (isInvitedGuestConnected && guest) {
-      const gx = livePlayerState.x + 1.55;
-      const gz = livePlayerState.z + 0.65;
-      const gy = Math.max(getTerrainHeight(gx, gz), WATER_LEVEL - 0.15);
-      guestPos.current.set(gx, gy, gz);
-      guestYaw.current = livePlayerState.yaw;
-    }
-  }, [isInvitedGuestConnected, guest?.id]);
+    const gx = livePlayerState.x + 1.55;
+    const gz = livePlayerState.z + 0.65;
+    const gy = Math.max(getTerrainHeight(gx, gz), WATER_LEVEL - 0.15);
+    guestPos.current.set(gx, gy, gz);
+    guestYaw.current = livePlayerState.yaw;
+  }, [guestId]);
 
   useFrame(({ clock }, delta) => {
-    if (!isInvitedGuestConnected || !guest || !rootRef.current) return;
+    if (!rootRef.current) return;
 
     const dt = Math.min(delta, 0.1);
     const t = clock.getElapsedTime();
@@ -215,10 +227,6 @@ export const SharedPresence: React.FC = () => {
       headRef.current.rotation.y = Math.sin(t * 0.65 + 1.2) * 0.06 * (1 - moveBlend);
     }
   });
-
-  if (!isInvitedGuestConnected || !guest) {
-    return null;
-  }
 
   return (
     <group ref={rootRef} name="invited-companion-character" scale={[0.92, 0.92, 0.92]}>
